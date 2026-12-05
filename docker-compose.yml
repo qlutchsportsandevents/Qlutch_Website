@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: qlutch
+      POSTGRES_PASSWORD: qlutch
+      POSTGRES_DB: qlutch
+    ports:
+      - "5433:5432"   # 5433 so it never clashes with a Homebrew Postgres on 5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qlutch"]
+      interval: 2s
+      retries: 20
+volumes:
+  pgdata:

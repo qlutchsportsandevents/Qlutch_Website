@@ -1,0 +1,16 @@
+{% load static tailwind_cli %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5132">
+  <title>{% block title %}Qlutch{% endblock %}</title>
+  {% tailwind_css %}
+</head>
+<body class="min-h-dvh bg-stone-50 text-stone-900 antialiased">
+  <header class="bg-pitch text-white">
+    <div class="mx-auto max-w-screen-md px-4 py-3 font-semibold tracking-tight">Qlutch</div>
+  </header>
+  <main class="mx-auto max-w-screen-md px-4 py-6">{% block content %}{% endblock %}</main>
+</body>
+</html>

@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: qlutch
+          POSTGRES_PASSWORD: qlutch
+          POSTGRES_DB: qlutch
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U qlutch" --health-interval 2s --health-retries 20
+    env:
+      DATABASE_URL: postgres://qlutch:qlutch@localhost:5432/qlutch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Django checks
+        run: uv run python manage.py check --fail-level WARNING
+      - name: Missing migrations
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: uv run pytest --cov --cov-report=term-missing
+      - name: Scoring engine must stay at 100% branch coverage
+        run: uv run pytest scoring/tests --cov=scoring --cov-branch --cov-fail-under=100 -q
