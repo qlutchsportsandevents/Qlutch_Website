@@ -9,7 +9,7 @@
   {% htmx_script %}
 </head>
 <body class="{% block body_class %}min-h-dvh bg-stone-50 text-stone-900 antialiased{% endblock %}"
-      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+      {% block hx_headers %}hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endblock %}>
   {% block body %}
   <header class="bg-pitch text-white">
     <div class="mx-auto flex max-w-screen-md items-center justify-between px-4 py-3">

@@ -1,0 +1,27 @@
+{% extends "public/layout.html" %}
+{% block title %}{{ match }} · Over by over · Qlutch{% endblock %}
+{% block main %}
+  {% for c in cards %}
+  <section class="mt-5 px-4" aria-labelledby="inn-{{ c.number }}">
+    <div class="flex items-baseline justify-between gap-3 border-b border-chalk/10 pb-2">
+      <h2 id="inn-{{ c.number }}" class="truncate text-lg font-bold">{{ c.team }}{% if c.super_over %} <span class="label text-ball">Super over</span>{% endif %}</h2>
+      <p class="shrink-0 tabular-nums"><span class="text-lg font-bold">{{ c.score }}</span> <span class="text-sm text-chalk/60">({{ c.overs }} ov)</span></p>
+    </div>
+    <ol class="mt-1 divide-y divide-chalk/10">
+      {% for o in c.overs_list %}
+      <li class="py-3">
+        <div class="flex items-baseline justify-between gap-3 text-sm">
+          <p class="min-w-0 truncate"><span class="font-semibold">Over {{ o.number }}</span> <span class="text-chalk/70">{{ o.bowlers }}</span></p>
+          <p class="shrink-0 tabular-nums"><span class="font-semibold">{{ o.runs }} run{{ o.runs|pluralize }}{% if o.wickets %}, {{ o.wickets }} wkt{{ o.wickets|pluralize }}{% endif %}</span> <span class="text-chalk/60">· {{ o.score }}</span></p>
+        </div>
+        <ol class="mt-2 flex flex-wrap gap-1.5" aria-label="Over {{ o.number }} balls">
+          {% for cell in o.cells %}<li class="cell cell-sm cell-{{ cell.tone }}">{{ cell.mark }}</li>{% endfor %}
+        </ol>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% empty %}
+    <p class="px-4 pt-6 text-chalk/70">No balls bowled yet.</p>
+  {% endfor %}
+{% endblock %}

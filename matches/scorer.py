@@ -30,6 +30,7 @@ from scoring import (
 from scoring import errors as E
 from scoring.rules import RETIREMENTS, RUNS_MAY_COUNT, STRIKER_ONLY
 from scoring.scorecard import overs_text, required_run_rate, run_rate
+from scoring.state import DeliveryRecord
 from teams.models import TeamMembership
 from tournaments.models import Registration
 
@@ -286,6 +287,22 @@ class Cell:
     newest: bool = False
 
 
+def delivery_cell(d: DeliveryRecord) -> Cell:
+    """One scorebook cell, toned by what happened on the delivery."""
+    ev = d.event
+    if ev.wicket is not None:
+        tone = "wicket"
+    elif ev.boundary:
+        tone = "boundary"
+    elif not d.legal or ev.extra is not Extra.NONE:
+        tone = "extra"
+    elif d.total_runs == 0:
+        tone = "dot"
+    else:
+        tone = "run"
+    return Cell("·" if d.mark == "0" else d.mark, tone)
+
+
 @dataclass
 class Screen:
     match: Match
@@ -381,21 +398,9 @@ class Screen:
         if inn.balls_this_over == 0 and inn.deliveries_this_over == 0 and inn.legal_balls:
             over_index -= 1  # show the over just finished until the next ball
         deliveries = [d for d in inn.deliveries if d.over == over_index]
-        cells = []
-        for i, d in enumerate(deliveries):
-            ev = d.event
-            if ev.wicket is not None:
-                tone = "wicket"
-            elif ev.boundary:
-                tone = "boundary"
-            elif not d.legal or ev.extra is not Extra.NONE:
-                tone = "extra"
-            elif d.total_runs == 0:
-                tone = "dot"
-            else:
-                tone = "run"
-            mark = "·" if d.mark == "0" else d.mark
-            cells.append(Cell(mark, tone, newest=i == len(deliveries) - 1))
+        cells = [delivery_cell(d) for d in deliveries]
+        if cells:
+            cells[-1].newest = True
         legal = sum(1 for d in deliveries if d.legal)
         cells += [Cell("", "empty") for _ in range(max(bpo - legal, 0))]
         return cells

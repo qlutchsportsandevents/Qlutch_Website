@@ -464,6 +464,17 @@ each feature ship in the same milestone as its HTML views.
 - There is no "timed out" button yet; it is rare in box cricket and can be added to the More sheet.
 - Sign-in is a plain email/password page until Google login arrives in M7.
 
+**M4 build notes.**
+- Public pages read the engine's replay directly rather than `InningsSummary`: the cached
+  rows don't record who is on strike or whether a "4" was a boundary, and a box-cricket
+  replay takes milliseconds. `InningsSummary` stays for leaderboards and stats (M6).
+- Polling: ETag = `Match.version` (the plan said `Innings.version`; the match-level version
+  already bumps on every ball, edit and result change). Fragments are cached per version.
+- Mobile Lighthouse accessibility, checked locally with `npx lighthouse@12`: 100 on `/`,
+  live, result, scorecard and overs pages. It is not in CI.
+- Raised the contrast of secondary text to at least 4.5:1 (scorer screens too).
+- The DRF endpoints for these pages arrive with the API milestone, as agreed.
+
 ---
 
 ## 10. Risks and mitigations

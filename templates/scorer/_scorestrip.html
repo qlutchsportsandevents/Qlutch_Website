@@ -5,8 +5,8 @@
     <p class="label">{% if sc.target %}Target {{ sc.target }}{% else %}Innings {{ sc.number }}{% endif %}</p>
   </div>
   <div class="mt-1 flex items-end justify-between gap-4">
-    <p class="text-[56px] leading-none font-extrabold tracking-tight tabular-nums">{{ sc.runs }}<span class="text-chalk/35">/</span>{{ sc.wickets }}</p>
-    <p class="pb-1 text-right tabular-nums"><span class="text-2xl font-semibold">{{ sc.overs }}</span><span class="text-chalk/40"> / {{ sc.max_overs }} ov</span></p>
+    <p class="text-[56px] leading-none font-extrabold tracking-tight tabular-nums">{{ sc.runs }}<span class="text-chalk/40">/</span>{{ sc.wickets }}</p>
+    <p class="pb-1 text-right tabular-nums"><span class="text-2xl font-semibold">{{ sc.overs }}</span><span class="text-chalk/60"> / {{ sc.max_overs }} ov</span></p>
   </div>
   <p class="mt-2 text-sm tabular-nums text-chalk/60">
     {% if sc.target %}
@@ -22,12 +22,12 @@
           <span class="size-1.5 shrink-0 rounded-full {% if b.on_strike %}bg-ball{% else %}bg-transparent{% endif %}" aria-hidden="true"></span>
           <span class="truncate {% if b.on_strike %}font-semibold{% endif %}">{{ b.name }}</span>{% if b.on_strike %}<span class="sr-only"> (on strike)</span>{% endif %}
         </span>
-        <span><span class="font-semibold">{{ b.runs }}</span> <span class="text-chalk/40">({{ b.balls }})</span></span>
+        <span><span class="font-semibold">{{ b.runs }}</span> <span class="text-chalk/60">({{ b.balls }})</span></span>
       </p>
     {% endfor %}
     {% if s.bowler %}
       <p class="mt-1 flex items-center justify-between border-t border-chalk/10 pt-2 text-chalk/60">
-        <span class="truncate">{{ s.bowler.name }} <span class="text-chalk/35">bowling</span></span>
+        <span class="truncate">{{ s.bowler.name }} <span class="text-chalk/60">bowling</span></span>
         <span>{{ s.bowler.figures }}</span>
       </p>
     {% endif %}

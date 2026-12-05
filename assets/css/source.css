@@ -157,6 +157,51 @@
     animation: result-in 420ms var(--ease-out-snap);
   }
 
+  /* Public pages: Summary / Scorecard / Overs. */
+  .tab {
+    @apply flex h-10 items-center justify-center rounded-lg text-chalk/60;
+    transition: background-color 120ms, color 120ms;
+  }
+  .tab[aria-current="page"] {
+    @apply bg-turf-3 text-chalk;
+  }
+  .tab:focus-visible {
+    @apply outline-2 outline-offset-2 outline-ball;
+  }
+
+  /* Batting and bowling cards: a name column, then right-aligned numbers. */
+  .card-table {
+    @apply w-full border-collapse text-sm tabular-nums;
+  }
+  .card-table th,
+  .card-table td {
+    @apply py-2 text-right align-top;
+  }
+  .card-table thead th {
+    @apply text-[11px] font-semibold tracking-[0.08em] text-chalk/60 uppercase;
+  }
+  .card-table tbody tr {
+    @apply border-t border-chalk/10;
+  }
+  .card-table td {
+    @apply w-10 text-chalk/80;
+  }
+  .card-table td:last-child {
+    @apply w-14;
+  }
+
+  .cell-sm {
+    @apply size-8 text-xs;
+  }
+  .cell-sm.cell-extra {
+    @apply text-[10px];
+  }
+
+  /* The live marker breathes slowly; it says "this updates by itself". */
+  .live-dot {
+    animation: live-pulse 2s ease-in-out infinite;
+  }
+
   .toast {
     @apply rounded-xl px-4 py-3 text-sm font-medium;
     animation: fade-in 160ms ease-out;
@@ -202,6 +247,11 @@
     transform: translateY(100%);
   }
 }
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -218,5 +268,8 @@
   .btn,
   .row-btn {
     transition: none;
+  }
+  .live-dot {
+    animation: none;
   }
 }

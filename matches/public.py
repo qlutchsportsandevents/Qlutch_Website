@@ -1,0 +1,248 @@
+"""What anyone can see about a match: the live summary, the scorecard, over by over.
+
+Everything is read from the engine's replay of the ball log, the same state the scorer
+screen uses, so the public pages can never disagree with it. Replaying a box-cricket match
+takes a few milliseconds, and polling rarely needs it: every page's ETag is the match's
+`version`, so an unchanged match answers 304 before anything is replayed.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from django.db.models import Q, QuerySet
+
+from scoring import MatchState
+from scoring.scorecard import dismissal_text, economy, overs_text, strike_rate
+from scoring.state import BatterStatus, InningsState
+
+from .engine_io import match_state
+from .models import Match
+from .scorer import Cell, Crease, Screen, delivery_cell, player_names
+
+FINAL = (Match.Status.COMPLETED, Match.Status.ABANDONED)
+
+
+def visible_matches() -> QuerySet[Match]:
+    """Matches anyone may see: both teams known, and a friendly or a public tournament."""
+    return (
+        Match.objects.select_related("team_a", "team_b", "tournament", "toss_winner")
+        .exclude(Q(team_a=None) | Q(team_b=None))
+        .filter(Q(tournament=None) | Q(tournament__is_public=True))
+    )
+
+
+def match_etag(pk: int) -> str | None:
+    """The match's version, as one tiny query. None (no ETag) for a match nobody may see."""
+    version = visible_matches().filter(pk=pk).values_list("version", flat=True).first()
+    return None if version is None else f"m{pk}-v{version}"
+
+
+def is_live(match: Match) -> bool:
+    return match.status not in FINAL and match.status != Match.Status.SCHEDULED
+
+
+# --- Live summary ---------------------------------------------------------------------------
+
+
+def live_screen(match: Match) -> Screen:
+    """The scorer's Screen, read-only: the crease is wherever the engine says it is."""
+    names = player_names(match)
+    screen = Screen(match=match, stage="scheduled", names=names)
+    if match.status == Match.Status.SCHEDULED or match.rules_snapshot is None:
+        return screen
+    state = match_state(match)
+    screen.state = state
+    if state.finished or match.status in FINAL or match.result_type == Match.ResultType.AWARDED:
+        screen.stage = "result"
+        screen.crease = Crease()
+        return screen
+    inn = state.current
+    screen.stage = "live"
+    screen.crease = Crease(
+        striker=inn.striker,
+        non_striker=inn.non_striker,
+        bowler=inn.current_bowler,
+        alone=inn.alone,
+    )
+    return screen
+
+
+def announcement(screen: Screen) -> str:
+    """One sentence for screen readers when the score changes."""
+    if screen.stage == "result":
+        return screen.match.result_text or "Match over"
+    sc = screen.score
+    if sc is None:
+        return ""
+    text = f"{sc['team']} {sc['runs']} for {sc['wickets']} after {sc['overs']} overs."
+    if sc.get("need"):
+        text += f" Need {sc['need']} off {sc['balls_left']} balls."
+    return text
+
+
+# --- Scorecard and over by over -------------------------------------------------------------
+
+
+@dataclass
+class BattingRow:
+    name: str
+    dismissal: str
+    runs: int
+    balls: int
+    fours: int
+    sixes: int
+    strike_rate: Any
+    not_out: bool
+
+
+@dataclass
+class BowlingRow:
+    name: str
+    overs: str
+    maidens: int
+    runs: int
+    wickets: int
+    economy: Any
+    wides: int
+    no_balls: int
+
+
+@dataclass
+class OverRow:
+    number: int  # 1-based
+    bowlers: str
+    cells: list[Cell]
+    runs: int
+    wickets: int
+    score: str  # team score at the end of the over, e.g. "45/2"
+
+
+@dataclass
+class InningsCard:
+    number: int
+    team: str
+    super_over: bool
+    score: str
+    overs: str
+    max_overs: str
+    target: int | None
+    extras_total: int
+    extras_detail: str
+    batting: list[BattingRow] = field(default_factory=list)
+    did_not_bat: list[str] = field(default_factory=list)
+    bowling: list[BowlingRow] = field(default_factory=list)
+    fall_of_wickets: list[dict[str, Any]] = field(default_factory=list)
+    partnerships: list[dict[str, Any]] = field(default_factory=list)
+    overs_list: list[OverRow] = field(default_factory=list)
+
+    @property
+    def title(self) -> str:
+        return f"{self.team} · Super over" if self.super_over else self.team
+
+
+def _extras_detail(inn: InningsState) -> str:
+    e = inn.extras
+    parts = [
+        (label, value)
+        for label, value in (
+            ("wd", e.wides),
+            ("nb", e.no_balls),
+            ("b", e.byes),
+            ("lb", e.leg_byes),
+            ("pen", e.penalties),
+        )
+        if value
+    ]
+    return ", ".join(f"{label} {value}" for label, value in parts)
+
+
+def innings_card(inn: InningsState, state: MatchState, names: dict[int, str], teams) -> InningsCard:
+    def name(pid) -> str:
+        return names.get(pid, "—")
+
+    bpo = state.rules.balls_per_over
+    card = InningsCard(
+        number=inn.number,
+        team=teams[inn.batting_team],
+        super_over=inn.is_super_over,
+        score=f"{inn.runs}/{inn.wickets}",
+        overs=overs_text(inn.legal_balls, bpo),
+        max_overs=overs_text(inn.max_legal_balls, bpo),
+        target=inn.target,
+        extras_total=inn.extras.total,
+        extras_detail=_extras_detail(inn),
+    )
+    for b in sorted(inn.batters.values(), key=lambda b: b.position):
+        card.batting.append(
+            BattingRow(
+                name=name(b.player),
+                dismissal=dismissal_text(b, name),
+                runs=b.runs,
+                balls=b.balls,
+                fours=b.fours,
+                sixes=b.sixes,
+                strike_rate=strike_rate(b.runs, b.balls),
+                not_out=b.status is BatterStatus.BATTING,
+            )
+        )
+    card.did_not_bat = [name(p) for p in inn.batting_lineup if p not in inn.batters]
+    for bw in inn.bowlers.values():
+        card.bowling.append(
+            BowlingRow(
+                name=name(bw.player),
+                overs=overs_text(bw.legal_balls, bpo),
+                maidens=bw.maidens,
+                runs=bw.runs,
+                wickets=bw.wickets,
+                economy=economy(bw.runs, bw.legal_balls, bpo),
+                wides=bw.wides,
+                no_balls=bw.no_balls,
+            )
+        )
+    card.fall_of_wickets = [
+        {
+            "score": f"{f.number}-{f.runs}",
+            "name": name(f.player),
+            "overs": overs_text(f.legal_balls, bpo),
+        }
+        for f in inn.fall_of_wickets
+    ]
+    card.partnerships = [
+        {
+            "wicket": i,
+            "batters": [(name(p), p_.contributions.get(p, 0)) for p in p_.batters],
+            "runs": p_.runs,
+            "balls": p_.balls,
+            "unbroken": p_.active and not inn.complete,
+        }
+        for i, p_ in enumerate(inn.partnerships, start=1)
+        if p_.balls or p_.runs or p_.active
+    ]
+    for o in inn.overs:
+        card.overs_list.append(
+            OverRow(
+                number=o.number + 1,
+                bowlers=", ".join(name(b) for b in o.bowlers),
+                cells=[delivery_cell(d) for d in inn.deliveries if d.over == o.number],
+                runs=o.runs,
+                wickets=o.wickets,
+                score=f"{o.score}/{o.wickets_total}",
+            )
+        )
+    return card
+
+
+def scorecard(match: Match) -> list[InningsCard]:
+    """Every innings that has started, in order (super overs last)."""
+    if match.rules_snapshot is None:
+        return []
+    state = match_state(match)
+    names = player_names(match)
+    teams = {match.team_a_id: match.team_a.name, match.team_b_id: match.team_b.name}
+    return [
+        innings_card(inn, state, names, teams)
+        for inn in state.innings
+        if inn.deliveries or inn.complete
+    ]

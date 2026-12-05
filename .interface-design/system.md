@@ -22,7 +22,7 @@ looking. Fast and certain, never decorative.
 | `turf` | `#0f1a14` | Raised surface: score strip, sheets, result rows |
 | `turf-2` | `#16251d` | Keys, chips, list rows |
 | `turf-3` | `#1f3429` | Pressed or selected |
-| `chalk` | `#eef2ea` | Text. Tiers by opacity: `chalk`, `/80`, `/70`, `/50`, `/35` |
+| `chalk` | `#eef2ea` | Text. Tiers by opacity: `chalk`, `/80`, `/70`, `/60`, `/50` (the floor for text: 4.6–4.9:1 on the turf surfaces). Lower only for large or decorative marks |
 | `ball` | `#d9f03c` | Tennis-ball yellow. The **only** accent: boundaries, the primary action, the winner |
 | `ball-ink` | `#1a2205` | Text on `ball` |
 | `leather` | `#e5484d` | Wickets, and errors. Nothing else |
@@ -71,6 +71,10 @@ Rules:
 | `.cell` + `.cell-empty/-dot/-run/-extra/-boundary/-wicket` | Over-row cells, `size-10` |
 | `.sheet` | Bottom sheet on native `<dialog>`; open with `data-open="<id>"`, close with `data-close` or a backdrop tap |
 | `.toast` | Inline message above the pad (`turf` for info, leather for errors) |
+| `.tab` | Summary / Scorecard / Overs switch on public pages; `aria-current="page"` marks the active one |
+| `.card-table` | Batting and bowling cards: name column left (`<th scope="row">`, dismissal under it), numbers right, `tabular-nums` |
+| `.cell-sm` | 32 px over cell for over-by-over lists |
+| `.live-dot` | Slow 2 s breathing dot next to "Live" (still under reduced motion) |
 
 Patterns:
 - **Rare choices go in sheets** (wicket details, other runs, retire, penalty). The pad only
@@ -100,3 +104,13 @@ Patterns:
 - Only `transform` and `opacity` animate. Frequent actions stay near-instant.
 - `prefers-reduced-motion`: animations become a 120 ms fade, press transitions are removed.
 - The pad is disabled only while a ball is in flight (`hx-disabled-elt`), to stop double taps.
+
+## Public pages
+
+- Same night turf as the scorer, so a viewer and a scorer see one product.
+- No user-specific content (no CSRF header, no sign-in state) so a match version renders the
+  same for everyone and can be answered with 304.
+- Live summary: the score strip is the focal point; one "Live" marker; previous innings and
+  the toss as quiet supporting lines. Score changes are announced from one `role="status"`
+  element outside the polled region.
+

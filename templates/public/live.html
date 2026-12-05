@@ -1,0 +1,8 @@
+{% extends "public/layout.html" %}
+{% load static %}
+{% block title %}{{ match }} · Live · Qlutch{% endblock %}
+{% block main %}
+  <p id="live-status" class="sr-only" role="status"></p>
+  {{ live_html|safe }}
+  <script src="{% static 'js/live.js' %}" defer></script>
+{% endblock %}

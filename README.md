@@ -38,6 +38,20 @@ openers and bowler → the run pad. Wicket, extras, retirements and penalties si
 sheets; the ball that ends an innings or the match asks for a confirm. Undo removes the last
 ball, even after the result. Admins can score any match; others need a `ScorerAssignment`.
 
+## Public match pages (M4)
+
+Anyone can open `/` (live, upcoming and recent matches) and, for each match, `/m/<id>/`
+(live summary), `/m/<id>/scorecard/` and `/m/<id>/overs/`. Private tournaments are hidden.
+
+- Every number comes from the engine's replay of the ball log (`matches/public.py`), the
+  same state the scorer screen uses.
+- The live summary re-requests `/m/<id>/live/` every 4 s while the match is live (only when
+  the tab is visible). Each page's ETag is the match `version`, so an unchanged match
+  answers `304` with no body after one small query. `static/js/live.js` skips no-change
+  swaps and reads the new score to screen readers.
+- The rendered live fragment is also cached per match version (default local-memory
+  cache). Restart `runserver` after editing `templates/public/_live.html`.
+
 ## Layout
 
 | Path | What |

@@ -9,7 +9,7 @@
     {% for m in live %}
       <a href="{% url 'scorer:screen' m.pk %}" class="row-btn py-3">
         <span class="grid">
-          <span class="font-semibold">{{ m.team_a.name }} <span class="text-chalk/40">v</span> {{ m.team_b.name }}</span>
+          <span class="font-semibold">{{ m.team_a.name }} <span class="text-chalk/60">v</span> {{ m.team_b.name }}</span>
           <span class="text-sm text-chalk/50">{% if m.tournament %}{{ m.tournament.name }}{% if m.number %} · Match {{ m.number }}{% endif %}{% else %}Friendly{% endif %}{% if m.scheduled_at %} · {{ m.scheduled_at|date:"D j M, g:i A" }}{% endif %}</span>
         </span>
         <span class="label {% if m.status == 'live' or m.status == 'innings_break' %}text-ball{% endif %}">{{ m.get_status_display }}</span>
@@ -22,7 +22,7 @@
       {% for m in done %}
         <a href="{% url 'scorer:screen' m.pk %}" class="row-btn py-3 text-chalk/70">
           <span>{{ m.team_a.name }} v {{ m.team_b.name }}</span>
-          <span class="text-sm text-chalk/40">{{ m.result_text }}</span>
+          <span class="text-sm text-chalk/60">{{ m.result_text }}</span>
         </a>
       {% endfor %}
     {% endif %}

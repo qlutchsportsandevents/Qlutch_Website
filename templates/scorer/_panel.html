@@ -4,7 +4,7 @@
     <svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
   </a>
   <p class="min-w-0 flex-1 truncate text-sm text-chalk/60">
-    {{ match.team_a.name }} <span class="text-chalk/30">v</span> {{ match.team_b.name }}{% if match.number %} · M{{ match.number }}{% endif %}
+    {{ match.team_a.name }} <span class="text-chalk/50">v</span> {{ match.team_b.name }}{% if match.number %} · M{{ match.number }}{% endif %}
   </p>
   {% if s.stage == "pad" or s.stage == "pick" or s.stage == "confirm" %}<span class="label text-ball">● Live</span>{% endif %}
 </header>

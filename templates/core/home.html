@@ -1,5 +1,35 @@
 {% extends "base.html" %}
-{% block content %}
-  <h1 class="text-2xl font-bold">Qlutch Cricket</h1>
-  <p class="mt-2 text-stone-600">Live scores, points tables and leaderboards are coming soon.</p>
+{% block title %}Qlutch · Live box cricket scores{% endblock %}
+{% block theme_color %}#08110d{% endblock %}
+{% block hx_headers %}{% endblock %}
+{% block body_class %}min-h-dvh bg-night text-chalk antialiased{% endblock %}
+{% block body %}
+<div class="mx-auto max-w-screen-sm px-4 pt-5 pb-10">
+  <header class="flex items-center justify-between">
+    <p class="text-lg font-extrabold tracking-tight">Qlutch<span class="text-ball">.</span></p>
+    {% if user.is_authenticated %}<a href="{% url 'scorer:matches' %}" class="flex h-11 items-center px-2 text-sm font-semibold text-chalk/70">Score a match</a>{% endif %}
+  </header>
+  <h1 class="mt-6 text-3xl font-extrabold tracking-tight">Box cricket, ball by ball</h1>
+
+  <section class="mt-8" aria-labelledby="live-h">
+    <h2 id="live-h" class="label flex items-center gap-2 text-ball"><span class="live-dot size-2 rounded-full bg-ball" aria-hidden="true"></span>Live now</h2>
+    <ul class="mt-3 grid gap-2">
+      {% for m in live %}{% include "core/_match_row.html" with m=m %}{% empty %}<li class="text-sm text-chalk/60">No matches on right now.</li>{% endfor %}
+    </ul>
+  </section>
+
+  {% if upcoming %}
+  <section class="mt-8" aria-labelledby="up-h">
+    <h2 id="up-h" class="label">Coming up</h2>
+    <ul class="mt-3 grid gap-2">{% for m in upcoming %}{% include "core/_match_row.html" with m=m %}{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  {% if recent %}
+  <section class="mt-8" aria-labelledby="recent-h">
+    <h2 id="recent-h" class="label">Results</h2>
+    <ul class="mt-3 grid gap-2">{% for m in recent %}{% include "core/_match_row.html" with m=m %}{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

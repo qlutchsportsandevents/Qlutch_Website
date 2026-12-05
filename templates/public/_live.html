@@ -1,0 +1,41 @@
+{# The polled fragment. While the match is live it re-requests itself every 4 s; the #}
+{# server answers 304 until the version changes, and live.js skips no-change swaps. #}
+<div id="live" class="flex flex-1 flex-col pt-4" data-version="{{ match.version }}" data-announce="{{ announce }}"
+     {% if polling %}hx-get="{% url 'public:live_fragment' match.pk %}" hx-trigger="every 4s [document.visibilityState === 'visible']" hx-swap="outerHTML"{% endif %}>
+  {% if s.stage == "scheduled" %}
+    <section class="mx-4 rounded-2xl bg-turf p-5">
+      <p class="label">{% if match.status == "abandoned" %}Abandoned{% else %}Not started{% endif %}</p>
+      <p class="mt-2 text-2xl font-bold tracking-tight">{{ match.team_a.name }} <span class="font-normal text-chalk/50">v</span> {{ match.team_b.name }}</p>
+      {% if match.status == "abandoned" %}
+        <p class="mt-2 text-chalk/70">{{ match.result_text|default:"No result" }}</p>
+      {% elif match.scheduled_at %}
+        <p class="mt-2 text-chalk/70"><time datetime="{{ match.scheduled_at|date:'c' }}">{{ match.scheduled_at|date:"D j M, g:i A" }}</time></p>
+      {% else %}
+        <p class="mt-2 text-chalk/70">The score appears here once the toss is done.</p>
+      {% endif %}
+    </section>
+  {% elif s.stage == "result" %}
+    {% with r=s.result %}
+    <section class="px-4">
+      <p class="label">Result</p>
+      <h2 class="result-in mt-2 text-3xl leading-tight font-extrabold tracking-tight">{{ r.text }}</h2>
+      <ol class="mt-5 grid gap-2">
+        {% for i in r.innings %}
+          <li class="flex items-baseline justify-between rounded-xl px-4 py-3 tabular-nums {% if i.winner and not i.super_over %}bg-ball text-ball-ink{% else %}bg-turf{% endif %}">
+            <span class="{% if i.winner %}font-semibold{% endif %}">{{ i.team }}{% if i.super_over %} <span class="label {% if i.winner %}text-ball-ink/70{% else %}text-ball{% endif %}">Super over</span>{% endif %}</span>
+            <span><span class="text-lg font-bold">{{ i.score }}</span> <span class="opacity-75">({{ i.overs }} ov)</span></span>
+          </li>
+        {% endfor %}
+      </ol>
+      <a href="{% url 'public:scorecard' match.pk %}" class="btn btn-secondary mt-5">Full scorecard</a>
+    </section>
+    {% endwith %}
+  {% else %}
+    <p class="label flex items-center gap-2 px-4 text-ball"><span class="live-dot size-2 rounded-full bg-ball" aria-hidden="true"></span>Live</p>
+    {% include "scorer/_scorestrip.html" %}
+    <div class="mt-4 grid gap-1 px-4 text-sm text-chalk/70">
+      {% with prev=s.previous_innings %}{% if prev %}<p class="tabular-nums">{{ prev.team }} <span class="font-semibold text-chalk">{{ prev.score }}</span> ({{ prev.overs }} ov)</p>{% endif %}{% endwith %}
+      {% if match.toss_winner %}<p>{{ match.toss_winner.name }} won the toss and chose to {{ match.get_toss_decision_display|lower }}.</p>{% endif %}
+    </div>
+  {% endif %}
+</div>

@@ -1,0 +1,9 @@
+<li>
+  <a href="{% url 'public:live' m.pk %}" class="row-btn py-3">
+    <span class="min-w-0">
+      <span class="block truncate font-semibold">{{ m.team_a.name }} <span class="font-normal text-chalk/50">v</span> {{ m.team_b.name }}</span>
+      <span class="block truncate text-xs text-chalk/60">{% if m.result_text %}{{ m.result_text }}{% elif m.status == "scheduled" and m.scheduled_at %}{{ m.scheduled_at|date:"D j M, g:i A" }}{% elif m.status == "innings_break" %}Innings break{% else %}{% if m.tournament %}{{ m.tournament.name }}{% else %}Friendly{% endif %}{% endif %}</span>
+    </span>
+    <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-chalk/40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
+  </a>
+</li>

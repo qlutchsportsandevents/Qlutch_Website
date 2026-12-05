@@ -7,7 +7,15 @@ from django.views.decorators.http import require_GET
 
 @require_GET
 def home(request):
-    return render(request, "core/home.html")
+    """Live, upcoming and recent public matches."""
+    from matches.models import Match
+    from matches.public import visible_matches
+
+    matches = visible_matches()
+    live = matches.filter(status__in=(Match.Status.LIVE, Match.Status.INNINGS_BREAK))
+    upcoming = matches.filter(status=Match.Status.SCHEDULED)[:10]
+    recent = matches.filter(status=Match.Status.COMPLETED).order_by("-updated_at")[:10]
+    return render(request, "core/home.html", {"live": live, "upcoming": upcoming, "recent": recent})
 
 
 @never_cache

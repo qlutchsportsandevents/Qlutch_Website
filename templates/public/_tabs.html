@@ -1,0 +1,8 @@
+{% if match.rules_snapshot %}
+<nav class="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-turf p-1 text-sm font-semibold" aria-label="Match pages">
+  {% url 'public:live' match.pk as live_url %}{% url 'public:scorecard' match.pk as card_url %}{% url 'public:overs' match.pk as overs_url %}
+  <a href="{{ live_url }}" class="tab"{% if current == "live" %} aria-current="page"{% endif %}>Summary</a>
+  <a href="{{ card_url }}" class="tab"{% if current == "scorecard" %} aria-current="page"{% endif %}>Scorecard</a>
+  <a href="{{ overs_url }}" class="tab"{% if current == "overs" %} aria-current="page"{% endif %}>Overs</a>
+</nav>
+{% endif %}
