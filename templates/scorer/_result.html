@@ -1,0 +1,35 @@
+{% with r=s.result %}
+<section class="flex flex-1 flex-col px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+  <p class="label">{% if s.extra.closed %}Closed by an admin{% else %}Result{% endif %}</p>
+  <h1 class="result-in mt-2 text-3xl leading-tight font-extrabold tracking-tight">{{ r.text }}</h1>
+
+  <ol class="mt-6 grid gap-2">
+    {% for i in r.innings %}
+      <li class="flex items-baseline justify-between rounded-xl px-4 py-3 tabular-nums {% if i.winner and not i.super_over %}bg-ball text-ball-ink{% else %}bg-turf{% endif %}">
+        <span class="{% if i.winner %}font-semibold{% endif %}">{{ i.team }}{% if i.super_over %} <span class="label text-ball">Super over</span>{% endif %}</span>
+        <span><span class="text-lg font-bold">{{ i.score }}</span> <span class="opacity-50">({{ i.overs }} ov)</span></span>
+      </li>
+    {% endfor %}
+  </ol>
+
+  <div class="mt-4">{% include "scorer/_toasts.html" %}</div>
+
+  {% if r.awaiting_bowl_out %}
+    <form hx-post="{% url 'scorer:bowl_out' match.pk %}" class="mt-4 grid gap-2">
+      <p class="label">Who won the bowl-out?</p>
+      <button name="winner" value="{{ match.team_a_id }}" class="row-btn">{{ match.team_a.name }}</button>
+      <button name="winner" value="{{ match.team_b_id }}" class="row-btn">{{ match.team_b.name }}</button>
+    </form>
+  {% endif %}
+
+  <div class="mt-auto grid gap-2 pt-8">
+    {% if not s.extra.closed and s.expected_seq %}
+      <form hx-post="{% url 'scorer:undo' match.pk %}">
+        <input type="hidden" name="expected_seq" value="{{ s.expected_seq }}">
+        <button class="btn btn-secondary h-12 text-sm">Undo last ball</button>
+      </form>
+    {% endif %}
+    <a href="{% url 'scorer:matches' %}" class="btn btn-primary">Back to matches</a>
+  </div>
+</section>
+{% endwith %}

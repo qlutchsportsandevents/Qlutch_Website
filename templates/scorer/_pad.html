@@ -1,0 +1,35 @@
+<form id="ballform" method="post" action="{% url 'scorer:ball' match.pk %}"
+      hx-post="{% url 'scorer:ball' match.pk %}" hx-disabled-elt="find button"
+      class="mt-auto flex flex-col gap-2 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+  {% csrf_token %}
+  <input type="hidden" name="ball_id" value="{{ s.ball_id }}">
+  <input type="hidden" name="expected_seq" value="{{ s.expected_seq }}">
+  {% include "scorer/_crease_fields.html" %}
+
+  {% include "scorer/_toasts.html" %}
+
+  <fieldset class="flex gap-2" aria-label="Extras for the next ball">
+    <label class="chip"><input type="radio" name="delivery" value="wide" data-toggle>Wide</label>
+    <label class="chip"><input type="radio" name="delivery" value="no_ball" data-toggle>No ball</label>
+    <span class="w-1" aria-hidden="true"></span>
+    <label class="chip"><input type="radio" name="runs_as" value="bye" data-toggle>Bye</label>
+    <label class="chip"><input type="radio" name="runs_as" value="leg_bye" data-toggle>Leg bye</label>
+  </fieldset>
+
+  <div class="grid grid-cols-3 gap-2">
+    <button type="button" class="key key-quiet" hx-post="{% url 'scorer:undo' match.pk %}" hx-vals='{"expected_seq": "{{ s.expected_seq }}"}' {% if not s.expected_seq %}disabled{% endif %}>Undo</button>
+    <button type="button" class="key key-quiet key-wicket" data-open="wicket">Wicket</button>
+    <button type="button" class="key key-quiet" data-open="more">More</button>
+
+    <button name="runs" value="3" class="key">3</button>
+    <button name="runs" value="4b" class="key key-boundary" aria-label="Four (boundary)">4</button>
+    <button name="runs" value="6b" class="key key-boundary" aria-label="Six">6</button>
+
+    <button name="runs" value="0" class="key" aria-label="Dot ball">0</button>
+    <button name="runs" value="1" class="key">1</button>
+    <button name="runs" value="2" class="key">2</button>
+  </div>
+
+  {% include "scorer/_wicket_sheet.html" %}
+  {% include "scorer/_more_sheet.html" %}
+</form>

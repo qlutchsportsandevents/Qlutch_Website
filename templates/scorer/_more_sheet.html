@@ -1,0 +1,50 @@
+<dialog id="more" class="sheet" aria-labelledby="more-title">
+  <div class="flex items-center justify-between">
+    <h2 id="more-title" class="text-xl font-bold">More</h2>
+    <button type="button" data-close class="-mr-2 size-11 text-chalk/50" aria-label="Close">✕</button>
+  </div>
+
+  <p class="label mt-4 mb-2">Other runs</p>
+  <div class="grid grid-cols-3 gap-2">
+    <button name="runs" value="4" class="key key-quiet">4 run</button>
+    <button name="runs" value="5" class="key key-quiet">5</button>
+    <button name="runs" value="7" class="key key-quiet">7</button>
+  </div>
+
+  <p class="label mt-6 mb-2">At the crease</p>
+  <div class="grid gap-2">
+    {% if s.crease.non_striker %}
+    <button type="button" class="row-btn"
+            hx-get="{% url 'scorer:screen' match.pk %}"
+            hx-vals='{"striker": "{{ s.crease.non_striker }}", "non_striker": "{{ s.crease.striker }}"{% if s.crease.bowler %}, "bowler": "{{ s.crease.bowler }}"{% endif %}}'>
+      Swap strike
+    </button>
+    {% endif %}
+    {% if s.state.current.deliveries_this_over %}
+    <button type="button" class="row-btn"
+            hx-get="{% url 'scorer:screen' match.pk %}"
+            hx-vals='{"change_bowler": "1"}'>Bowler injured: change mid-over</button>
+    {% endif %}
+  </div>
+
+  <p class="label mt-6 mb-2">Retire a batter</p>
+  <div class="grid grid-cols-2 gap-2">
+    {% for b in s.batters %}
+      <label class="row-btn"><input class="sr-only" type="radio" name="retire_who" value="{% if b.on_strike %}striker{% else %}non_striker{% endif %}" {% if b.on_strike %}checked{% endif %}><span class="truncate">{{ b.name }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="mt-2 flex gap-2">
+    <label class="chip"><input type="radio" name="retire_type" value="retired_hurt" checked>Hurt</label>
+    <label class="chip"><input type="radio" name="retire_type" value="retired_not_out">Not out</label>
+    <label class="chip"><input type="radio" name="retire_type" value="retired_out">Out</label>
+  </div>
+  <button name="action" value="retire" class="btn btn-secondary mt-2">Retire</button>
+
+  <p class="label mt-6 mb-2">Penalty runs</p>
+  <div class="flex gap-2">
+    <label class="chip"><input type="radio" name="penalty_to" value="batting" checked>To batting side</label>
+    <label class="chip"><input type="radio" name="penalty_to" value="fielding">To fielding side</label>
+  </div>
+  <input type="hidden" name="penalty_runs" value="5">
+  <button name="action" value="penalty" class="btn btn-secondary mt-2">Award 5 penalty runs</button>
+</dialog>

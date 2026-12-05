@@ -1,6 +1,222 @@
 @import "tailwindcss";
 
+/*
+ * Qlutch tokens. Night box cricket in a Chennai turf cage: near-black turf greens for
+ * surfaces, chalk for text, tennis-ball yellow as the one accent (boundaries, the main
+ * action), leather red only for wickets.
+ */
 @theme {
   --color-pitch: #0f5132;
-  --color-ball: #d4a017;
+
+  --color-night: #08110d; /* the cage at night: page background */
+  --color-turf: #0f1a14; /* raised surface: score strip, sheets */
+  --color-turf-2: #16251d; /* keys and rows */
+  --color-turf-3: #1f3429; /* pressed / selected */
+  --color-chalk: #eef2ea; /* text; use /70 /50 /35 for lower tiers */
+  --color-ball: #d9f03c; /* tennis ball: boundaries and the primary action */
+  --color-ball-ink: #1a2205; /* text on ball yellow */
+  --color-leather: #e5484d; /* wickets, and only wickets (plus errors) */
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease-out-snap: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* Run pad keys: big, thumb-sized, instant press feedback. */
+  .key {
+    @apply flex h-16 items-center justify-center rounded-2xl bg-turf-2 text-2xl font-bold tabular-nums text-chalk select-none;
+    transition: transform 100ms var(--ease-out-snap), background-color 120ms;
+    touch-action: manipulation;
+  }
+  .key:active {
+    transform: scale(0.97);
+    @apply bg-turf-3;
+  }
+  .key:focus-visible,
+  .chip:focus-within,
+  .row-btn:focus-visible,
+  .btn:focus-visible {
+    @apply outline-2 outline-offset-2 outline-ball;
+  }
+  .key:disabled,
+  .btn:disabled {
+    @apply opacity-40;
+  }
+  .key-boundary {
+    @apply bg-ball text-ball-ink;
+  }
+  .key-boundary:active {
+    @apply bg-ball;
+    filter: brightness(0.92);
+  }
+  .key-quiet {
+    @apply h-12 text-sm font-semibold text-chalk/80;
+  }
+  .key-wicket {
+    @apply bg-leather/15 text-leather ring-1 ring-leather/40 ring-inset;
+  }
+
+  /* Extras toggles that modify the next tap (radio inputs styled as chips). */
+  .chip {
+    @apply relative flex h-11 flex-1 items-center justify-center rounded-xl bg-turf-2 text-sm font-semibold text-chalk/70 select-none;
+    transition: background-color 120ms, color 120ms;
+  }
+  .chip:has(input:checked) {
+    @apply bg-chalk text-night;
+  }
+  .chip input {
+    @apply absolute inset-0 cursor-pointer opacity-0;
+  }
+
+  /* Buttons outside the pad. */
+  .btn {
+    @apply flex h-14 w-full items-center justify-center rounded-2xl px-4 text-base font-semibold;
+    transition: transform 100ms var(--ease-out-snap);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn-primary {
+    @apply bg-ball text-ball-ink;
+  }
+  .btn-secondary {
+    @apply bg-turf-2 text-chalk;
+  }
+  .btn-danger {
+    @apply bg-leather text-white;
+  }
+
+  /* A full-width choice in a list: players, teams. */
+  .row-btn {
+    @apply flex min-h-14 w-full items-center justify-between rounded-xl bg-turf-2 px-4 text-left text-base font-medium text-chalk;
+    transition: background-color 120ms, transform 100ms var(--ease-out-snap);
+  }
+  .row-btn:active {
+    transform: scale(0.99);
+    @apply bg-turf-3;
+  }
+  .row-btn:has(input:checked) {
+    @apply bg-turf-3 ring-2 ring-ball ring-inset;
+  }
+
+  .label {
+    @apply text-[11px] font-semibold tracking-[0.14em] text-chalk/50 uppercase;
+  }
+
+  /* The over row: one scorebook line, a cell per delivery. */
+  .cell {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums;
+  }
+  .cell-empty {
+    @apply ring-1 ring-chalk/15 ring-inset;
+  }
+  .cell-dot {
+    @apply bg-turf-2 text-chalk/60;
+  }
+  .cell-run {
+    @apply bg-turf-3 text-chalk;
+  }
+  .cell-extra {
+    @apply bg-turf-2 text-[11px] text-chalk/80 ring-1 ring-chalk/25 ring-inset;
+  }
+  .cell-boundary {
+    @apply bg-ball text-ball-ink;
+  }
+  .cell-wicket {
+    @apply bg-leather text-white;
+  }
+  .cell-newest {
+    animation: cell-in 180ms var(--ease-out-snap);
+  }
+
+  /* Bottom sheets: native <dialog>, rising from the bottom edge. */
+  .sheet {
+    @apply mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-screen-sm overflow-y-auto rounded-t-3xl bg-turf p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-chalk;
+  }
+  .sheet[open] {
+    animation: sheet-in 260ms var(--ease-out-snap);
+  }
+  .sheet::backdrop {
+    background: rgb(0 0 0 / 0.6);
+    animation: fade-in 200ms ease-out;
+  }
+
+  /* The peak moment: the result settles in. */
+  .result-in {
+    animation: result-in 420ms var(--ease-out-snap);
+  }
+
+  .toast {
+    @apply rounded-xl px-4 py-3 text-sm font-medium;
+    animation: fade-in 160ms ease-out;
+  }
+}
+
+/* Wicket sheet: show only the questions the chosen dismissal needs. Unlayered on
+   purpose, so it beats display utilities like `grid`. */
+.wicket-sheet .when-run-out,
+.wicket-sheet .when-either-end,
+.wicket-sheet .when-fielder {
+  display: none;
+}
+.wicket-sheet:has([value="run_out"]:checked) .when-run-out,
+.wicket-sheet:has([value="run_out"]:checked) .when-either-end,
+.wicket-sheet:has([value="obstructing_field"]:checked) .when-either-end {
+  display: block;
+}
+.wicket-sheet:has([value="caught"]:checked) .when-fielder,
+.wicket-sheet:has([value="stumped"]:checked) .when-fielder,
+.wicket-sheet:has([value="run_out"]:checked) .when-fielder {
+  display: block;
+}
+.wicket-sheet:has([value="caught"]:checked) .when-fielder .when-run-out,
+.wicket-sheet:has([value="stumped"]:checked) .when-fielder .when-run-out {
+  display: none;
+}
+
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell-newest,
+  .result-in,
+  .sheet[open] {
+    animation: fade-in 120ms ease-out;
+  }
+  .key,
+  .btn,
+  .row-btn {
+    transition: none;
+  }
 }

@@ -1,0 +1,33 @@
+<section class="mt-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+  {% if s.extra.innings_break %}
+    <div class="mb-4 rounded-2xl bg-turf p-4">
+      <p class="label">{% if s.inn.is_super_over %}Super over{% else %}Innings break{% endif %}</p>
+      {% with p=s.previous_innings %}
+      <p class="mt-1 flex items-baseline justify-between text-lg tabular-nums">
+        <span class="font-semibold">{{ p.team }}</span>
+        <span><span class="font-bold">{{ p.score }}</span> <span class="text-sm text-chalk/40">({{ p.overs }} ov)</span></span>
+      </p>
+      {% endwith %}
+    </div>
+  {% endif %}
+  {% include "scorer/_toasts.html" %}
+  <form hx-get="{% url 'scorer:screen' match.pk %}" action="{% url 'scorer:screen' match.pk %}" method="get" class="mt-2">
+    <h2 class="mb-3 text-lg font-semibold">{{ s.pick.title }}</h2>
+    {% if s.crease.striker and s.pick.role != "striker" %}<input type="hidden" name="striker" value="{{ s.crease.striker }}">{% endif %}
+    {% if s.crease.non_striker and s.pick.role != "non_striker" %}<input type="hidden" name="non_striker" value="{{ s.crease.non_striker }}">{% endif %}
+    {% if s.pick.replacing %}<input type="hidden" name="bowler_replaced" value="1">{% endif %}
+    <div class="grid gap-2">
+      {% for pid, name in s.pick_options %}
+        <button name="{{ s.pick.role }}" value="{{ pid }}" class="row-btn">{{ name }}</button>
+      {% empty %}
+        <p class="text-chalk/60">Nobody is available.</p>
+      {% endfor %}
+    </div>
+  </form>
+  {% if s.expected_seq %}
+    <form hx-post="{% url 'scorer:undo' match.pk %}" class="mt-4">
+      <input type="hidden" name="expected_seq" value="{{ s.expected_seq }}">
+      <button class="btn btn-secondary h-12 text-sm">Undo last ball</button>
+    </form>
+  {% endif %}
+</section>

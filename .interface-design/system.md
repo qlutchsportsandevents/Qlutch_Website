@@ -1,0 +1,102 @@
+# Qlutch interface system
+
+The source of truth for tokens and components is `assets/css/source.css`. This file records
+the *why*, so new screens (public match pages in M4, tournaments in M5) stay consistent.
+
+## Direction
+
+**Who:** a volunteer scorer at a Chennai box-cricket turf at night, phone in one hand,
+watching the game, not the screen. Floodlights, glare, sweat, a crowd shouting the score.
+
+**Feel:** a night turf cage. Dark and calm, with one bright accent you can find without
+looking. Fast and certain, never decorative.
+
+**Signature:** the scorebook over row. One round cell per delivery, toned by what happened
+(dot, runs, extra, boundary, wicket), like the pencilled row in a paper scorebook.
+
+## Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| `night` | `#08110d` | Page background (the cage at night) |
+| `turf` | `#0f1a14` | Raised surface: score strip, sheets, result rows |
+| `turf-2` | `#16251d` | Keys, chips, list rows |
+| `turf-3` | `#1f3429` | Pressed or selected |
+| `chalk` | `#eef2ea` | Text. Tiers by opacity: `chalk`, `/80`, `/70`, `/50`, `/35` |
+| `ball` | `#d9f03c` | Tennis-ball yellow. The **only** accent: boundaries, the primary action, the winner |
+| `ball-ink` | `#1a2205` | Text on `ball` |
+| `leather` | `#e5484d` | Wickets, and errors. Nothing else |
+| `--ease-out-snap` | `cubic-bezier(0.16, 1, 0.3, 1)` | Every enter and press |
+
+Rules:
+- Elevation is surface-colour steps (`night` → `turf` → `turf-2` → `turf-3`), not shadows or
+  borders. Rings appear only for selection (`ring-ball`) and the wicket key (`ring-leather/40`).
+- Yellow is scarce. If two yellow things compete on one screen, one is wrong. Allowed together:
+  the 4 and 6 keys (they are one idea, "boundary").
+- Red means a wicket or something went wrong. Never use it for decoration or "delete" styling
+  outside those.
+
+## Type
+
+- System sans (`ui-sans-serif, system-ui`). Numbers use `tabular-nums` everywhere.
+- Hierarchy by weight and opacity first, size second:
+  - the score: very large, bold, the one focal point of the scoring screen;
+  - values: semibold `chalk`;
+  - names and labels: medium `chalk/70`;
+  - meta: `.label` (11 px, semibold, uppercase, 0.14em tracking, `chalk/50`).
+- Headings use `text-wrap: balance`.
+
+## Layout
+
+- Mobile first, single column, `max-w-screen-sm`. Spacing on a 4 px grid; groups `gap-2`,
+  sections `px-4`, cards `p-4`/`p-5`.
+- **Thumb zone:** everything tapped often lives in the bottom half: pad, primary buttons,
+  sheet submit buttons (sticky). Reading content (score strip, over row) sits at the top.
+- Respect `env(safe-area-inset-bottom)` on anything pinned to the bottom.
+- Radii: `rounded-xl` for chips and rows, `rounded-2xl` for keys and buttons, `rounded-t-3xl`
+  for sheets, `rounded-full` for over cells.
+
+## Components
+
+| Class | What it is |
+|---|---|
+| `.key` | Run-pad key: `h-16`, 2xl bold numerals. Grid of 3 |
+| `.key-boundary` | 4 and 6, yellow |
+| `.key-quiet` | Smaller utility keys (Undo, Wicket, More): `h-12` |
+| `.key-wicket` | Leather-tinted Wicket key |
+| `.chip` | Extras toggle (radio styled as a chip). Checked = chalk fill, night text. Tap again to clear (`data-toggle` in `static/js/scorer.js`) |
+| `.btn` + `.btn-primary` / `.btn-secondary` / `.btn-danger` | Full-width `h-14` buttons. One primary per screen |
+| `.row-btn` | A full-width choice in a list (players, teams). Checked = `turf-3` + yellow ring |
+| `.label` | Small uppercase section label |
+| `.cell` + `.cell-empty/-dot/-run/-extra/-boundary/-wicket` | Over-row cells, `size-10` |
+| `.sheet` | Bottom sheet on native `<dialog>`; open with `data-open="<id>"`, close with `data-close` or a backdrop tap |
+| `.toast` | Inline message above the pad (`turf` for info, leather for errors) |
+
+Patterns:
+- **Rare choices go in sheets** (wicket details, other runs, retire, penalty). The pad only
+  shows what happens most balls (Hick's law).
+- **Sheets ask only what the choice needs**: the wicket sheet shows "who's out", "runs
+  completed" and "fielder" only for dismissals that need them (`:has()` rules in source.css).
+- **Irreversible moments confirm**, everything else is one tap plus Undo. The ball that ends
+  an innings or the match shows a confirm card with the last ball spelled out.
+- **Errors use names, not codes** ("Ravi can't take over mid-over…"), see `FRIENDLY` in
+  `matches/scorer.py`.
+
+## Touch targets
+
+- At least 44 px tall (keys are 64 px, quiet keys 48 px, chips 44 px, buttons 56 px).
+- The e2e test (`e2e/test_score_full_match.py`, `assert_one_handed`) enforces size and the
+  bottom-half position of the pad. Keep it passing when the pad changes.
+
+## Motion
+
+| What | Duration | Easing |
+|---|---|---|
+| Key / button press | 100 ms, `scale(0.97–0.99)` | ease-out-snap |
+| Newest over cell | 180 ms, scale from 0.85 + fade | ease-out-snap |
+| Sheet rise (from the bottom, where the pad is) | 260 ms, backdrop fades 200 ms | ease-out-snap |
+| Result card (the peak moment) | 420 ms, rise 8 px + slight scale | ease-out-snap |
+
+- Only `transform` and `opacity` animate. Frequent actions stay near-instant.
+- `prefers-reduced-motion`: animations become a 120 ms fade, press transitions are removed.
+- The pad is disabled only while a ball is in flight (`hx-disabled-elt`), to stop double taps.

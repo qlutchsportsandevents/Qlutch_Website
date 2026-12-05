@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Qlutch{% endblock %}
+{% block content %}
+  <h1 class="text-2xl font-bold tracking-tight">Sign in</h1>
+  <p class="mt-1 text-sm text-stone-600">Google sign-in is coming. For now, use the email and password an admin gave you.</p>
+  <form method="post" class="mt-6 grid max-w-sm gap-4">
+    {% csrf_token %}
+    {% if form.errors %}<p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">That email and password don't match.</p>{% endif %}
+    <label class="grid gap-1 text-sm font-medium">Email
+      <input type="email" name="username" autocomplete="email" required class="h-11 rounded-lg border border-stone-300 bg-white px-3 text-base" value="{{ form.username.value|default:'' }}">
+    </label>
+    <label class="grid gap-1 text-sm font-medium">Password
+      <input type="password" name="password" autocomplete="current-password" required class="h-11 rounded-lg border border-stone-300 bg-white px-3 text-base">
+    </label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="h-11 rounded-lg bg-pitch font-semibold text-white">Sign in</button>
+  </form>
+{% endblock %}

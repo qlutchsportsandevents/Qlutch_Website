@@ -21,7 +21,22 @@ Health check: http://localhost:8000/healthz/
 uv run ruff check . && uv run ruff format --check .
 uv run pytest --cov
 uv run pytest scoring/tests --cov=scoring --cov-branch --cov-fail-under=100
+uv run playwright install chromium   # once
+uv run pytest e2e                    # scores a full match on a 375 px phone (needs tailwind build)
 ```
+
+## Scoring a match (M3)
+
+```bash
+uv run python manage.py seed_demo    # DEBUG only: Demo Cup, two teams, a scorer and a fresh match
+uv run python manage.py runserver
+```
+
+Sign in at `/accounts/login/` with the demo scorer (email and password are in
+`core/management/commands/seed_demo.py`), then open `/score/`. A match goes squads → toss →
+openers and bowler → the run pad. Wicket, extras, retirements and penalties sit in the pad's
+sheets; the ball that ends an innings or the match asks for a confirm. Undo removes the last
+ball, even after the result. Admins can score any match; others need a `ScorerAssignment`.
 
 ## Layout
 

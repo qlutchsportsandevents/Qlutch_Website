@@ -456,6 +456,14 @@ each feature ship in the same milestone as its HTML views.
 | **M9** | Deploy | `render.yaml`; prod settings (HTTPS, HSTS, secure cookies, CSRF, `ALLOWED_HOSTS`); R2 media; Sentry (free tier) for errors; daily DB backup confirmed restorable; seed command for a demo tournament. |
 | **M10** | Pilot (section 11) | Go/no-go decision with Aaditya. |
 
+**M3 build notes.**
+- The scorer screen is stateless: the stage and the next pick come from the ball log plus a few
+  query parameters, so a reload or a second device always shows the truth.
+- Undo is always one tap on the pad, and also works from the innings break and the result.
+- A bowler change mid-over is only allowed through "Bowler injured" (the engine's rule).
+- There is no "timed out" button yet; it is rare in box cricket and can be added to the More sheet.
+- Sign-in is a plain email/password page until Google login arrives in M7.
+
 ---
 
 ## 10. Risks and mitigations

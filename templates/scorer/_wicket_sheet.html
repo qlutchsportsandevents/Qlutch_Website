@@ -1,0 +1,62 @@
+<dialog id="wicket" class="sheet wicket-sheet" aria-labelledby="wicket-title">
+  <div class="flex items-center justify-between">
+    <h2 id="wicket-title" class="text-xl font-bold">Wicket</h2>
+    <button type="button" data-close class="-mr-2 size-11 text-chalk/50" aria-label="Close">✕</button>
+  </div>
+  <p class="mt-1 text-sm text-chalk/50">Wide or no ball? Set it on the pad first.</p>
+
+  <fieldset class="mt-4">
+    <legend class="label mb-2">How out</legend>
+    <div class="grid grid-cols-2 gap-2">
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="bowled">Bowled</label>
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="caught">Caught</label>
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="run_out">Run out</label>
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="lbw">LBW</label>
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="stumped">Stumped</label>
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="hit_wicket">Hit wicket</label>
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="hit_ball_twice">Hit twice</label>
+      <label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="obstructing_field">Obstructing</label>
+    </div>
+  </fieldset>
+
+  <fieldset class="when-either-end mt-5">
+    <legend class="label mb-2">Who's out</legend>
+    <div class="grid grid-cols-2 gap-2">
+      {% for b in s.batters %}
+        <label class="row-btn"><input class="sr-only" type="radio" name="out_end" value="{% if b.on_strike %}striker{% else %}non_striker{% endif %}" {% if b.on_strike %}checked{% endif %}><span class="truncate">{{ b.name }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="when-run-out mt-5">
+    <legend class="label mb-2">Runs completed</legend>
+    <div class="flex gap-2">
+      {% for r in "0123" %}<label class="chip"><input type="radio" name="wicket_runs" value="{{ r }}" {% if r == "0" %}checked{% endif %}>{{ r }}</label>{% endfor %}
+    </div>
+    <legend class="label mt-4 mb-2">Broken at</legend>
+    <div class="flex gap-2">
+      <label class="chip"><input type="radio" name="crease_end" value="striker">Striker's end</label>
+      <label class="chip"><input type="radio" name="crease_end" value="non_striker">Bowler's end</label>
+    </div>
+  </fieldset>
+
+  <fieldset class="when-fielder mt-5">
+    <legend class="label mb-2">Fielder</legend>
+    <div class="grid grid-cols-2 gap-2">
+      {% for pid, name in s.fielders %}
+        <label class="row-btn"><input class="sr-only" type="radio" name="fielder" value="{{ pid }}"><span class="truncate">{{ name }}</span></label>
+      {% endfor %}
+    </div>
+    <label class="when-run-out mt-3">
+      <span class="label mb-1 block">Assist (optional)</span>
+      <select name="second_fielder" class="h-12 w-full rounded-xl bg-turf-2 px-3 text-chalk">
+        <option value="">No assist</option>
+        {% for pid, name in s.fielders %}<option value="{{ pid }}">{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+  </fieldset>
+
+  <div class="sticky -bottom-5 -mx-5 mt-6 bg-turf/95 px-5 pt-3 pb-5 backdrop-blur">
+    <button name="action" value="wicket" class="btn btn-danger">Out</button>
+  </div>
+</dialog>

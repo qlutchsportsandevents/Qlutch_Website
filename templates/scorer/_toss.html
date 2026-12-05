@@ -1,0 +1,22 @@
+<form hx-post="{% url 'scorer:toss' match.pk %}" method="post" action="{% url 'scorer:toss' match.pk %}" class="flex flex-1 flex-col px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+  {% csrf_token %}
+  <p class="label">Step 3 of 3 · Toss</p>
+  <h1 class="mt-1 text-2xl font-bold tracking-tight">Who won the toss?</h1>
+  <div class="mt-3">{% include "scorer/_toasts.html" %}</div>
+  <div class="mt-4 grid gap-2">
+    <label class="row-btn"><input class="sr-only" type="radio" name="winner" value="{{ match.team_a_id }}" required>{{ match.team_a.name }}</label>
+    <label class="row-btn"><input class="sr-only" type="radio" name="winner" value="{{ match.team_b_id }}">{{ match.team_b.name }}</label>
+  </div>
+  <p class="label mt-6 mb-2">They chose to</p>
+  <div class="flex gap-2">
+    <label class="chip h-14 text-base"><input type="radio" name="decision" value="bat" required>Bat</label>
+    <label class="chip h-14 text-base"><input type="radio" name="decision" value="bowl">Bowl</label>
+  </div>
+  <p class="mt-6 text-sm text-chalk/50">
+    XIs:
+    <a class="underline decoration-chalk/30 underline-offset-4" hx-get="{% url 'scorer:screen' match.pk %}?edit_squad={{ match.team_a_id }}" href="?edit_squad={{ match.team_a_id }}">{{ match.team_a.name }}</a>
+    ·
+    <a class="underline decoration-chalk/30 underline-offset-4" hx-get="{% url 'scorer:screen' match.pk %}?edit_squad={{ match.team_b_id }}" href="?edit_squad={{ match.team_b_id }}">{{ match.team_b.name }}</a>
+  </p>
+  <button class="btn btn-primary mt-auto">Start match</button>
+</form>

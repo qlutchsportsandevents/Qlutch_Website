@@ -1,0 +1,21 @@
+{% with inn=s.extra.after %}
+<section class="mt-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+  <div class="rounded-2xl bg-turf p-5">
+    <p class="label">{% if s.extra.ends == "match" %}That ends the match{% else %}That ends the innings{% endif %}</p>
+    <p class="mt-2 text-3xl font-extrabold tracking-tight tabular-nums">
+      {% for k, v in s.extra.team_names.items %}{% if k == inn.batting_team %}{{ v }}{% endif %}{% endfor %}
+      {{ inn.runs }}/{{ inn.wickets }}
+    </p>
+    <p class="mt-1 text-sm text-chalk/50">{% if s.extra.last_mark %}Last ball: <span class="font-semibold text-chalk">{{ s.extra.last_mark }}</span>. {% endif %}Check it before you confirm.</p>
+  </div>
+  <form hx-post="{% url 'scorer:ball' match.pk %}" class="mt-4 grid gap-2">
+    {% for k, v in s.extra.post %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="confirm" value="1">
+    <button class="btn btn-primary">Confirm</button>
+  </form>
+  <form hx-get="{% url 'scorer:screen' match.pk %}" class="mt-2">
+    {% include "scorer/_crease_fields.html" %}
+    <button class="btn btn-secondary">Go back</button>
+  </form>
+</section>
+{% endwith %}
