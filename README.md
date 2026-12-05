@@ -28,9 +28,23 @@ uv run pytest scoring/tests --cov=scoring --cov-branch --cov-fail-under=100
 | Path | What |
 |---|---|
 | `config/` | Settings (`base`, `dev`, `test`, `prod`), URLs, WSGI/ASGI |
-| `core/` | Health check, home page; later permissions and shared models |
+| `core/` | Health check, home page, `Sport`, timestamp/slug base models, `AuditLog` |
+| `accounts/` | Email-login `User` (Google sign-in comes in M7), `PlayerProfile` |
+| `teams/` | `Team`, `TeamMembership` (one active captain), `TeamInvite` |
+| `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards |
+| `matches/` | `Match`, squads, scorers, the `Ball` log. **`services.py` is the only write path** |
+| `stats/` | Cached innings summaries, player match stats, points tables; `rebuild_stats` command |
 | `scoring/` | **Pure-Python scoring engine.** No Django imports. 100% branch coverage enforced in CI |
 | `templates/`, `static/`, `assets/css/` | Templates, static files, Tailwind source |
+
+## Rebuilding cached stats
+
+Everything in `stats/` (and each match's status and result) is derived from the ball log:
+
+```bash
+uv run python manage.py rebuild_stats            # everything
+uv run python manage.py rebuild_stats --match 12 # one match and its points table
+```
 
 ## Scoring engine in one paragraph
 

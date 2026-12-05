@@ -296,6 +296,24 @@ Phase 2. Every model gets `created_at`/`updated_at`.
   `no_result`, `points`, `runs_for`, `balls_faced`, `runs_against`, `balls_bowled`,
   `nrr` (Decimal, 3 dp), `position`.
 
+### Changes made while building M2
+- **`Ball` belongs to `Match`, not `Innings`** (`UNIQUE(match, seq)`, deferred so an
+  inserted ball can shift later ones). The engine decides where an innings ends, and an
+  edit to an early ball can move that boundary. `Innings` rows are derived, like the
+  stats tables, and `Ball.innings_number`/`over_number`/`ball_in_over`/`mark` are filled
+  in from the replay. So the API's ball endpoints become `matches/{id}/balls` and
+  `matches/{id}/balls/last`.
+- **`version` lives on `Match`** (the row that is locked for every write).
+- **Overthrows are part of `runs`** (or `extra_runs`), as in the engine; there is no
+  separate `overthrow_runs` column.
+- **Fielders:** `fielder` plus `second_fielder` (one run-out assist). Three fielders on
+  one dismissal is refused with a clear error.
+- **A plain league is a LEAGUE stage with one group**, so `TeamStanding` always hangs off
+  a `Group`, and `Group.manual_order` stores the admin's tiebreak decision.
+- **Abandoned** is a match status; the result type is then `no_result` unless a result
+  already stood. **Awarded** matches count as a win with no effect on NRR.
+- `Match.bowl_out_winner` stores a bowl-out result for the engine.
+
 ### Phase 2 (designed, not built)
 - **TeamRequest**: `kind` (PLAYER_SEEKS_TEAM / TEAM_SEEKS_PLAYER / INVITE / JOIN_REQUEST),
   `from_player`, `team`, `roles_needed`, `area`, `message`, `status`, `expires_at`.

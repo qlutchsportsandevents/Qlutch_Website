@@ -24,7 +24,14 @@ INSTALLED_APPS = [
     "django_htmx",
     "django_tailwind_cli",
     "core",
+    "accounts",
+    "teams",
+    "tournaments",
+    "matches",
+    "stats",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
