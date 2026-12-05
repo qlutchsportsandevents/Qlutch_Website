@@ -1,0 +1,39 @@
+{% extends "staff/layout.html" %}
+{% block title %}Fixtures · {{ tournament.name }} · Qlutch staff{% endblock %}
+{% block back %}<a href="{% url 'staff:tournament' tournament.slug %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Back to {{ tournament.name }}"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block kicker %}{{ tournament.name }} · {{ tournament.get_format_display }}{% endblock %}
+{% block heading %}Fixtures{% endblock %}
+{% block main %}
+  {% if not started %}
+  <details class="rounded-2xl bg-turf p-4"{% if not matches or form.errors %} open{% endif %}>
+    <summary class="flex min-h-11 cursor-pointer items-center font-semibold">{% if matches %}Make the fixtures again{% else %}Make the fixtures{% endif %}</summary>
+    <form method="post" class="mt-3 grid gap-4">
+      {% csrf_token %}
+      {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+      <p class="text-xs text-chalk/60">Uses the approved teams, best seed first in the order they were entered.{% if matches %} This replaces every fixture below.{% endif %}</p>
+      <button class="btn btn-primary">{% if matches %}Replace fixtures{% else %}Make fixtures{% endif %}</button>
+    </form>
+  </details>
+  {% else %}
+    <p class="text-sm text-chalk/70">Matches have started, so fixtures are edited one at a time.</p>
+  {% endif %}
+
+  <ol class="mt-5 grid grid-cols-1 gap-2">
+    {% for m in matches %}
+      {% ifchanged m.stage_id %}<li class="label mt-3 first:mt-0">{{ m.stage.name|default:"Matches" }}</li>{% endifchanged %}
+      <li class="flex min-w-0 items-stretch gap-1">
+        <a href="{% url 'staff:match' m.pk %}" class="row-btn w-auto min-w-0 flex-1 flex-col items-stretch gap-1 py-3">
+          {% include "tournaments/_fixture.html" %}
+          <span class="label {% if not m.scorer_count and m.status == 'scheduled' %}text-leather{% elif m.status == 'live' or m.status == 'innings_break' %}text-ball{% endif %}">{% if m.status == 'scheduled' %}{% if m.scorer_count %}{{ m.scorer_count }} scorer{{ m.scorer_count|pluralize }}{% else %}No scorer{% endif %}{% else %}{{ m.get_status_display }}{% endif %}</span>
+        </a>
+        {% if m.status == 'scheduled' %}
+        <form method="post" action="{% url 'staff:match_action' m.pk %}" class="grid w-11 shrink-0 grid-rows-2 gap-1">
+          {% csrf_token %}
+          <button name="action" value="up" class="flex items-center justify-center rounded-lg bg-turf-2 text-chalk/70" aria-label="Play match {{ m.number }} earlier">↑</button>
+          <button name="action" value="down" class="flex items-center justify-center rounded-lg bg-turf-2 text-chalk/70" aria-label="Play match {{ m.number }} later">↓</button>
+        </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endblock %}

@@ -1,0 +1,525 @@
+"""Everything that changes a tournament: registrations, fixtures, fixture edits, scorers,
+and filling knockout placeholders. Views call these and only translate the errors.
+
+Fixtures come from the pure generators in `scoring/fixtures.py`; this module saves them as
+Stage, Group and Match rows. A knockout slot that isn't known yet is stored as its label in
+`Match.team_a_source` / `team_b_source` ("A1", "League #2", "Winner SF1", "Loser SF2").
+`fill_placeholders` turns labels into teams once the groups or feeder matches finish, and
+back into blanks if a result is undone before the knockout match starts.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from accounts.models import PlayerProfile, User
+from core.models import audit
+from matches.models import Match, MatchSquad, ScorerAssignment
+from scoring.fixtures import (
+    KnockoutFixture,
+    Slot,
+    SlotKind,
+    knockout_from_groups,
+    knockout_from_league,
+    order_matches,
+    round_robin,
+    snake_groups,
+)
+from stats.models import TeamStanding
+from teams.models import Team, TeamMembership
+
+from .models import Group, GroupTeam, Registration, Stage, Tournament
+
+FINAL = (Match.Status.COMPLETED, Match.Status.ABANDONED)
+
+# Stable error codes for the UI and API.
+ALREADY_REGISTERED = "already_registered"
+TOURNAMENT_FULL = "tournament_full"
+NOT_ENOUGH_TEAMS = "not_enough_teams"
+BAD_FORMAT_OPTIONS = "bad_format_options"
+FIXTURES_STARTED = "fixtures_started"
+MATCH_STARTED = "match_started"
+BAD_TEAMS = "bad_teams"
+UNKNOWN_USER = "unknown_user"
+BAD_SQUAD = "bad_squad"
+
+
+class TournamentServiceError(Exception):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+# --- Tournament -------------------------------------------------------------------------------
+
+
+@transaction.atomic
+def save_tournament(tournament: Tournament, rules, *, by) -> Tournament:
+    """Save a tournament and its rules (both validated). New or edited.
+
+    Matches that have had their toss keep the rules frozen at the toss.
+    """
+    created = tournament.pk is None
+    tournament.save()
+    rules.tournament = tournament
+    rules.save()
+    audit(by, "create_tournament" if created else "edit_tournament", tournament)
+    return tournament
+
+
+@transaction.atomic
+def set_status(tournament: Tournament, status: str, *, by) -> Tournament:
+    if status not in Tournament.Status.values:
+        raise ValueError(status)
+    before = tournament.status
+    tournament.status = status
+    tournament.save(update_fields=["status", "updated_at"])
+    audit(by, "tournament_status", tournament, before={"status": before}, after={"status": status})
+    return tournament
+
+
+# --- Registrations ---------------------------------------------------------------------------
+
+
+def active_players(team: Team) -> list[PlayerProfile]:
+    ids = team.memberships.filter(status=TeamMembership.Status.ACTIVE).values_list(
+        "player_id", flat=True
+    )
+    return list(PlayerProfile.objects.filter(pk__in=ids).order_by("display_name"))
+
+
+@transaction.atomic
+def add_registration(tournament: Tournament, team: Team, *, by) -> Registration:
+    """Enter a team (pending). Its squad starts as everyone currently in the team."""
+    if tournament.registrations.filter(team=team).exists():
+        raise TournamentServiceError(ALREADY_REGISTERED, f"{team.name} is already entered.")
+    reg = Registration.objects.create(tournament=tournament, team=team)
+    reg.squad.set(active_players(team))
+    audit(by, "register", reg)
+    return reg
+
+
+@transaction.atomic
+def set_registration_status(reg: Registration, status: str, *, by) -> Registration:
+    reg = Registration.objects.select_for_update().select_related("tournament").get(pk=reg.pk)
+    if status not in Registration.Status.values:
+        raise ValueError(status)
+    t = reg.tournament
+    if status == Registration.Status.APPROVED and reg.status != status and t.max_teams:
+        approved = t.registrations.filter(status=Registration.Status.APPROVED).count()
+        if approved >= t.max_teams:
+            raise TournamentServiceError(
+                TOURNAMENT_FULL, f"{t.name} already has {t.max_teams} approved teams."
+            )
+    before = reg.status
+    reg.status = status
+    reg.save()
+    audit(by, "registration_status", reg, before={"status": before}, after={"status": status})
+    return reg
+
+
+@transaction.atomic
+def set_payment(reg: Registration, status: str, *, by) -> Registration:
+    reg = Registration.objects.select_for_update().get(pk=reg.pk)
+    if status not in Registration.Payment.values:
+        raise ValueError(status)
+    before = reg.payment_status
+    reg.payment_status = status
+    marked = status != Registration.Payment.UNPAID
+    reg.paid_marked_by = by if marked else None
+    reg.paid_at = timezone.now() if marked else None
+    reg.save()
+    audit(by, "payment", reg, before={"payment": before}, after={"payment": status})
+    return reg
+
+
+@transaction.atomic
+def set_squad(reg: Registration, player_ids: list[int], *, by) -> Registration:
+    """The tournament squad: any of the team's current players."""
+    allowed = {p.pk for p in active_players(reg.team)}
+    if not player_ids or not set(player_ids) <= allowed:
+        raise TournamentServiceError(BAD_SQUAD, "Pick players who are in the team.")
+    before = sorted(reg.squad.values_list("pk", flat=True))
+    reg.squad.set(player_ids)
+    audit(by, "squad", reg, before={"squad": before}, after={"squad": sorted(player_ids)})
+    return reg
+
+
+# --- Fixture generation ----------------------------------------------------------------------
+
+
+@dataclass
+class FixturePlan:
+    """What the staff chose on the fixtures form."""
+
+    groups: int = 2  # groups + knockout only
+    #: Round robin: teams into the play-offs (0 = none, 2 = final, 4 = semis, 8 = quarters).
+    #: Groups: qualifiers per group (1 or 2). Knockout: ignored.
+    qualifiers: int = 0
+    third_place: bool = False
+    double_round_robin: bool = False
+    first_match_at: datetime | None = None
+    minutes_between: int = 0
+    #: Approved team ids, best seed first. Defaults to the order teams were entered.
+    seeding: list[int] = field(default_factory=list)
+
+
+_KO_ORDER = {"quarter_final": 2, "semi_final": 3, "third_place": 4, "final": 5}
+
+
+def _seeded_teams(tournament: Tournament, seeding: list[int]) -> list[int]:
+    approved = list(
+        tournament.registrations.filter(status=Registration.Status.APPROVED)
+        .order_by("created_at", "id")
+        .values_list("team_id", flat=True)
+    )
+    if seeding:
+        if sorted(seeding) != sorted(approved):
+            raise TournamentServiceError(BAD_TEAMS, "The seeding must list every approved team.")
+        return list(seeding)
+    return approved
+
+
+def _group_names(n: int) -> list[str]:
+    return [chr(ord("A") + i) for i in range(n)]
+
+
+@transaction.atomic
+def generate_fixtures(tournament: Tournament, plan: FixturePlan, *, by) -> list[Match]:
+    """Replace the tournament's stages and matches with a freshly generated set.
+
+    Refused once any match has had its toss: from then on, edit fixtures one at a time.
+    """
+    tournament = Tournament.objects.select_for_update().get(pk=tournament.pk)
+    if tournament.matches.exclude(status=Match.Status.SCHEDULED).exists():
+        raise TournamentServiceError(
+            FIXTURES_STARTED, "Matches have started; edit fixtures one at a time instead."
+        )
+    teams = _seeded_teams(tournament, plan.seeding)
+    if len(teams) < 2:
+        raise TournamentServiceError(NOT_ENOUGH_TEAMS, "Approve at least two teams first.")
+
+    tournament.matches.all().delete()
+    tournament.stages.all().delete()
+
+    pairs: list[tuple[int, int, Group]] = []  # league/group matches, in playing order
+    knockouts: list[KnockoutFixture] = []
+    seeds_now: dict[int, int] = {}  # league position -> team, for a straight knockout
+    fmt = tournament.format
+
+    if fmt == Tournament.Format.ROUND_ROBIN:
+        if plan.qualifiers not in (0, 2, 4, 8) or plan.qualifiers > len(teams):
+            raise TournamentServiceError(
+                BAD_FORMAT_OPTIONS, "Play-offs need 2, 4 or 8 teams, and no more than entered."
+            )
+        stage = Stage.objects.create(
+            tournament=tournament, kind=Stage.Kind.LEAGUE, order=1, name="League"
+        )
+        group = Group.objects.create(stage=stage, name="League")
+        _add_group_teams(group, teams)
+        rounds = round_robin(teams, double=plan.double_round_robin)
+        pairs = [(a, b, group) for a, b in order_matches(rounds)]
+        if plan.qualifiers:
+            knockouts = knockout_from_league(plan.qualifiers, third_place=plan.third_place)
+
+    elif fmt == Tournament.Format.GROUPS_KNOCKOUT:
+        if plan.groups not in (2, 4) or plan.qualifiers not in (1, 2):
+            raise TournamentServiceError(
+                BAD_FORMAT_OPTIONS, "Use 2 or 4 groups, with 1 or 2 teams going through from each."
+            )
+        if len(teams) < plan.groups * max(plan.qualifiers, 2):
+            raise TournamentServiceError(
+                NOT_ENOUGH_TEAMS, f"{plan.groups} groups need at least {plan.groups * 2} teams."
+            )
+        stage = Stage.objects.create(
+            tournament=tournament, kind=Stage.Kind.GROUP, order=1, name="Group stage"
+        )
+        names = _group_names(plan.groups)
+        by_team: dict[int, Group] = {}
+        all_rounds = []
+        for name, members in zip(names, snake_groups(teams, plan.groups), strict=True):
+            group = Group.objects.create(stage=stage, name=name)
+            _add_group_teams(group, members)
+            by_team |= dict.fromkeys(members, group)
+            all_rounds += round_robin(members, double=plan.double_round_robin)
+        pairs = [(a, b, by_team[a]) for a, b in order_matches(all_rounds)]
+        knockouts = knockout_from_groups(names, plan.qualifiers, third_place=plan.third_place)
+
+    else:  # straight knockout, seeded
+        if len(teams) not in (2, 4, 8):
+            raise TournamentServiceError(
+                BAD_FORMAT_OPTIONS, "A straight knockout needs exactly 2, 4 or 8 approved teams."
+            )
+        knockouts = knockout_from_league(len(teams), third_place=plan.third_place)
+        seeds_now = {i: t for i, t in enumerate(teams, start=1)}
+
+    stages: dict[str, Stage] = {}
+    for ko in knockouts:
+        if ko.stage not in stages:
+            stages[ko.stage] = Stage.objects.create(
+                tournament=tournament,
+                kind=ko.stage,
+                order=_KO_ORDER[ko.stage],
+                name=Stage.Kind(ko.stage).label,
+            )
+
+    created: list[Match] = []
+
+    def when(i: int) -> datetime | None:
+        if plan.first_match_at is None:
+            return None
+        return plan.first_match_at + timedelta(minutes=plan.minutes_between * i)
+
+    for a, b, group in pairs:
+        created.append(
+            Match(
+                tournament=tournament,
+                stage=group.stage,
+                group=group,
+                team_a_id=a,
+                team_b_id=b,
+            )
+        )
+    for ko in knockouts:
+        m = Match(tournament=tournament, stage=stages[ko.stage], code=ko.code)
+        for side, slot in (("a", ko.home), ("b", ko.away)):
+            if slot.kind is SlotKind.LEAGUE_POSITION and seeds_now:
+                setattr(m, f"team_{side}_id", seeds_now[slot.position])
+            else:
+                setattr(m, f"team_{side}_source", slot.label)
+        created.append(m)
+    for i, m in enumerate(created):
+        m.number = i + 1
+        m.scheduled_at = when(i)
+        m.venue = tournament.venue
+    Match.objects.bulk_create(created)
+    audit(
+        by,
+        "generate_fixtures",
+        tournament,
+        after={"format": fmt, "matches": len(created), "plan": _plan_json(plan)},
+    )
+    return created
+
+
+def _add_group_teams(group: Group, teams: list[int]) -> None:
+    GroupTeam.objects.bulk_create(
+        GroupTeam(group=group, team_id=t, seed=i) for i, t in enumerate(teams, start=1)
+    )
+
+
+def _plan_json(plan: FixturePlan) -> dict:
+    return {
+        "groups": plan.groups,
+        "qualifiers": plan.qualifiers,
+        "third_place": plan.third_place,
+        "double_round_robin": plan.double_round_robin,
+        "first_match_at": plan.first_match_at.isoformat() if plan.first_match_at else None,
+        "minutes_between": plan.minutes_between,
+    }
+
+
+# --- Knockout placeholders -------------------------------------------------------------------
+
+_LABEL = re.compile(
+    r"^(?:(?P<group>[A-Z])(?P<gpos>\d+)"
+    r"|League #(?P<lpos>\d+)"
+    r"|(?P<which>Winner|Loser) (?P<code>[A-Z0-9]+))$"
+)
+
+
+def parse_slot(label: str) -> Slot | None:
+    """The inverse of `Slot.label`. None for a blank or unrecognised label."""
+    m = _LABEL.match(label or "")
+    if m is None:
+        return None
+    if m["group"]:
+        return Slot(SlotKind.GROUP_POSITION, position=int(m["gpos"]), group=m["group"])
+    if m["lpos"]:
+        return Slot(SlotKind.LEAGUE_POSITION, position=int(m["lpos"]))
+    kind = SlotKind.WINNER_OF if m["which"] == "Winner" else SlotKind.LOSER_OF
+    return Slot(kind, match_code=m["code"])
+
+
+def _group_finished(group: Group) -> bool:
+    statuses = list(group.matches.values_list("status", flat=True))
+    return bool(statuses) and all(s in FINAL for s in statuses)
+
+
+def resolve_slot(tournament: Tournament, slot: Slot) -> int | None:
+    """The team in this slot, or None while it is still undecided."""
+    if slot.kind in (SlotKind.GROUP_POSITION, SlotKind.LEAGUE_POSITION):
+        groups = Group.objects.filter(stage__tournament=tournament)
+        if slot.kind is SlotKind.GROUP_POSITION:
+            groups = groups.filter(stage__kind=Stage.Kind.GROUP, name=slot.group)
+        else:
+            groups = groups.filter(stage__kind=Stage.Kind.LEAGUE)
+        group = groups.first()
+        if group is None or not _group_finished(group):
+            return None
+        row = TeamStanding.objects.filter(group=group, position=slot.position).first()
+        return row.team_id if row else None
+    feeder = tournament.matches.filter(code=slot.match_code).first()
+    if feeder is None or feeder.status != Match.Status.COMPLETED or feeder.winner_id is None:
+        return None
+    if slot.kind is SlotKind.WINNER_OF:
+        return feeder.winner_id
+    return feeder.team_b_id if feeder.winner_id == feeder.team_a_id else feeder.team_a_id
+
+
+@transaction.atomic
+def fill_placeholders(tournament: Tournament) -> list[Match]:
+    """Fill (or empty) every not-yet-started knockout slot from the latest results."""
+    changed = []
+    pending = (
+        tournament.matches.select_for_update(of=("self",))
+        .filter(status=Match.Status.SCHEDULED)
+        .exclude(team_a_source="", team_b_source="")
+    )
+    for match in pending:
+        updates = {}
+        for side in ("a", "b"):
+            slot = parse_slot(getattr(match, f"team_{side}_source"))
+            if slot is None:
+                continue
+            team = resolve_slot(tournament, slot)
+            if team != getattr(match, f"team_{side}_id"):
+                updates[f"team_{side}_id"] = team
+        if not updates:
+            continue
+        old = {match.team_a_id, match.team_b_id}
+        for k, v in updates.items():
+            setattr(match, k, v)
+        if match.team_a_id is not None and match.team_a_id == match.team_b_id:
+            continue  # an impossible pairing mid-edit; leave the match as it was
+        Match.objects.filter(pk=match.pk).update(**updates, version=F("version") + 1)
+        gone = old - {match.team_a_id, match.team_b_id} - {None}
+        MatchSquad.objects.filter(match=match, team_id__in=gone).delete()
+        changed.append(match)
+    return changed
+
+
+# --- Editing one fixture ---------------------------------------------------------------------
+
+
+def _editable(match: Match) -> Match:
+    match = Match.objects.select_for_update(of=("self",)).get(pk=match.pk)
+    if match.status != Match.Status.SCHEDULED or match.balls.exists():
+        raise TournamentServiceError(MATCH_STARTED, "This match has started; it can't be moved.")
+    return match
+
+
+@transaction.atomic
+def update_fixture(
+    match: Match,
+    *,
+    team_a: int | None,
+    team_b: int | None,
+    scheduled_at: datetime | None,
+    venue: str,
+    by,
+) -> Match:
+    """Change a not-yet-started match. Choosing a team by hand replaces its placeholder."""
+    match = _editable(match)
+    if team_a is not None and team_a == team_b:
+        raise TournamentServiceError(BAD_TEAMS, "A team can't play itself.")
+    if match.tournament_id:
+        approved = set(
+            Registration.objects.filter(
+                tournament_id=match.tournament_id, status=Registration.Status.APPROVED
+            ).values_list("team_id", flat=True)
+        )
+        if {t for t in (team_a, team_b) if t is not None} - approved:
+            raise TournamentServiceError(BAD_TEAMS, "Pick teams approved for this tournament.")
+    before = {
+        "team_a": match.team_a_id,
+        "team_b": match.team_b_id,
+        "team_a_source": match.team_a_source,
+        "team_b_source": match.team_b_source,
+        "scheduled_at": match.scheduled_at.isoformat() if match.scheduled_at else None,
+        "venue": match.venue,
+    }
+    old = {match.team_a_id, match.team_b_id}
+    for side, team in (("a", team_a), ("b", team_b)):
+        if team != getattr(match, f"team_{side}_id"):
+            setattr(match, f"team_{side}_id", team)
+            if team is not None:
+                setattr(match, f"team_{side}_source", "")
+    match.scheduled_at = scheduled_at
+    match.venue = venue
+    match.version = F("version") + 1
+    match.save()
+    match.refresh_from_db()
+    MatchSquad.objects.filter(
+        match=match, team_id__in=old - {match.team_a_id, match.team_b_id}
+    ).delete()
+    audit(by, "edit_fixture", match, before=before)
+    return match
+
+
+@transaction.atomic
+def swap_sides(match: Match, *, by) -> Match:
+    """Swap the two teams (and their placeholders): who is listed first."""
+    match = _editable(match)
+    match.team_a_id, match.team_b_id = match.team_b_id, match.team_a_id
+    match.team_a_source, match.team_b_source = match.team_b_source, match.team_a_source
+    match.version = F("version") + 1
+    match.save()
+    match.refresh_from_db()
+    audit(by, "swap_sides", match)
+    return match
+
+
+@transaction.atomic
+def move_fixture(match: Match, direction: int, *, by) -> Match:
+    """Swap match numbers (and times) with the neighbouring match: playing order."""
+    match = _editable(match)
+    siblings = Match.objects.filter(tournament_id=match.tournament_id).exclude(number=None)
+    other = (
+        siblings.filter(number__gt=match.number).order_by("number").first()
+        if direction > 0
+        else siblings.filter(number__lt=match.number).order_by("-number").first()
+    )
+    if other is None:
+        return match
+    other = _editable(other)
+    match.number, other.number = other.number, match.number
+    match.scheduled_at, other.scheduled_at = other.scheduled_at, match.scheduled_at
+    for m in (match, other):
+        m.version = F("version") + 1
+        m.save()
+        m.refresh_from_db()
+    audit(by, "move_fixture", match, after={"number": match.number})
+    return match
+
+
+# --- Scorers ---------------------------------------------------------------------------------
+
+
+@transaction.atomic
+def assign_scorer(match: Match, email: str, *, by) -> ScorerAssignment:
+    """Let someone score this match. They need an account (sign in once first)."""
+    user = User.objects.filter(email__iexact=email.strip()).first()
+    if user is None:
+        raise TournamentServiceError(
+            UNKNOWN_USER, "No account with that email. Ask them to sign in to Qlutch once."
+        )
+    assignment, _ = ScorerAssignment.objects.update_or_create(
+        match=match, user=user, defaults={"active": True, "assigned_by": by}
+    )
+    audit(by, "assign_scorer", match, after={"user": user.pk})
+    return assignment
+
+
+@transaction.atomic
+def remove_scorer(assignment: ScorerAssignment, *, by) -> None:
+    assignment.active = False
+    assignment.save()
+    audit(by, "remove_scorer", assignment.match, after={"user": assignment.user_id})

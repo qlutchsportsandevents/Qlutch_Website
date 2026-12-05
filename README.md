@@ -52,6 +52,26 @@ Anyone can open `/` (live, upcoming and recent matches) and, for each match, `/m
 - The rendered live fragment is also cached per match version (default local-memory
   cache). Restart `runserver` after editing `templates/public/_live.html`.
 
+## Running a tournament (M5)
+
+Staff (`is_staff`, or the "Qlutch admin" group) manage tournaments at `/staff/`. The demo
+staff login is in `core/management/commands/seed_demo.py`; `seed_demo` also adds two teams
+nobody has entered, so there are four to play with.
+
+1. **New tournament**: details, format and rules.
+2. **Teams**: enter teams, approve or reject them, mark the fee paid or waived, and trim
+   each tournament squad.
+3. **Fixtures**: round robin (optionally with a final, semis or quarters), groups +
+   knockouts, or a seeded straight knockout. Set a first start time and a gap to schedule
+   everything. Fixtures can be made again until the first toss.
+4. **Each match**: add scorers by email, change teams, time or venue, swap sides, or move
+   it earlier or later. All of it locks at the toss.
+
+Knockout slots show their source ("A1", "League #2", "Winner SF1") and fill in by
+themselves when the groups or feeder matches finish, from `recompute_match` via
+`tournaments.services.fill_placeholders`. They empty again if a result is undone before
+the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
+
 ## Layout
 
 | Path | What |
@@ -60,7 +80,7 @@ Anyone can open `/` (live, upcoming and recent matches) and, for each match, `/m
 | `core/` | Health check, home page, `Sport`, timestamp/slug base models, `AuditLog` |
 | `accounts/` | Email-login `User` (Google sign-in comes in M7), `PlayerProfile` |
 | `teams/` | `Team`, `TeamMembership` (one active captain), `TeamInvite` |
-| `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards |
+| `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards; `services.py` (registrations, fixtures, placeholders, scorers) and the `/staff/` pages |
 | `matches/` | `Match`, squads, scorers, the `Ball` log. **`services.py` is the only write path** |
 | `stats/` | Cached innings summaries, player match stats, points tables; `rebuild_stats` command |
 | `scoring/` | **Pure-Python scoring engine.** No Django imports. 100% branch coverage enforced in CI |

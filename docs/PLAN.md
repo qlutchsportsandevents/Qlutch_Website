@@ -475,6 +475,20 @@ each feature ship in the same milestone as its HTML views.
 - Raised the contrast of secondary text to at least 4.5:1 (scorer screens too).
 - The DRF endpoints for these pages arrive with the API milestone, as agreed.
 
+**M5 build notes.**
+- Staff enter teams into tournaments in M5; captains entering their own teams
+  (`/t/<slug>/register/`) arrives with captain accounts in M7. Teams themselves are still
+  created in the Django admin until then.
+- Knockout placeholders are stored as their labels in `team_a_source` / `team_b_source`
+  and parsed back by `parse_slot`; no schema change. A team picked by hand replaces the
+  label, so it no longer changes with results.
+- A group or league counts as finished when every match in it is completed or abandoned;
+  positions then come from `TeamStanding` (including `manual_order` tie-breaks).
+- If a team in a not-yet-started match changes (by hand or because a result was undone),
+  that team's picked XI for the match is cleared.
+- MVP weights stay in the Django admin (JSON) until the awards work in M6.
+- Draft tournaments are hidden from the public; staff see a preview.
+
 ---
 
 ## 10. Risks and mitigations

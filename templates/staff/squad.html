@@ -1,0 +1,20 @@
+{% extends "staff/layout.html" %}
+{% block title %}{{ reg.team.name }} squad · Qlutch staff{% endblock %}
+{% block back %}<a href="{% url 'staff:teams' tournament.slug %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Back to teams"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block kicker %}{{ tournament.name }}{% endblock %}
+{% block heading %}{{ reg.team.name }} squad{% endblock %}
+{% block main %}
+  <p class="text-sm text-chalk/70">Who may play for {{ reg.team.name }} in this tournament. Each match's XI is picked from this list.</p>
+  <form method="post" class="mt-4 grid gap-2">
+    {% csrf_token %}
+    <fieldset class="grid gap-2">
+      <legend class="sr-only">Players</legend>
+      {% for p in players %}
+        <label class="row-btn"><span>{{ p.display_name }}{% if not p.user_id %} <span class="text-xs text-chalk/60">(not signed in yet)</span>{% endif %}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check"{% if p.pk in picked %} checked{% endif %}></label>
+      {% empty %}
+        <p class="rounded-xl bg-turf px-4 py-6 text-center text-chalk/70">This team has no players yet.</p>
+      {% endfor %}
+    </fieldset>
+    <button class="btn btn-primary sticky bottom-3 mt-4">Save squad</button>
+  </form>
+{% endblock %}

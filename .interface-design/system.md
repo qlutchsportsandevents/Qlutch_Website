@@ -75,6 +75,8 @@ Rules:
 | `.card-table` | Batting and bowling cards: name column left (`<th scope="row">`, dismissal under it), numbers right, `tabular-nums` |
 | `.cell-sm` | 32 px over cell for over-by-over lists |
 | `.live-dot` | Slow 2 s breathing dot next to "Live" (still under reduced motion) |
+| `.input` | Text inputs and selects on staff pages: `h-12`, `bg-night` (one step darker than the card, because inputs receive content), ring that turns yellow on focus |
+| `.check` | Checkboxes, ball-yellow accent |
 
 Patterns:
 - **Rare choices go in sheets** (wicket details, other runs, retire, penalty). The pad only
@@ -113,4 +115,15 @@ Patterns:
 - Live summary: the score strip is the focal point; one "Live" marker; previous innings and
   the toss as quiet supporting lines. Score changes are announced from one `role="status"`
   element outside the polled region.
+
+## Staff pages
+
+- Same night turf, on a phone at the ground. Plain forms with post/redirect/get and a
+  message strip at the top, so a reload or the back button never repeats an action.
+- One primary action per screen (Create, Make fixtures, Save fixture); everything else
+  is a `chip` or `btn-secondary`.
+- Rows in a CSS grid that hold truncated text need `min-w-0` (or `grid-cols-1`), or the
+  long names push them past the screen edge.
+- Missing scorers show in leather red on the fixtures list: it's the one thing that will
+  stop a match from starting.
 

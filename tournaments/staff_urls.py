@@ -1,0 +1,19 @@
+from django.urls import path
+
+from . import staff_views as views
+
+app_name = "staff"
+
+urlpatterns = [
+    path("", views.index, name="index"),
+    path("t/new/", views.tournament_new, name="tournament_new"),
+    path("t/<slug:slug>/", views.tournament, name="tournament"),
+    path("t/<slug:slug>/edit/", views.tournament_edit, name="tournament_edit"),
+    path("t/<slug:slug>/status/", views.tournament_status, name="tournament_status"),
+    path("t/<slug:slug>/teams/", views.teams, name="teams"),
+    path("t/<slug:slug>/teams/<int:pk>/", views.registration_action, name="registration"),
+    path("t/<slug:slug>/teams/<int:pk>/squad/", views.squad, name="squad"),
+    path("t/<slug:slug>/fixtures/", views.fixtures, name="fixtures"),
+    path("m/<int:pk>/", views.match_edit, name="match"),
+    path("m/<int:pk>/action/", views.match_action, name="match_action"),
+]

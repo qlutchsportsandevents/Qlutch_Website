@@ -157,6 +157,20 @@
     animation: result-in 420ms var(--ease-out-snap);
   }
 
+  /* Staff forms. Inputs sit a step darker than the card: they receive content. */
+  .input {
+    @apply h-12 w-full rounded-xl bg-night px-3 text-base text-chalk ring-1 ring-chalk/20 ring-inset;
+  }
+  select.input {
+    @apply pr-8;
+  }
+  .input:focus-visible {
+    @apply outline-none ring-2 ring-ball;
+  }
+  .check {
+    @apply size-5 shrink-0 accent-[#d9f03c];
+  }
+
   /* Public pages: Summary / Scorecard / Overs. */
   .tab {
     @apply flex h-10 items-center justify-center rounded-lg text-chalk/60;

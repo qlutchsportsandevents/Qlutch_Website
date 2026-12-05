@@ -10,12 +10,27 @@ def home(request):
     """Live, upcoming and recent public matches."""
     from matches.models import Match
     from matches.public import visible_matches
+    from tournaments.models import Tournament
+
+    from .permissions import is_admin
 
     matches = visible_matches()
     live = matches.filter(status__in=(Match.Status.LIVE, Match.Status.INNINGS_BREAK))
     upcoming = matches.filter(status=Match.Status.SCHEDULED)[:10]
     recent = matches.filter(status=Match.Status.COMPLETED).order_by("-updated_at")[:10]
-    return render(request, "core/home.html", {"live": live, "upcoming": upcoming, "recent": recent})
+    shown = Tournament.objects.filter(is_public=True).exclude(status=Tournament.Status.DRAFT)
+    tournaments = shown[:10]
+    return render(
+        request,
+        "core/home.html",
+        {
+            "live": live,
+            "upcoming": upcoming,
+            "recent": recent,
+            "tournaments": tournaments,
+            "is_staff": is_admin(request.user),
+        },
+    )
 
 
 @never_cache

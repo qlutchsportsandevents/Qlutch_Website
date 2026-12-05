@@ -1,0 +1,19 @@
+{% extends "staff/layout.html" %}
+{% block title %}{% if tournament %}Edit {{ tournament.name }}{% else %}New tournament{% endif %} · Qlutch staff{% endblock %}
+{% block kicker %}{% if tournament %}{{ tournament.name }}{% else %}Staff{% endif %}{% endblock %}
+{% block heading %}{% if tournament %}Details and rules{% else %}New tournament{% endif %}{% endblock %}
+{% block main %}
+  <form method="post" class="grid gap-6">
+    {% csrf_token %}
+    {% for e in rules.non_field_errors %}<p class="toast bg-leather/15 text-leather">{{ e }}</p>{% endfor %}
+    <fieldset class="grid gap-4">
+      <legend class="label mb-3">Tournament</legend>
+      {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+    </fieldset>
+    <fieldset class="grid gap-4">
+      <legend class="label mb-3">Rules</legend>
+      {% for field in rules %}{% include "staff/_field.html" %}{% endfor %}
+    </fieldset>
+    <button class="btn btn-primary sticky bottom-3">{% if tournament %}Save{% else %}Create tournament{% endif %}</button>
+  </form>
+{% endblock %}

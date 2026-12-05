@@ -25,6 +25,7 @@ from core.models import audit
 from scoring import BallEvent, MatchState, ResultKind, apply, replay, result_text
 from stats.services import rebuild_match_stats, rebuild_standings
 from tournaments.models import Registration
+from tournaments.services import fill_placeholders
 
 from .engine_io import (
     ball_snapshot,
@@ -497,4 +498,6 @@ def recompute_match(match: Match, *, state: MatchState | None = None) -> MatchSt
     is_final = match.status in (Match.Status.COMPLETED, Match.Status.ABANDONED)
     if match.group_id and (was_final or is_final):
         rebuild_standings(match.group)
+    if match.tournament_id and (was_final or is_final):
+        fill_placeholders(match.tournament)  # knockout slots that wait on this result
     return state

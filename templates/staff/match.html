@@ -1,0 +1,44 @@
+{% extends "staff/layout.html" %}
+{% block title %}{{ match }} · Qlutch staff{% endblock %}
+{% block back %}<a href="{% if match.tournament %}{% url 'staff:fixtures' match.tournament.slug %}{% else %}{% url 'staff:index' %}{% endif %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Back to fixtures"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block kicker %}{% if match.tournament %}{{ match.tournament.name }} · {% endif %}{% if match.code %}{{ match.code }}{% else %}Match {{ match.number }}{% endif %}{% endblock %}
+{% block heading %}{{ match.team_a.name|default:match.team_a_source|default:"TBD" }} v {{ match.team_b.name|default:match.team_b_source|default:"TBD" }}{% endblock %}
+{% block main %}
+  <section aria-labelledby="scorers-h">
+    <h2 id="scorers-h" class="label">Scorers</h2>
+    <ul class="mt-2 grid gap-2">
+      {% for a in scorers %}
+        <li class="flex items-center justify-between gap-3 rounded-xl bg-turf px-4 py-2">
+          <span class="truncate text-sm">{{ a.user.email }}</span>
+          <form method="post" action="{% url 'staff:match_action' match.pk %}">{% csrf_token %}<input type="hidden" name="assignment" value="{{ a.pk }}"><button name="action" value="remove_scorer" class="h-11 px-2 text-sm font-semibold text-leather">Remove</button></form>
+        </li>
+      {% empty %}
+        <li class="text-sm text-leather">Nobody can score this match yet.</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'staff:match_action' match.pk %}" class="mt-3 flex gap-2">
+      {% csrf_token %}
+      <label for="scorer-email" class="sr-only">Scorer's email</label>
+      <input id="scorer-email" type="email" name="email" required autocomplete="off" placeholder="scorer@email.com" class="input min-w-0 flex-1">
+      <button name="action" value="add_scorer" class="btn btn-secondary h-12 w-auto shrink-0 px-5">Add</button>
+    </form>
+  </section>
+
+  <section class="mt-8" aria-labelledby="fixture-h">
+    <h2 id="fixture-h" class="label">Fixture</h2>
+    {% if editable %}
+      <form method="post" class="mt-3 grid gap-4">
+        {% csrf_token %}
+        {% for e in form.non_field_errors %}<p class="text-sm text-leather">{{ e }}</p>{% endfor %}
+        {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+        {% if match.team_a_source or match.team_b_source %}<p class="text-xs text-chalk/60">Placeholders ({{ match.team_a_source|default:"—" }} v {{ match.team_b_source|default:"—" }}) fill in by themselves when the results are in. Picking a team here replaces its placeholder.</p>{% endif %}
+        <button class="btn btn-primary">Save fixture</button>
+      </form>
+      <form method="post" action="{% url 'staff:match_action' match.pk %}" class="mt-2">{% csrf_token %}<button name="action" value="swap" class="btn btn-secondary">Swap sides</button></form>
+    {% else %}
+      <p class="mt-2 text-sm text-chalk/70">This match has started, so the teams and time are fixed. {{ match.result_text }}</p>
+      <a href="{% url 'public:live' match.pk %}" class="btn btn-secondary mt-3">Public page</a>
+    {% endif %}
+    <a href="{% url 'scorer:screen' match.pk %}" class="btn btn-secondary mt-2">Open the scorer</a>
+  </section>
+{% endblock %}
