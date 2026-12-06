@@ -29,3 +29,27 @@ def is_captain(user, team) -> bool:
     if not user.is_authenticated or team is None:
         return False
     return team.memberships.filter(player__user=user, role="captain", status="active").exists()
+
+
+def can_manage_team(user, team) -> bool:
+    """Invites, members and captaincy: the captain, or an admin."""
+    return is_admin(user) or is_captain(user, team)
+
+
+def can_see_phone(user, profile) -> bool:
+    """A phone number is private: the player, an admin, and the captain of any team the
+    player is an active member of. Never the public, never ordinary teammates."""
+    if not user.is_authenticated:
+        return False
+    if profile.user_id == user.pk or is_admin(user):
+        return True
+    teams = profile.memberships.filter(status="active").values("team")
+    return _captains_any(user, teams)
+
+
+def _captains_any(user, teams) -> bool:
+    from teams.models import TeamMembership
+
+    return TeamMembership.objects.filter(
+        team__in=teams, player__user=user, role="captain", status="active"
+    ).exists()

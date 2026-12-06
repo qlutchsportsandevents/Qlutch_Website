@@ -137,3 +137,16 @@ Patterns:
 
 - Awards: one card per award with a `<details>` disclosure to pick someone else (reason
   required); the single primary action is Close / Recompute at the bottom.
+
+## Account and team pages
+
+- One shared shell, `app/layout.html` (back, kicker, heading, optional header action,
+  message strip). Staff pages extend it.
+- Sign-in: one card, one action: "Continue with Google" in chalk (white) with the Google
+  mark, so it reads as Google's button and not our primary yellow. The staff password form
+  hides in a `<details>`.
+- Team manage: the invite card leads (yellow WhatsApp button is the one primary action);
+  members follow, with role changes behind a "Change…" disclosure and a `confirm()` on
+  Make captain and Remove.
+- Players who haven't signed in are called out once in leather red, and their XI checkbox
+  is disabled at 60% opacity.

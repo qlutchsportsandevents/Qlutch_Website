@@ -243,3 +243,35 @@ def leaderboards(tournament: Tournament, top: int = TOP) -> list[Board]:
         ]
         boards.append(Board(key, title, unit, rows, notes.get(key, "")))
     return boards
+
+
+def career(profile) -> dict[str, Any]:
+    """A player's figures across every match on Qlutch (regulation innings only)."""
+    rows = PlayerMatchStats.objects.filter(player=profile)
+    sums = rows.aggregate(
+        matches=Count("match", distinct=True),
+        runs=Sum("runs"),
+        balls=Sum("balls"),
+        sixes=Sum("sixes"),
+        wickets=Sum("wickets"),
+        legal_balls_bowled=Sum("legal_balls_bowled"),
+        runs_conceded=Sum("runs_conceded"),
+        catches=Sum("catches"),
+    )
+    t = Totals(
+        player=profile.pk,
+        name=profile.display_name,
+        team="",
+        **{k: v or 0 for k, v in sums.items()},
+    )
+    best = rows.order_by("-runs", "balls").values_list("runs", flat=True).first()
+    return {
+        "matches": t.matches,
+        "runs": t.runs,
+        "high": best or 0,
+        "strike_rate": _two(t.strike_rate),
+        "wickets": t.wickets,
+        "economy": _two(t.economy(6)),
+        "catches": t.catches,
+        "sixes": t.sixes,
+    }

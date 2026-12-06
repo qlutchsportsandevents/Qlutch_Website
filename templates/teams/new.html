@@ -1,0 +1,12 @@
+{% extends "app/layout.html" %}
+{% block title %}New team · Qlutch{% endblock %}
+{% block back %}<a href="{% url 'accounts:me' %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Back to your page"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block heading %}New team{% endblock %}
+{% block main %}
+  <p class="text-sm text-chalk/70">You'll be the captain. Next you get an invite link to send your players on WhatsApp.</p>
+  <form method="post" class="mt-4 grid gap-4">
+    {% csrf_token %}
+    {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+    <button class="btn btn-primary">Create team</button>
+  </form>
+{% endblock %}

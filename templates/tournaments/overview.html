@@ -1,5 +1,8 @@
 {% extends "tournaments/layout.html" %}
 {% block content %}
+  {% if tournament.status == "registration" %}
+  <a href="{% url 'tournaments:register' tournament.slug %}" class="btn btn-primary mt-6">Enter your team</a>
+  {% endif %}
   {% if awards %}
   <section class="mt-6 rounded-2xl bg-turf p-4" aria-labelledby="awards-h">
     <h2 id="awards-h" class="label text-ball">Awards</h2>

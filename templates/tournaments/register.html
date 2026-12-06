@@ -1,0 +1,35 @@
+{% extends "app/layout.html" %}
+{% block title %}Enter {{ tournament.name }} · Qlutch{% endblock %}
+{% block back %}<a href="{% url 'tournaments:overview' tournament.slug %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Back to the tournament"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block kicker %}{{ tournament.name }}{% endblock %}
+{% block heading %}Enter your team{% endblock %}
+{% block main %}
+  {% if not open %}
+    <p class="rounded-xl bg-turf px-4 py-6 text-center text-sm text-chalk/70">{{ tournament.name }} isn't taking entries right now.</p>
+  {% elif not teams %}
+    <p class="rounded-xl bg-turf px-4 py-6 text-center text-sm text-chalk/70">Only a team's captain can enter it. <a href="{% url 'teams:new' %}" class="font-semibold text-ball">Start a team</a> or ask your captain.</p>
+  {% else %}
+    {% if teams|length > 1 %}
+    <form method="get" class="grid grid-cols-2 gap-2" aria-label="Which team">
+      {% for t in teams %}<button name="team" value="{{ t.pk }}" class="chip h-12 {% if t == team %}bg-chalk text-night{% endif %}" aria-pressed="{% if t == team %}true{% else %}false{% endif %}">{{ t.name }}</button>{% endfor %}
+    </form>
+    {% endif %}
+    {% if team %}
+      {% if entry %}
+        <p class="mt-4 rounded-xl bg-turf px-4 py-4 text-sm">{{ team.name }} is entered: <span class="font-semibold">{% if entry == Status.APPROVED %}confirmed{% elif entry == Status.PENDING %}waiting for Qlutch to confirm{% else %}{{ entry }}{% endif %}</span>.</p>
+      {% else %}
+      <form method="post" class="mt-4 grid gap-2">
+        {% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}">
+        <fieldset class="grid gap-2">
+          <legend class="label mb-1">{{ team.name }} squad for this tournament</legend>
+          {% for p in players %}
+            <label class="row-btn"><span>{{ p.display_name }}{% if not p.user_id %} <span class="text-xs text-leather">(not signed in: can't play yet)</span>{% endif %}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check" checked></label>
+          {% endfor %}
+        </fieldset>
+        {% if tournament.entry_fee %}<p class="mt-2 text-sm text-chalk/70">Entry fee ₹{{ tournament.entry_fee|floatformat:0 }}, paid to Qlutch. Your place is confirmed once it's in.</p>{% endif %}
+        <button class="btn btn-primary sticky bottom-3 mt-4">Enter {{ team.name }}</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+{% endblock %}

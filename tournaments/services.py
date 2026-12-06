@@ -48,6 +48,7 @@ MATCH_STARTED = "match_started"
 BAD_TEAMS = "bad_teams"
 UNKNOWN_USER = "unknown_user"
 BAD_SQUAD = "bad_squad"
+REGISTRATION_CLOSED = "registration_closed"
 
 
 class TournamentServiceError(Exception):
@@ -109,6 +110,19 @@ def add_registration(tournament: Tournament, team: Team, *, by) -> Registration:
     reg.squad.set(active_players(team))
     audit(by, "register", reg)
     return reg
+
+
+@transaction.atomic
+def captain_register(
+    tournament: Tournament, team: Team, player_ids: list[int], *, by
+) -> Registration:
+    """A captain enters their team (pending approval) with a tournament squad."""
+    if tournament.status != Tournament.Status.REGISTRATION:
+        raise TournamentServiceError(
+            REGISTRATION_CLOSED, f"{tournament.name} isn't taking entries right now."
+        )
+    reg = add_registration(tournament, team, by=by)
+    return set_squad(reg, player_ids, by=by)
 
 
 @transaction.atomic

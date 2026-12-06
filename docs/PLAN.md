@@ -462,7 +462,7 @@ each feature ship in the same milestone as its HTML views.
 - Undo is always one tap on the pad, and also works from the innings break and the result.
 - A bowler change mid-over is only allowed through "Bowler injured" (the engine's rule).
 - There is no "timed out" button yet; it is rare in box cricket and can be added to the More sheet.
-- Sign-in is a plain email/password page until Google login arrives in M7.
+- Sign-in is a plain email/password page until Google login arrives in M7 (done: see M7).
 
 **M4 build notes.**
 - Public pages read the engine's replay directly rather than `InningsSummary`: the cached
@@ -501,6 +501,23 @@ each feature ship in the same milestone as its HTML views.
   awards.
 - Changing the points system on the rules form rebuilds every group's table.
 - MVP weights now have a staff form; the Django admin JSON still works.
+
+**M7 build notes.**
+- Players sign in with Google only (allauth, `SOCIALACCOUNT_ONLY`). Our own sign-in page
+  keeps a folded email + password form for staff and demo accounts, as agreed; allauth's
+  local sign-up is closed. An existing account with the same email is linked on first
+  Google sign-in.
+- Phone visibility: the player, admins, and the captain of any team the player is an
+  *active* member of. Teammates and other captains never see it.
+- A captain hands over by making someone else captain; they become vice-captain. A captain
+  can't leave or be removed until they hand over.
+- Invite links last 14 days / 20 joins; making a new link expires the old ones.
+- Captain XI page lists players in name order; batting order is that order (the scorer
+  can still set it at the toss). Unsigned players are shown but disabled.
+- JWT exchange verifies the Google ID token ourselves with PyJWT against Google's JWKS
+  (signature, issuer, audience, expiry, verified email) instead of adding google-auth.
+- Not in M7: profile photos (need R2 storage), a delete-my-account flow, the rest of
+  `/api/v1/`.
 
 ---
 

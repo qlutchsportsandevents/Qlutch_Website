@@ -9,7 +9,7 @@
     <p class="text-lg font-extrabold tracking-tight">Qlutch<span class="text-ball">.</span></p>
     <nav class="flex gap-1" aria-label="Your tools">
       {% if is_staff %}<a href="{% url 'staff:index' %}" class="flex h-11 items-center px-2 text-sm font-semibold text-chalk/70">Staff</a>{% endif %}
-      {% if user.is_authenticated %}<a href="{% url 'scorer:matches' %}" class="flex h-11 items-center px-2 text-sm font-semibold text-chalk/70">Score a match</a>{% endif %}
+      {% if user.is_authenticated %}<a href="{% url 'accounts:me' %}" class="flex h-11 items-center px-2 text-sm font-semibold text-chalk/70">You</a>{% else %}<a href="{% url 'login' %}" class="flex h-11 items-center px-2 text-sm font-semibold text-ball">Sign in</a>{% endif %}
     </nav>
   </header>
   <h1 class="mt-6 text-3xl font-extrabold tracking-tight">Box cricket, ball by ball</h1>

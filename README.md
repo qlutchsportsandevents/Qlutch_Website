@@ -89,16 +89,41 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
 - **MVP points** `/staff/t/<slug>/mvp/`: edit the weights; saving re-scores every match
   already played.
 
+## Accounts and teams (M7)
+
+- **Sign in** at `/accounts/login/`. Players use **Continue with Google** (django-allauth;
+  basic `profile`/`email` scopes). Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in
+  `.env` (see `.env.example` for the redirect URI). Without them the page says Google
+  isn't set up. A folded "Staff sign-in with a password" form stays for staff and the demo
+  accounts in `seed_demo.py`; there is no password sign-up.
+- **`/me/`**: your profile (name, private phone, role, area), your teams, matches whose XI
+  you pick as captain, and links to scoring and staff pages. A profile is made on first
+  sign-in.
+- **`/p/<slug>/`**: public player page with Qlutch career figures. The phone shows only to
+  the player, staff, and captains of a team the player is in (`core.permissions.can_see_phone`).
+- **Teams**: `/teams/new/` (you become captain), `/teams/<slug>/` (public),
+  `/teams/<slug>/manage/` (captain: invite link with a WhatsApp share button, roles,
+  hand over captaincy, remove players). A new link turns the old one off. Joining is
+  `/join/<token>/`, after signing in.
+- **Tournament entry**: captains enter at `/t/<slug>/register/` while it takes entries;
+  staff then approve as before.
+- **Captain's XI**: `/m/<id>/squad/` until the toss. Players who haven't signed in are
+  listed and can't be picked (`select_squad` refuses them too).
+- **API**: `POST /api/v1/auth/google/` with `{"id_token": ...}` from Sign in with Google
+  returns `{access, refresh, user}`; `POST /api/v1/auth/refresh/` renews. Accepted client
+  ids come from `GOOGLE_ID_TOKEN_AUDIENCES` (defaults to `GOOGLE_CLIENT_ID`).
+
 ## Layout
 
 | Path | What |
 |---|---|
 | `config/` | Settings (`base`, `dev`, `test`, `prod`), URLs, WSGI/ASGI |
 | `core/` | Health check, home page, `Sport`, timestamp/slug base models, `AuditLog` |
-| `accounts/` | Email-login `User` (Google sign-in comes in M7), `PlayerProfile` |
-| `teams/` | `Team`, `TeamMembership` (one active captain), `TeamInvite` |
+| `accounts/` | Email `User`, `PlayerProfile`; Google sign-in adapters, `/me/`, `/p/<slug>/` |
+| `teams/` | `Team`, `TeamMembership` (one active captain), `TeamInvite`; `services.py` and the team pages |
 | `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards; `services.py` (registrations, fixtures, placeholders, scorers), `awards.py`, `tables.py` and the `/staff/` pages |
 | `matches/` | `Match`, squads, scorers, the `Ball` log. **`services.py` is the only write path** |
+| `api/` | DRF `/api/v1/`: Google ID token → JWT exchange (more endpoints later) |
 | `stats/` | Cached innings summaries, player match stats, points tables; `leaderboards.py`; `rebuild_stats` command |
 | `scoring/` | **Pure-Python scoring engine.** No Django imports. 100% branch coverage enforced in CI |
 | `templates/`, `static/`, `assets/css/` | Templates, static files, Tailwind source |
