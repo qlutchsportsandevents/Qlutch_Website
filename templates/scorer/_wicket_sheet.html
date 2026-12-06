@@ -1,9 +1,9 @@
 <dialog id="wicket" class="sheet wicket-sheet" aria-labelledby="wicket-title">
   <div class="flex items-center justify-between">
     <h2 id="wicket-title" class="text-xl font-bold">Wicket</h2>
-    <button type="button" data-close class="-mr-2 size-11 text-chalk/50" aria-label="Close">✕</button>
+    <button type="button" data-close class="-mr-2 size-11 text-steel/50" aria-label="Close"><svg viewBox="0 0 20 20" class="mx-auto size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
   </div>
-  <p class="mt-1 text-sm text-chalk/50">Wide or no ball? Set it on the pad first.</p>
+  <p class="mt-1 text-sm text-steel/50">Wide or no ball? Set it on the pad first.</p>
 
   <fieldset class="mt-4">
     <legend class="label mb-2">How out</legend>
@@ -49,14 +49,14 @@
     </div>
     <label class="when-run-out mt-3">
       <span class="label mb-1 block">Assist (optional)</span>
-      <select name="second_fielder" class="h-12 w-full rounded-xl bg-turf-2 px-3 text-chalk">
+      <select name="second_fielder" class="h-12 w-full rounded-xl bg-panel-2 px-3 text-steel">
         <option value="">No assist</option>
         {% for pid, name in s.fielders %}<option value="{{ pid }}">{{ name }}</option>{% endfor %}
       </select>
     </label>
   </fieldset>
 
-  <div class="sticky -bottom-5 -mx-5 mt-6 bg-turf/95 px-5 pt-3 pb-5 backdrop-blur">
+  <div class="sticky -bottom-5 -mx-5 mt-6 bg-panel/95 px-5 pt-3 pb-5 backdrop-blur">
     <button name="action" value="wicket" class="btn btn-danger">Out</button>
   </div>
 </dialog>

@@ -5,22 +5,22 @@
 {% block main %}
   <nav class="grid gap-2" aria-label="Run this tournament">
     <a href="{% url 'staff:teams' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Teams</span><span class="block text-xs text-chalk/60">{{ counts.approved }} approved{% if counts.pending %} · {{ counts.pending }} waiting{% endif %}{% if counts.unpaid %} · {{ counts.unpaid }} unpaid{% endif %}</span></span>
-      <span aria-hidden="true" class="text-chalk/60">›</span>
+      <span><span class="block font-semibold">Teams</span><span class="block text-xs text-steel/60">{{ counts.approved }} approved{% if counts.pending %} · {{ counts.pending }} waiting{% endif %}{% if counts.unpaid %} · {{ counts.unpaid }} unpaid{% endif %}</span></span>
+      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
     </a>
     <a href="{% url 'staff:fixtures' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Fixtures and scorers</span><span class="block text-xs text-chalk/60">{% if counts.matches %}{{ counts.done }} of {{ counts.matches }} played{% if counts.no_scorer %} · {{ counts.no_scorer }} without a scorer{% endif %}{% else %}Not made yet{% endif %}</span></span>
-      <span aria-hidden="true" class="text-chalk/60">›</span>
+      <span><span class="block font-semibold">Fixtures and scorers</span><span class="block text-xs text-steel/60">{% if counts.matches %}{{ counts.done }} of {{ counts.matches }} played{% if counts.no_scorer %} · {{ counts.no_scorer }} without a scorer{% endif %}{% else %}Not made yet{% endif %}</span></span>
+      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
     </a>
     <a href="{% url 'staff:awards' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Awards and close</span><span class="block text-xs text-chalk/60">{% if tournament.status == "completed" %}Closed · awards published{% else %}Close the tournament when the final is done{% endif %}</span></span>
-      <span aria-hidden="true" class="text-chalk/60">›</span>
+      <span><span class="block font-semibold">Awards and close</span><span class="block text-xs text-steel/60">{% if tournament.status == "completed" %}Closed · awards published{% else %}Close the tournament when the final is done{% endif %}</span></span>
+      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
     </a>
     <a href="{% url 'staff:tournament_edit' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Details and rules</span><span class="block text-xs text-chalk/60">{{ tournament.rules_or_default.overs_per_innings }} overs · {{ tournament.rules_or_default.players_per_side }} a side{% if tournament.venue %} · {{ tournament.venue }}{% endif %}</span></span>
-      <span aria-hidden="true" class="text-chalk/60">›</span>
+      <span><span class="block font-semibold">Details and rules</span><span class="block text-xs text-steel/60">{{ tournament.rules_or_default.overs_per_innings }} overs · {{ tournament.rules_or_default.players_per_side }} a side{% if tournament.venue %} · {{ tournament.venue }}{% endif %}</span></span>
+      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
     </a>
-    <a href="{% url 'tournaments:overview' tournament.slug %}" class="row-btn py-3"><span><span class="block font-semibold">Public page</span>{% if not tournament.is_public or tournament.status == "draft" %}<span class="block text-xs text-chalk/60">Hidden until public and out of draft</span>{% endif %}</span><span aria-hidden="true" class="text-chalk/60">›</span></a>
+    <a href="{% url 'tournaments:overview' tournament.slug %}" class="row-btn py-3"><span><span class="block font-semibold">Public page</span>{% if not tournament.is_public or tournament.status == "draft" %}<span class="block text-xs text-steel/60">Hidden until public and out of draft</span>{% endif %}</span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a>
   </nav>
 
   <form method="post" action="{% url 'staff:tournament_status' tournament.slug %}" class="mt-8">
@@ -29,7 +29,7 @@
       <legend class="label mb-2">Status</legend>
       <div class="grid grid-cols-2 gap-2">
         {% for value, label in statuses %}
-          <button name="status" value="{{ value }}" class="chip h-12 {% if value == tournament.status %}bg-chalk text-night{% endif %}"{% if value == tournament.status %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ label }}</button>
+          <button name="status" value="{{ value }}" class="chip h-12 {% if value == tournament.status %}bg-steel text-carbon{% endif %}"{% if value == tournament.status %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ label }}</button>
         {% endfor %}
       </div>
     </fieldset>

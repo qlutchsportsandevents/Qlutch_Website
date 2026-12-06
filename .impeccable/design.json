@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T04:15:04+00:00",
+  "title": "Design System: Qlutch",
+  "extensions": {
+    "colorMeta": {
+      "carbon": {
+        "role": "neutral",
+        "displayName": "Carbon",
+        "canonical": "#060606",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(25% 0.000 90)",
+          "oklch(35% 0.000 90)",
+          "oklch(48% 0.000 90)",
+          "oklch(60% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#0f1011",
+        "tonalRamp": [
+          "oklch(15% 0.001 248)",
+          "oklch(25% 0.002 248)",
+          "oklch(35% 0.002 248)",
+          "oklch(48% 0.002 248)",
+          "oklch(60% 0.002 248)",
+          "oklch(72% 0.001 248)",
+          "oklch(84% 0.001 248)",
+          "oklch(95% 0.001 248)"
+        ]
+      },
+      "panel-2": {
+        "role": "neutral",
+        "displayName": "Panel 2",
+        "canonical": "#17181a",
+        "tonalRamp": [
+          "oklch(15% 0.001 264)",
+          "oklch(25% 0.004 264)",
+          "oklch(35% 0.004 264)",
+          "oklch(48% 0.003 264)",
+          "oklch(60% 0.003 264)",
+          "oklch(72% 0.002 264)",
+          "oklch(84% 0.002 264)",
+          "oklch(95% 0.001 264)"
+        ]
+      },
+      "panel-3": {
+        "role": "neutral",
+        "displayName": "Panel 3",
+        "canonical": "#222427",
+        "tonalRamp": [
+          "oklch(15% 0.002 258)",
+          "oklch(25% 0.006 258)",
+          "oklch(35% 0.006 258)",
+          "oklch(48% 0.005 258)",
+          "oklch(60% 0.004 258)",
+          "oklch(72% 0.003 258)",
+          "oklch(84% 0.003 258)",
+          "oklch(95% 0.002 258)"
+        ]
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Steel",
+        "canonical": "#ecedef",
+        "tonalRamp": [
+          "oklch(15% 0.001 265)",
+          "oklch(25% 0.001 265)",
+          "oklch(35% 0.001 265)",
+          "oklch(48% 0.002 265)",
+          "oklch(60% 0.002 265)",
+          "oklch(72% 0.002 265)",
+          "oklch(84% 0.003 265)",
+          "oklch(95% 0.001 265)"
+        ]
+      },
+      "papaya": {
+        "role": "primary",
+        "displayName": "Orbit Papaya",
+        "canonical": "#ff6a13",
+        "tonalRamp": [
+          "oklch(15% 0.070 44)",
+          "oklch(25% 0.109 44)",
+          "oklch(35% 0.129 44)",
+          "oklch(48% 0.155 44)",
+          "oklch(60% 0.179 44)",
+          "oklch(72% 0.196 44)",
+          "oklch(84% 0.172 44)",
+          "oklch(95% 0.070 44)"
+        ]
+      },
+      "papaya-ink": {
+        "role": "primary",
+        "displayName": "Papaya Ink",
+        "canonical": "#160700",
+        "tonalRamp": [
+          "oklch(15% 0.013 59)",
+          "oklch(25% 0.032 59)",
+          "oklch(35% 0.029 59)",
+          "oklch(48% 0.024 59)",
+          "oklch(60% 0.020 59)",
+          "oklch(72% 0.015 59)",
+          "oklch(84% 0.011 59)",
+          "oklch(95% 0.013 59)"
+        ]
+      },
+      "leather": {
+        "role": "tertiary",
+        "displayName": "Leather Red",
+        "canonical": "#ef3e36",
+        "tonalRamp": [
+          "oklch(15% 0.075 28)",
+          "oklch(25% 0.133 28)",
+          "oklch(35% 0.154 28)",
+          "oklch(48% 0.182 28)",
+          "oklch(60% 0.208 28)",
+          "oklch(72% 0.195 28)",
+          "oklch(84% 0.169 28)",
+          "oklch(95% 0.075 28)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Italic 800 condensed uppercase: tournament titles, hero lines, result text; with .chrome the live hero score (104/136/200px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section heads and innings team names, 30-60px, same .display voice."
+      },
+      "title": {
+        "displayName": "Tower Title",
+        "purpose": "Tower codes, positions and figures at 18-20px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text and meta lines; tabular figures everywhere."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "11px tracked uppercase captions inside panels and table heads; never above a heading."
+      }
+    },
+    "shadows": [
+      {
+        "name": "machined-plate",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 0 rgb(0 0 0 / 0.6), 0 18px 40px -24px rgb(0 0 0 / 0.9)",
+        "purpose": ".panel"
+      },
+      {
+        "name": "lit-edge",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.06)",
+        "purpose": "Scorer keys; sheets use 0.1."
+      },
+      {
+        "name": "papaya-glow",
+        "value": "0 10px 30px -12px rgb(255 106 19 / 0.7)",
+        "purpose": "Primary button only."
+      },
+      {
+        "name": "live-row-wash",
+        "value": "linear-gradient(90deg, rgb(255 106 19 / 0.16), rgb(255 106 19 / 0.02) 70%)",
+        "purpose": "The live tower row background."
+      },
+      {
+        "name": "chrome-text",
+        "value": "linear-gradient(172deg, #ffffff 0%, #e4e6e9 34%, #a9adb3 58%, #c9ccd0 80%, #f2f3f5 100%)",
+        "purpose": "Gradient text on the wordmark, live hero score and tournament title only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-snap",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one ease for presses, entrances and sweeps."
+      },
+      {
+        "name": "press",
+        "value": "100ms transform scale(.97-.99)",
+        "purpose": "Keys, buttons, row buttons."
+      },
+      {
+        "name": "cell-in",
+        "value": "180ms opacity 0 + scale(.85)",
+        "purpose": "Newest sector light or over cell."
+      },
+      {
+        "name": "sheet-in",
+        "value": "260ms translateY(100%)",
+        "purpose": "Bottom sheets rising."
+      },
+      {
+        "name": "result-in",
+        "value": "420ms translateY(8px) scale(.98)",
+        "purpose": "Match result settling."
+      },
+      {
+        "name": "just-scored",
+        "value": "900ms papaya/35 background sweep",
+        "purpose": "A row whose score just changed."
+      },
+      {
+        "name": "orbit-draw",
+        "value": "1400ms stroke-dashoffset, 150ms delay",
+        "purpose": "Orbit light trail drawn once on page open."
+      },
+      {
+        "name": "live-pulse",
+        "value": "2s ease-in-out infinite, opacity .35 at 50%",
+        "purpose": "Live dots."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Entrances become a 120ms fade; sweep and pulse off; orbit shown fully drawn; press transitions off."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action on a view (Follow live).",
+      "html": "<button class=\"ds-btn-primary\">Follow live <svg viewBox=\"0 0 20 20\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10h11m-4.5-5 5 5-5 5\"/></svg></button>",
+      "css": ".ds-btn-primary{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 32px;border:0;border-radius:3px;font-style:italic;font-weight:700;font-stretch:78%;font-size:16px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:transform 100ms cubic-bezier(.16,1,.3,1),filter 140ms,background-color 140ms;background:var(--color-papaya,#ff6a13);color:var(--color-papaya-ink,#160700);box-shadow:0 10px 30px -12px rgb(255 106 19/.7)}.ds-btn-primary:hover{filter:brightness(1.08)}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-papaya,#ff6a13);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Any further action beside the primary (Scorecard).",
+      "html": "<button class=\"ds-btn-secondary\">Scorecard</button>",
+      "css": ".ds-btn-secondary{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 32px;border:0;border-radius:3px;font-style:italic;font-weight:700;font-stretch:78%;font-size:16px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:transform 100ms cubic-bezier(.16,1,.3,1),filter 140ms,background-color 140ms;padding:0 20px;background:var(--color-panel-2,#17181a);color:var(--color-steel,#ecedef);box-shadow:inset 0 0 0 1px rgb(236 237 239/.15)}.ds-btn-secondary:hover{background:var(--color-panel-3,#222427)}.ds-btn-secondary:active{transform:scale(.98)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-papaya,#ff6a13);outline-offset:2px}"
+    },
+    {
+      "name": "Timing Tower",
+      "kind": "custom",
+      "refersTo": "tower-row",
+      "description": "Every ranked list: numbered italic positions, codes, right-aligned tabular figures; the live row lit papaya.",
+      "html": "<ol class=\"ds-tower\"><li><a class=\"ds-row ds-live\" href=\"#\"><span class=\"ds-pos\">1</span><span><span class=\"ds-code\">VEL <span class=\"ds-v\">v</span> ADY</span><span class=\"ds-meta\"><b>Live</b> · 1.3 ov</span></span><span class=\"ds-fig\">20/1</span></a></li><li><a class=\"ds-row\" href=\"#\"><span class=\"ds-pos\">2</span><span><span class=\"ds-code\">MYL <span class=\"ds-v\">v</span> VEL</span><span class=\"ds-meta\">Sun 20 Dec</span></span><span class=\"ds-fig\">10:30 PM</span></a></li></ol>",
+      "css": ".ds-tower{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);list-style:none;margin:0;padding:0;background:#060606;color:#ecedef;font-feature-settings:'tnum' 1;width:340px}.ds-row{display:grid;grid-template-columns:2.25rem minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;padding:8px 16px;border-top:1px solid rgb(236 237 239/.08);color:inherit;text-decoration:none;transition:background-color 140ms}.ds-row:hover{background:#17181a}.ds-row:focus-visible{outline:2px solid var(--color-papaya,#ff6a13);outline-offset:2px}.ds-live{background:linear-gradient(90deg,rgb(255 106 19/.16),rgb(255 106 19/.02) 70%)}.ds-pos{font-size:20px;font-style:italic;font-weight:800;font-stretch:70%;color:rgb(236 237 239/.4)}.ds-live .ds-pos{color:#ff6a13}.ds-code{display:block;font-size:20px;font-style:italic;font-weight:800;font-stretch:72%;letter-spacing:.02em;text-transform:uppercase}.ds-v{color:rgb(236 237 239/.3)}.ds-meta{display:block;font-size:12px;color:rgb(236 237 239/.55)}.ds-meta b{color:#ff6a13;font-weight:600}.ds-fig{text-align:right;font-size:18px;font-style:italic;font-weight:700;font-stretch:80%}"
+    },
+    {
+      "name": "Sector Lights",
+      "kind": "custom",
+      "refersTo": "sector-boundary",
+      "description": "An over, one full-fill light per ball: boundary papaya, wicket leather, runs panel-3, empty ringed.",
+      "html": "<ol class=\"ds-sectors\" aria-label=\"This over\"><li class=\"ds-s ds-w\">W</li><li class=\"ds-s ds-r\">1</li><li class=\"ds-s ds-b\">4</li><li class=\"ds-s ds-e\"></li><li class=\"ds-s ds-e\"></li><li class=\"ds-s ds-e\"></li></ol>",
+      "css": ".ds-sectors{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);display:flex;gap:6px;list-style:none;margin:0;padding:0;width:420px}.ds-s{display:flex;flex:1;align-items:center;justify-content:center;height:48px;min-width:48px;max-width:5.5rem;font-size:14px;font-weight:700;font-feature-settings:'tnum' 1;background:#17181a;color:rgb(236 237 239/.75)}.ds-b{background:#ff6a13;color:#160700}.ds-w{background:#ef3e36;color:#fff}.ds-r{background:#222427;color:#ecedef}.ds-e{background:transparent;box-shadow:inset 0 0 0 1px rgb(236 237 239/.1)}"
+    },
+    {
+      "name": "Machined Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Near-black plate with a lit top edge; holds towers, tables and boards.",
+      "html": "<section class=\"ds-panel\"><p class=\"ds-label\">At the crease</p><p class=\"ds-line\"><span>Arjun</span><span class=\"ds-n\">5 <small>(2)</small></span></p></section>",
+      "css": ".ds-panel{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);width:360px;background:#0f1011;color:#ecedef;border-radius:3px;box-shadow:inset 0 1px 0 rgb(255 255 255/.07),0 1px 0 rgb(0 0 0/.6),0 18px 40px -24px rgb(0 0 0/.9);overflow:hidden}.ds-label{margin:0;padding:12px 16px 8px;font-size:11px;font-weight:600;letter-spacing:.16em;font-stretch:85%;text-transform:uppercase;color:rgb(236 237 239/.55)}.ds-line{display:flex;justify-content:space-between;margin:0;padding:14px 16px;border-top:1px solid rgb(236 237 239/.08);font-size:18px;font-weight:600}.ds-n{font-style:italic;font-weight:700;font-stretch:80%;font-size:24px}.ds-n small{font-size:14px;color:rgb(236 237 239/.5)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Header nav and tabs: uppercase label voice, papaya inset underline on the current page.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Matches</a><a href=\"#\">Tournaments</a><a href=\"#\">Score</a><a href=\"#\">Account</a></nav>",
+      "css": ".ds-nav{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);display:flex;background:rgb(6 6 6/.9);border-bottom:1px solid rgb(236 237 239/.1);padding:0 16px}.ds-nav a{display:flex;align-items:center;height:44px;padding:0 12px;font-size:13px;font-weight:600;letter-spacing:.12em;font-stretch:85%;text-transform:uppercase;color:rgb(236 237 239/.6);text-decoration:none;transition:color 120ms}.ds-nav a:hover,.ds-nav a[aria-current=page]{color:#ecedef}.ds-nav a[aria-current=page]{box-shadow:inset 0 -2px 0 #ff6a13}.ds-nav a:focus-visible{outline:2px solid var(--color-papaya,#ff6a13);outline-offset:2px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Carbon field with a steel hairline ring; papaya ring on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Team name\">",
+      "css": ".ds-input{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);height:48px;width:280px;padding:0 12px;border:0;border-radius:3px;background:#060606;color:#ecedef;font-size:16px;box-shadow:inset 0 0 0 1px rgb(236 237 239/.2);caret-color:#ff6a13}.ds-input:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #ff6a13}"
+    },
+    {
+      "name": "Extras Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Scorer toggles for the next ball; checked flips to steel.",
+      "html": "<div class=\"ds-chips\"><label class=\"ds-chip\"><input type=\"radio\" name=\"d\" checked>Wide</label><label class=\"ds-chip\"><input type=\"radio\" name=\"d\">No ball</label></div>",
+      "css": ".ds-chips{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);display:flex;gap:8px;width:280px}.ds-chip{position:relative;display:flex;flex:1;align-items:center;justify-content:center;height:44px;border-radius:3px;background:#17181a;color:rgb(236 237 239/.7);font-size:14px;font-weight:600;transition:background-color 120ms,color 120ms}.ds-chip:has(input:checked){background:#ecedef;color:#060606}.ds-chip:focus-within{outline:2px solid #ff6a13;outline-offset:2px}.ds-chip input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}"
+    },
+    {
+      "name": "Run Key",
+      "kind": "button",
+      "refersTo": "key-boundary",
+      "description": "Scorer run pad: 64px thumb keys, boundary keys papaya.",
+      "html": "<div class=\"ds-pad\"><button class=\"ds-key\">3</button><button class=\"ds-key ds-key-b\">4</button><button class=\"ds-key ds-key-b\">6</button></div>",
+      "css": ".ds-pad{font-family:var(--font-sans,Saira,ui-sans-serif,system-ui,sans-serif);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:300px}.ds-key{height:64px;border:0;border-radius:6px;background:#17181a;color:#ecedef;font-size:28px;font-weight:700;font-style:italic;font-stretch:80%;box-shadow:inset 0 1px 0 rgb(255 255 255/.06);transition:transform 100ms cubic-bezier(.16,1,.3,1),background-color 120ms;cursor:pointer}.ds-key:active{transform:scale(.97);background:#222427}.ds-key-b{background:#ff6a13;color:#160700}.ds-key-b:active{background:#ff6a13;filter:brightness(.92)}.ds-key:focus-visible{outline:2px solid var(--color-papaya,#ff6a13);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pit Wall",
+    "overview": "A Qlutch tournament is presented like a race weekend seen from the pit wall: live timing down the side, the leader out front, one machined telemetry panel for the match that matters now. The world is the logo's: carbon black ground, brushed chrome reserved for a handful of hero surfaces, and one glowing papaya orbit that means \"live\". Every number comes from the ball log and is set in tabular figures; the design's job is to make the order of things (who is live, who leads, what is next) readable at a glance.\n\nDensity is high but calm. Ranked lists are timing towers of numbered rows, not card grids; panels are near-black plates with a lit top edge rather than floating cards. Display type is condensed, slanted, heavy and uppercase; reading text is Saira at normal width. Public pages are the showcase and may be rich; the scorer is a tool and stays plain, sharing only the palette and the run-pad shapes.",
+    "keyCharacteristics": [
+      "Carbon ground, tonal near-black panels, steel text in opacity tiers.",
+      "One live signal: papaya. Leather red belongs to wickets.",
+      "Timing tower as the universal ranked list, with numbered italic positions.",
+      "Brushed-chrome gradient text on exactly three surfaces.",
+      "Phone and laptop each get their own composition."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "Papaya means live, leader, or the one primary action. It never decorates; if a papaya element is not one of those three, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Wicket Rule",
+        "body": "Leather marks wickets. It never appears as emphasis, branding or a second accent; outside the ball log it is limited to errors and destructive actions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Chromes Rule",
+        "body": "`.chrome` brushed-gradient text (172deg, #ffffff → #e4e6e9 → #a9adb3 → #c9ccd0 → #f2f3f5) is sanctioned on the wordmark, the live hero score and the tournament title only, echoing the logo's chrome Q. Every other figure, including leader values and points, is solid steel.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meta Below Rule",
+        "body": "No eyebrow or kicker labels above headings. Context (tournament, match number, venue, status) goes in a sentence-case meta line below or beside the heading.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** use papaya only for live, leader, or the single primary action on a view.",
+      "**Do** render every ranked list as a timing tower with numbered italic positions and right-aligned tabular figures.",
+      "**Do** draw sector lights as full fills, one per ball.",
+      "**Do** put meta lines (tournament, match, venue, status) below or beside headings, in sentence case.",
+      "**Do** draw icons as inline SVG with `currentColor` strokes.",
+      "**Do** design the phone and laptop layouts separately: snap-strip tower on phone, vertical tower column on laptop.",
+      "**Do** keep public page HTML free of user state, so cached pages stay shareable; public ETags include the release fingerprint (`matches/public.py` `release()`) so new markup never pairs with old styles.",
+      "**Do** keep the scorer simple: palette and pad only."
+    ],
+    "donts": [
+      "**Don't** apply `.chrome` gradient text anywhere but the wordmark, the live hero score and the tournament title.",
+      "**Don't** use leather red for anything but wickets, errors and destructive actions.",
+      "**Don't** draw sector lights as one-sided bars, borders or partial fills.",
+      "**Don't** place eyebrow or kicker labels above headings.",
+      "**Don't** use text glyphs (arrows, stars, ticks) as icons.",
+      "**Don't** render signed-in names, staff links or other per-user state into cached public page HTML.",
+      "**Don't** stretch or centre a phone column on a laptop.",
+      "**Don't** add decoration, chrome or motion to the scorer."
+    ]
+  }
+}

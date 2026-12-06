@@ -5,8 +5,8 @@
 
   <ol class="mt-6 grid gap-2">
     {% for i in r.innings %}
-      <li class="flex items-baseline justify-between rounded-xl px-4 py-3 tabular-nums {% if i.winner and not i.super_over %}bg-ball text-ball-ink{% else %}bg-turf{% endif %}">
-        <span class="{% if i.winner %}font-semibold{% endif %}">{{ i.team }}{% if i.super_over %} <span class="label text-ball">Super over</span>{% endif %}</span>
+      <li class="flex items-baseline justify-between rounded-xl px-4 py-3 tabular-nums {% if i.winner and not i.super_over %}bg-papaya text-papaya-ink{% else %}bg-panel{% endif %}">
+        <span class="{% if i.winner %}font-semibold{% endif %}">{{ i.team }}{% if i.super_over %} <span class="label text-papaya">Super over</span>{% endif %}</span>
         <span><span class="text-lg font-bold">{{ i.score }}</span> <span class="opacity-75">({{ i.overs }} ov)</span></span>
       </li>
     {% endfor %}

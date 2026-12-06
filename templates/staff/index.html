@@ -1,6 +1,6 @@
 {% extends "staff/layout.html" %}
 {% block title %}Staff · Qlutch{% endblock %}
-{% block back %}<a href="{% url 'core:home' %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Public site"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block back %}<a href="{% url 'core:home' %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel sm:mt-1 lg:mt-2" aria-label="Public site"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
 {% block heading %}Tournaments{% endblock %}
 {% block main %}
   <a href="{% url 'staff:tournament_new' %}" class="btn btn-primary">New tournament</a>
@@ -8,12 +8,12 @@
     {% for t in tournaments %}
       <li><a href="{% url 'staff:tournament' t.slug %}" class="row-btn py-3">
         <span class="min-w-0"><span class="block truncate font-semibold">{{ t.name }}</span>
-        <span class="block text-xs text-chalk/60">{{ t.get_format_display }} · {{ t.teams }} team{{ t.teams|pluralize }} · {{ t.games }} match{{ t.games|pluralize:"es" }}</span></span>
-        <span class="label {% if t.status == 'live' %}text-ball{% endif %}">{{ t.get_status_display }}</span>
+        <span class="block text-xs text-steel/60">{{ t.get_format_display }} · {{ t.teams }} team{{ t.teams|pluralize }} · {{ t.games }} match{{ t.games|pluralize:"es" }}</span></span>
+        <span class="label {% if t.status == 'live' %}text-papaya{% endif %}">{{ t.get_status_display }}</span>
       </a></li>
     {% empty %}
-      <li class="rounded-xl bg-turf px-4 py-6 text-center text-chalk/70">No tournaments yet.</li>
+      <li class="rounded-[3px] bg-panel px-4 py-6 text-center text-steel/70">No tournaments yet.</li>
     {% endfor %}
   </ul>
-  <a href="{% url 'scorer:matches' %}" class="mt-6 text-center text-sm font-semibold text-chalk/70 underline underline-offset-4">Matches you can score</a>
+  <a href="{% url 'scorer:matches' %}" class="mt-6 text-center text-sm font-semibold text-steel/70 underline underline-offset-4">Matches you can score</a>
 {% endblock %}

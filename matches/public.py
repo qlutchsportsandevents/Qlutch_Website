@@ -3,16 +3,23 @@
 Everything is read from the engine's replay of the ball log, the same state the scorer
 screen uses, so the public pages can never disagree with it. Replaying a box-cricket match
 takes a few milliseconds, and polling rarely needs it: every page's ETag is the match's
-`version`, so an unchanged match answers 304 before anything is replayed.
+`version` (plus the release, so a deploy that changes the markup is never answered with a
+stale 304), so an unchanged match answers 304 before anything is replayed.
 """
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
 from typing import Any
 
+from django.conf import settings
 from django.db.models import Q, QuerySet
+from django.utils import timezone
 
+from core.templatetags.qlutch import team_code
 from scoring import MatchState
 from scoring.scorecard import dismissal_text, economy, overs_text, strike_rate
 from scoring.state import BatterStatus, InningsState
@@ -33,10 +40,27 @@ def visible_matches() -> QuerySet[Match]:
     )
 
 
+@cache
+def release() -> str:
+    """A short fingerprint of the markup and styles the public pages are built from.
+
+    It changes when a deploy changes the templates or the built CSS, so browsers holding
+    an old ETag get the new HTML instead of a 304 that pairs old markup with new styles.
+    """
+    base = Path(settings.BASE_DIR)
+    files = sorted((base / "templates" / "public").glob("*.html"))
+    files += [base / "static" / "css" / "tailwind.css"]
+    digest = hashlib.sha1(usedforsecurity=False)
+    for f in files:
+        if f.exists():
+            digest.update(f.read_bytes())
+    return digest.hexdigest()[:8]
+
+
 def match_etag(pk: int) -> str | None:
     """The match's version, as one tiny query. None (no ETag) for a match nobody may see."""
     version = visible_matches().filter(pk=pk).values_list("version", flat=True).first()
-    return None if version is None else f"m{pk}-v{version}"
+    return None if version is None else f"m{pk}-v{version}-{release()}"
 
 
 def is_live(match: Match) -> bool:
@@ -246,3 +270,51 @@ def scorecard(match: Match) -> list[InningsCard]:
         for inn in state.innings
         if inn.deliveries or inn.complete
     ]
+
+
+# --- The home page's timing tower ----------------------------------------------------------
+
+
+@dataclass
+class TowerRow:
+    match: Match
+    state: str  # "live" | "next" | "done"
+    figure: str  # score, start time, or winner
+    detail: str
+
+
+def _latest_summary(match: Match):
+    innings = [i for i in match.innings.all() if hasattr(i, "summary")]
+    return innings[-1] if innings else None
+
+
+def tower_rows(live, upcoming, recent) -> list[TowerRow]:
+    """Live matches first, then what's next, then results: one numbered list.
+
+    Scores come from the cached innings summaries, so the tower costs no replays."""
+    rows: list[TowerRow] = []
+    for m in live:
+        inn = _latest_summary(m)
+        bpo = (m.rules_snapshot or {}).get("balls_per_over", 6)
+        if inn is None:
+            rows.append(TowerRow(m, "live", "Toss", "About to start"))
+            continue
+        s = inn.summary
+        detail = f"{overs_text(s.legal_balls, bpo)} ov · {inn.batting_team.name} batting"
+        if m.status == Match.Status.INNINGS_BREAK:
+            detail = "Innings break"
+        rows.append(TowerRow(m, "live", f"{s.runs}/{s.wickets}", detail))
+    for m in upcoming:
+        when = timezone.localtime(m.scheduled_at) if m.scheduled_at else None
+        rows.append(
+            TowerRow(
+                m,
+                "next",
+                when.strftime("%-I:%M %p") if when else "TBC",
+                when.strftime("%a %-d %b") if when else (m.venue or "Time to be confirmed"),
+            )
+        )
+    for m in recent:
+        figure = f"{team_code(m.winner)} won" if m.winner_id else "No result"
+        rows.append(TowerRow(m, "done", figure, m.result_text or "Finished"))
+    return rows

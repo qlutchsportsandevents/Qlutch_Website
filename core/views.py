@@ -7,27 +7,44 @@ from django.views.decorators.http import require_GET
 
 @require_GET
 def home(request):
-    """Live, upcoming and recent public matches."""
-    from matches.models import Match
-    from matches.public import visible_matches
+    """The pit wall: every live, upcoming and recent match as one timing tower, the
+    featured live match as telemetry, and the tournaments Qlutch is running."""
+    from django.db.models import Prefetch
+
+    from matches.models import Innings, Match
+    from matches.public import tower_rows, visible_matches
+    from matches.public_views import _live_fragment
     from tournaments.models import Tournament
+    from tournaments.tables import points_tables
 
     from .permissions import is_admin
 
-    matches = visible_matches()
-    live = matches.filter(status__in=(Match.Status.LIVE, Match.Status.INNINGS_BREAK))
-    upcoming = matches.filter(status=Match.Status.SCHEDULED)[:10]
-    recent = matches.filter(status=Match.Status.COMPLETED).order_by("-updated_at")[:10]
+    innings = Prefetch(
+        "innings",
+        queryset=Innings.objects.select_related("summary", "batting_team").order_by("number"),
+    )
+    matches = visible_matches().select_related("winner").prefetch_related(innings)
+    live = list(matches.filter(status__in=(Match.Status.LIVE, Match.Status.INNINGS_BREAK)))
+    upcoming = list(matches.filter(status=Match.Status.SCHEDULED)[:8])
+    recent = list(matches.filter(status=Match.Status.COMPLETED).order_by("-updated_at")[:6])
     shown = Tournament.objects.filter(is_public=True).exclude(status=Tournament.Status.DRAFT)
-    tournaments = shown[:10]
+    tournaments = list(shown[:6])
+    leading = next((t for t in tournaments if t.status == Tournament.Status.LIVE), None)
+    standings = None
+    if leading is not None:
+        tables = points_tables(leading)
+        standings = tables[0] if tables else None
+    featured = live[0] if live else None
     return render(
         request,
         "core/home.html",
         {
-            "live": live,
-            "upcoming": upcoming,
-            "recent": recent,
+            "tower": tower_rows(live, upcoming, recent),
+            "featured": featured,
+            "featured_html": _live_fragment(featured) if featured else "",
             "tournaments": tournaments,
+            "leading": leading,
+            "standings": standings,
             "is_staff": is_admin(request.user),
         },
     )

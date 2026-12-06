@@ -1,41 +1,90 @@
 {# The polled fragment. While the match is live it re-requests itself every 4 s; the #}
 {# server answers 304 until the version changes, and live.js skips no-change swaps. #}
-<div id="live" class="flex flex-1 flex-col pt-4" data-version="{{ match.version }}" data-announce="{{ announce }}"
+{# Shown on the match page and as the featured match on the home page. #}
+<div id="live" class="relative flex flex-1 flex-col" data-version="{{ match.version }}" data-announce="{{ announce }}"
      {% if polling %}hx-get="{% url 'public:live_fragment' match.pk %}" hx-trigger="every 4s [document.visibilityState === 'visible']" hx-swap="outerHTML"{% endif %}>
   {% if s.stage == "scheduled" %}
-    <section class="mx-4 rounded-2xl bg-turf p-5">
-      <p class="label">{% if match.status == "abandoned" %}Abandoned{% else %}Not started{% endif %}</p>
-      <p class="mt-2 text-2xl font-bold tracking-tight">{{ match.team_a.name }} <span class="font-normal text-chalk/50">v</span> {{ match.team_b.name }}</p>
+    <section class="relative py-8 lg:py-12">
+      <p class="display text-5xl lg:text-8xl">{{ match.team_a.name }} <span class="text-steel/30">v</span> {{ match.team_b.name }}</p>
+      <p class="mt-3 text-sm font-semibold tracking-[0.14em] text-steel/60 uppercase">{% if match.status == "abandoned" %}Abandoned{% else %}Not started{% endif %}</p>
       {% if match.status == "abandoned" %}
-        <p class="mt-2 text-chalk/70">{{ match.result_text|default:"No result" }}</p>
+        <p class="mt-4 text-lg text-steel/75">{{ match.result_text|default:"No result" }}</p>
       {% elif match.scheduled_at %}
-        <p class="mt-2 text-chalk/70"><time datetime="{{ match.scheduled_at|date:'c' }}">{{ match.scheduled_at|date:"D j M, g:i A" }}</time></p>
+        <p class="mt-4 text-lg text-steel/75"><time datetime="{{ match.scheduled_at|date:'c' }}">{{ match.scheduled_at|date:"l j F, g:i A" }}</time>{% if match.venue %} · {{ match.venue }}{% endif %}</p>
       {% else %}
-        <p class="mt-2 text-chalk/70">The score appears here once the toss is done.</p>
+        <p class="mt-4 text-lg text-steel/75">The score appears here once the toss is done.</p>
       {% endif %}
     </section>
   {% elif s.stage == "result" %}
     {% with r=s.result %}
-    <section class="px-4">
-      <p class="label">Result</p>
-      <h2 class="result-in mt-2 text-3xl leading-tight font-extrabold tracking-tight">{{ r.text }}</h2>
-      <ol class="mt-5 grid gap-2">
+    <section class="relative py-8 lg:py-12">
+      <h2 class="result-in display max-w-4xl text-5xl lg:text-7xl"><span class="sr-only">Result: </span>{{ r.text }}</h2>
+      <ol class="tower panel mt-8 max-w-3xl overflow-hidden">
         {% for i in r.innings %}
-          <li class="flex items-baseline justify-between rounded-xl px-4 py-3 tabular-nums {% if i.winner and not i.super_over %}bg-ball text-ball-ink{% else %}bg-turf{% endif %}">
-            <span class="{% if i.winner %}font-semibold{% endif %}">{{ i.team }}{% if i.super_over %} <span class="label {% if i.winner %}text-ball-ink/70{% else %}text-ball{% endif %}">Super over</span>{% endif %}</span>
-            <span><span class="text-lg font-bold">{{ i.score }}</span> <span class="opacity-75">({{ i.overs }} ov)</span></span>
+          <li class="tower-row {% if forloop.first %}border-t-0{% endif %}">
+            <span class="pos{% if i.winner and not i.super_over %} is-lead{% endif %}">{{ forloop.counter }}</span>
+            <span class="min-w-0"><span class="block truncate text-lg font-semibold">{{ i.team }}</span>{% if i.super_over %}<span class="block text-xs font-semibold tracking-[0.12em] text-papaya uppercase">Super over</span>{% endif %}</span>
+            <span class="figure"><span class="text-2xl {% if i.winner %}text-steel{% else %}text-steel/70{% endif %}">{{ i.score }}</span> <span class="text-sm text-steel/50">{{ i.overs }} ov</span></span>
           </li>
         {% endfor %}
       </ol>
-      <a href="{% url 'public:scorecard' match.pk %}" class="btn btn-secondary mt-5">Full scorecard</a>
+      <a href="{% url 'public:scorecard' match.pk %}" class="btn btn-secondary btn-inline mt-6">Full scorecard</a>
     </section>
     {% endwith %}
   {% else %}
-    <p class="label flex items-center gap-2 px-4 text-ball"><span class="live-dot size-2 rounded-full bg-ball" aria-hidden="true"></span>Live</p>
-    {% include "scorer/_scorestrip.html" %}
-    <div class="mt-4 grid gap-1 px-4 text-sm text-chalk/70">
-      {% with prev=s.previous_innings %}{% if prev %}<p class="tabular-nums">{{ prev.team }} <span class="font-semibold text-chalk">{{ prev.score }}</span> ({{ prev.overs }} ov)</p>{% endif %}{% endwith %}
-      {% if match.toss_winner %}<p>{{ match.toss_winner.name }} won the toss and chose to {{ match.get_toss_decision_display|lower }}.</p>{% endif %}
-    </div>
+    {% with sc=s.score %}
+    <section class="relative py-6 lg:py-10" aria-label="Live score">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 class="display text-3xl lg:text-5xl">{{ sc.team }}</h2>
+        <p class="flex items-center gap-2 text-sm font-semibold tracking-[0.14em] uppercase">
+          <span class="live-dot size-2 rounded-full bg-papaya" aria-hidden="true"></span><span class="text-papaya">Live</span>
+          <span class="text-steel/55">{% if sc.super_over %}Super over{% elif sc.target %}Chasing {{ sc.target }}{% else %}Innings {{ sc.number }}{% endif %}</span>
+        </p>
+      </div>
+
+      <div class="mt-2 flex flex-wrap items-end gap-x-6 gap-y-1">
+        <p class="display chrome pr-3 text-[104px] tabular-nums sm:text-[136px] lg:text-[200px]">{{ sc.runs }}/{{ sc.wickets }}</p>
+        <p class="display pb-3 text-3xl tabular-nums lg:pb-6 lg:text-5xl">{{ sc.overs }}<span class="text-steel/35"> / {{ sc.max_overs }} ov</span></p>
+      </div>
+      <p class="mt-1 text-lg tabular-nums text-steel/70 lg:text-xl">
+        {% if sc.target %}{% if sc.need %}<span class="font-semibold text-steel">Need {{ sc.need }}</span> off {{ sc.balls_left }} ball{{ sc.balls_left|pluralize }}{% if sc.rrr %} · required rate {{ sc.rrr }}{% endif %}{% else %}Target reached{% endif %}
+        {% else %}Run rate {{ sc.crr|default:"0.00" }}{% endif %}
+      </p>
+
+      <div class="mt-8 grid gap-6 lg:grid-cols-2 lg:gap-8">
+        {% if s.batters or s.bowler %}
+        <div class="panel overflow-hidden">
+          <p class="label px-4 pt-3 pb-2">At the crease</p>
+          {% for b in s.batters %}
+            <div class="tower-row">
+              <span class="pos{% if b.on_strike %} is-lead{% endif %}">{% if b.on_strike %}<svg viewBox="0 0 12 12" class="size-3" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg>{% endif %}</span>
+              <span class="min-w-0 truncate text-lg {% if b.on_strike %}font-semibold{% else %}text-steel/70{% endif %}">{{ b.name }}{% if b.on_strike %}<span class="sr-only"> (on strike)</span>{% endif %}</span>
+              <span class="figure"><span class="text-2xl">{{ b.runs }}</span> <span class="text-sm text-steel/50">({{ b.balls }})</span></span>
+            </div>
+          {% endfor %}
+          {% if s.bowler %}
+            <div class="tower-row">
+              <span class="pos"><svg viewBox="0 0 16 16" class="size-4 text-steel/40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M3.5 4.5c2.5 1.5 6.5 1.5 9 0M3.5 11.5c2.5-1.5 6.5-1.5 9 0"/></svg></span>
+              <span class="min-w-0 truncate text-steel/70">{{ s.bowler.name }} <span class="text-sm text-steel/45">bowling</span></span>
+              <span class="figure text-steel/70">{{ s.bowler.figures }}</span>
+            </div>
+          {% endif %}
+        </div>
+        {% endif %}
+        <div>
+          <p class="label mb-3">{{ s.over_label }}</p>
+          <ol class="sectors" aria-label="This over">
+            {% for c in s.over_cells %}
+              <li class="sector sector-{{ c.tone }}{% if c.newest %} cell-newest{% endif %}">{{ c.mark }}</li>
+            {% endfor %}
+          </ol>
+          <div class="mt-6 grid gap-1 text-sm text-steel/60">
+            {% with prev=s.previous_innings %}{% if prev %}<p class="tabular-nums">{{ prev.team }} <span class="font-semibold text-steel">{{ prev.score }}</span> ({{ prev.overs }} ov)</p>{% endif %}{% endwith %}
+            {% if match.toss_winner %}<p>{{ match.toss_winner.name }} won the toss and chose to {{ match.get_toss_decision_display|lower }}.</p>{% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endwith %}
   {% endif %}
 </div>

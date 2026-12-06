@@ -219,7 +219,8 @@ class TestPublicPages:
         page = client.get(url).content.decode()
         assert "+6.000" in page
         assert "-6.000" in page
-        assert page.count('class="qualifies"') == 2
+        assert page.count('class="qualifies') == 2
+        assert page.count("qualifies cutline") == 1  # the line falls under 2nd place
         assert "Top 2 go through" in page
 
     def test_leaders_page_and_awards_on_overview(self, client, played):

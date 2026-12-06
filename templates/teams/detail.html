@@ -3,27 +3,30 @@
 {% block hx_headers %}{% endblock %}
 {% block kicker %}Team{% if team.home_area %} · {{ team.home_area }}{% endif %}{% endblock %}
 {% block heading %}{{ team.name }}{% endblock %}
-{% block header_action %}{% if can_manage %}<a href="{% url 'teams:manage' team.slug %}" class="flex h-11 items-center px-2 text-sm font-semibold text-ball">Manage</a>{% endif %}{% endblock %}
+{% block header_action %}{% if can_manage %}<a href="{% url 'teams:manage' team.slug %}" class="flex h-11 items-center px-2 text-sm font-semibold text-papaya">Manage</a>{% endif %}{% endblock %}
 {% block main %}
-  <section aria-labelledby="squad-h">
-    <h2 id="squad-h" class="label">Players <span class="text-chalk/60">· {{ members|length }}</span></h2>
-    <ul class="mt-2 grid gap-1">
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+  <section class="min-w-0" aria-labelledby="squad-h">
+    <h2 id="squad-h" class="display text-3xl">Players <span class="text-steel/35">{{ members|length }}</span></h2>
+    <ol class="tower panel mt-4 overflow-hidden lg:grid-cols-2 lg:gap-x-px">
       {% for m in members %}
-      <li><a href="{% url 'accounts:player' m.player.slug %}" class="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 {% if m.role == 'captain' %}bg-turf-2{% endif %}">
+      <li><a href="{% url 'accounts:player' m.player.slug %}" class="tower-row">
+        <span class="pos">{{ forloop.counter }}</span>
         <span class="min-w-0 truncate font-semibold">{{ m.player.display_name }}</span>
-        {% if m.role != 'player' %}<span class="label shrink-0 {% if m.role == 'captain' %}text-ball{% endif %}">{{ m.get_role_display }}</span>{% endif %}
+        {% if m.role != 'player' %}<span class="label shrink-0 {% if m.role == 'captain' %}text-papaya{% endif %}">{{ m.get_role_display }}</span>{% else %}<span></span>{% endif %}
       </a></li>
       {% endfor %}
-    </ul>
+    </ol>
   </section>
   {% if entries %}
-  <section class="mt-8" aria-labelledby="entries-h">
-    <h2 id="entries-h" class="label">Tournaments</h2>
-    <ul class="mt-2 grid gap-2">
-      {% for r in entries %}<li><a href="{% url 'tournaments:overview' r.tournament.slug %}" class="row-btn py-3"><span class="min-w-0 truncate font-semibold">{{ r.tournament.name }}</span><span aria-hidden="true" class="text-chalk/60">›</span></a></li>{% endfor %}
+  <section aria-labelledby="entries-h">
+    <h2 id="entries-h" class="display text-3xl">Tournaments</h2>
+    <ul class="mt-4 grid gap-2">
+      {% for r in entries %}<li><a href="{% url 'tournaments:overview' r.tournament.slug %}" class="row-btn py-3"><span class="min-w-0 truncate font-semibold">{{ r.tournament.name }}</span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a></li>{% endfor %}
     </ul>
   </section>
   {% endif %}
+</div>
   {% for m in members %}{% if m.player.user_id == user.pk and m.role != 'captain' %}
   <form method="post" action="{% url 'teams:action' team.slug %}" class="mt-auto pt-10">{% csrf_token %}<button name="action" value="leave" class="h-11 text-sm font-semibold text-leather">Leave {{ team.name }}</button></form>
   {% endif %}{% endfor %}

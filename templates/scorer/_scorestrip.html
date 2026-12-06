@@ -1,33 +1,33 @@
 {% with sc=s.score %}
 <section class="px-4 pt-2" aria-label="Score">
   <div class="flex items-baseline justify-between">
-    <p class="label">{{ sc.team }}{% if sc.super_over %} · <span class="text-ball">Super over</span>{% endif %}</p>
+    <p class="label">{{ sc.team }}{% if sc.super_over %} · <span class="text-papaya">Super over</span>{% endif %}</p>
     <p class="label">{% if sc.target %}Target {{ sc.target }}{% else %}Innings {{ sc.number }}{% endif %}</p>
   </div>
   <div class="mt-1 flex items-end justify-between gap-4">
-    <p class="text-[56px] leading-none font-extrabold tracking-tight tabular-nums">{{ sc.runs }}<span class="text-chalk/40">/</span>{{ sc.wickets }}</p>
-    <p class="pb-1 text-right tabular-nums"><span class="text-2xl font-semibold">{{ sc.overs }}</span><span class="text-chalk/60"> / {{ sc.max_overs }} ov</span></p>
+    <p class="text-[56px] leading-none font-extrabold tracking-tight tabular-nums">{{ sc.runs }}<span class="text-steel/40">/</span>{{ sc.wickets }}</p>
+    <p class="pb-1 text-right tabular-nums"><span class="text-2xl font-semibold">{{ sc.overs }}</span><span class="text-steel/60"> / {{ sc.max_overs }} ov</span></p>
   </div>
-  <p class="mt-2 text-sm tabular-nums text-chalk/60">
+  <p class="mt-2 text-sm tabular-nums text-steel/60">
     {% if sc.target %}
-      {% if sc.need %}<span class="font-semibold text-chalk">Need {{ sc.need }}</span> off {{ sc.balls_left }} ball{{ sc.balls_left|pluralize }}{% if sc.rrr %} · RRR {{ sc.rrr }}{% endif %}{% else %}Target reached{% endif %}
+      {% if sc.need %}<span class="font-semibold text-steel">Need {{ sc.need }}</span> off {{ sc.balls_left }} ball{{ sc.balls_left|pluralize }}{% if sc.rrr %} · RRR {{ sc.rrr }}{% endif %}{% else %}Target reached{% endif %}
     {% else %}Run rate {{ sc.crr|default:"0.00" }}{% endif %}
   </p>
 
   {% if s.batters or s.bowler %}
-  <div class="mt-3 grid gap-1 rounded-2xl bg-turf p-3 text-[15px] tabular-nums">
+  <div class="mt-3 grid gap-1 rounded-2xl bg-panel p-3 text-[15px] tabular-nums">
     {% for b in s.batters %}
-      <p class="flex items-center justify-between {% if not b.on_strike %}text-chalk/60{% endif %}">
+      <p class="flex items-center justify-between {% if not b.on_strike %}text-steel/60{% endif %}">
         <span class="flex items-center gap-2 truncate">
-          <span class="size-1.5 shrink-0 rounded-full {% if b.on_strike %}bg-ball{% else %}bg-transparent{% endif %}" aria-hidden="true"></span>
+          <span class="size-1.5 shrink-0 rounded-full {% if b.on_strike %}bg-papaya{% else %}bg-transparent{% endif %}" aria-hidden="true"></span>
           <span class="truncate {% if b.on_strike %}font-semibold{% endif %}">{{ b.name }}</span>{% if b.on_strike %}<span class="sr-only"> (on strike)</span>{% endif %}
         </span>
-        <span><span class="font-semibold">{{ b.runs }}</span> <span class="text-chalk/60">({{ b.balls }})</span></span>
+        <span><span class="font-semibold">{{ b.runs }}</span> <span class="text-steel/60">({{ b.balls }})</span></span>
       </p>
     {% endfor %}
     {% if s.bowler %}
-      <p class="mt-1 flex items-center justify-between border-t border-chalk/10 pt-2 text-chalk/60">
-        <span class="truncate">{{ s.bowler.name }} <span class="text-chalk/60">bowling</span></span>
+      <p class="mt-1 flex items-center justify-between border-t border-steel/10 pt-2 text-steel/60">
+        <span class="truncate">{{ s.bowler.name }} <span class="text-steel/60">bowling</span></span>
         <span>{{ s.bowler.figures }}</span>
       </p>
     {% endif %}

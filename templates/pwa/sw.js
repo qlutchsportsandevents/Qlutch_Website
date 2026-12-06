@@ -1,9 +1,10 @@
 // Qlutch service worker (M8). It keeps the scorer usable with no signal:
 //  - scorer pages (/score/...): network first, the last copy when offline
-//  - static files: the cached copy at once, refreshed in the background
+//  - static files: network first so a deploy never pairs new pages with old CSS,
+//    the cached copy when offline
 // Scoring API calls are never cached; offline.js queues them instead.
 const PAGES = "qlutch-pages";
-const STATIC = "qlutch-static-v1";
+const STATIC = "qlutch-static-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
@@ -40,17 +41,17 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("{{ static_prefix }}") || url.pathname === "/manifest.webmanifest") {
     event.respondWith(
-      caches.open(STATIC).then((cache) =>
-        cache.match(req, { ignoreSearch: true }).then((hit) => {
-          const fresh = fetch(req)
-            .then((res) => {
-              if (res.ok) cache.put(req, res.clone());
-              return res;
-            })
-            .catch(() => hit || caches.match(req, { ignoreSearch: true }));
-          return hit || fresh;
-        }),
-      ),
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(STATIC).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match(req, { cacheName: STATIC, ignoreSearch: true }).then((hit) => hit || Response.error()),
+        ),
     );
   }
 });
@@ -58,7 +59,7 @@ self.addEventListener("fetch", (event) => {
 function offlinePage() {
   return new Response(
     "<!doctype html><meta name=viewport content='width=device-width'><title>Offline</title>" +
-      "<body style='background:#08110d;color:#eef2ea;font:16px system-ui;padding:2rem'>" +
+      "<body style='background:#060606;color:#ecedef;font:16px system-ui;padding:2rem'>" +
       "<p>No signal, and this page wasn't saved on the phone yet. Open the match once with a signal to score it offline.</p>",
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );

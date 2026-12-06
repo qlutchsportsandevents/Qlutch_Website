@@ -1,37 +1,37 @@
 {% extends "app/layout.html" %}
 {% block title %}Manage {{ team.name }} · Qlutch{% endblock %}
-{% block back %}<a href="{% url 'teams:detail' team.slug %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Back to the team page"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block back %}<a href="{% url 'teams:detail' team.slug %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel sm:mt-1 lg:mt-2" aria-label="Back to the team page"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
 {% block kicker %}Captain{% endblock %}
 {% block heading %}{{ team.name }}{% endblock %}
 {% block main %}
-  <section class="rounded-2xl bg-turf p-4" aria-labelledby="invite-h">
-    <h2 id="invite-h" class="label text-ball">Invite players</h2>
+  <section class="rounded-[3px] bg-panel p-4" aria-labelledby="invite-h">
+    <h2 id="invite-h" class="label text-papaya">Invite players</h2>
     {% if invite %}
-      <p class="mt-2 text-sm text-chalk/70">Anyone with this link can join after signing in with Google. It works until {{ invite.expires_at|date:"j M" }} for up to {{ invite.max_uses }} players{% if invite.uses %} ({{ invite.uses }} joined so far){% endif %}.</p>
+      <p class="mt-2 text-sm text-steel/70">Anyone with this link can join after signing in with Google. It works until {{ invite.expires_at|date:"j M" }} for up to {{ invite.max_uses }} players{% if invite.uses %} ({{ invite.uses }} joined so far){% endif %}.</p>
       <a href="{{ whatsapp }}" target="_blank" rel="noopener" class="btn btn-primary mt-4 gap-2"><svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.7-.4z"/></svg>Share on WhatsApp</a>
       <label for="join-url" class="sr-only">Invite link</label>
-      <input id="join-url" readonly value="{{ join_url }}" class="input mt-2 text-sm text-chalk/70" onfocus="this.select()">
+      <input id="join-url" readonly value="{{ join_url }}" class="input mt-2 text-sm text-steel/70" onfocus="this.select()">
     {% else %}
-      <p class="mt-2 text-sm text-chalk/70">Make a link, then send it to your players.</p>
+      <p class="mt-2 text-sm text-steel/70">Make a link, then send it to your players.</p>
     {% endif %}
-    <form method="post" action="{% url 'teams:action' team.slug %}" class="mt-2">{% csrf_token %}<button name="action" value="invite" class="{% if invite %}h-11 text-sm font-semibold text-chalk/70 underline underline-offset-4{% else %}btn btn-primary mt-2{% endif %}">{% if invite %}New link (the old one stops working){% else %}Make an invite link{% endif %}</button></form>
+    <form method="post" action="{% url 'teams:action' team.slug %}" class="mt-2">{% csrf_token %}<button name="action" value="invite" class="{% if invite %}h-11 text-sm font-semibold text-steel/70 underline underline-offset-4{% else %}btn btn-primary mt-2{% endif %}">{% if invite %}New link (the old one stops working){% else %}Make an invite link{% endif %}</button></form>
   </section>
 
-  {% if not_signed_in %}<p class="mt-4 rounded-xl bg-leather/15 px-4 py-3 text-sm text-leather ring-1 ring-leather/40 ring-inset">{{ not_signed_in|length }} player{{ not_signed_in|pluralize }} haven't signed in and can't be picked to play: {% for m in not_signed_in %}{{ m.player.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  {% if not_signed_in %}<p class="mt-4 rounded-[3px] bg-leather/15 px-4 py-3 text-sm text-leather ring-1 ring-leather/40 ring-inset">{{ not_signed_in|length }} player{{ not_signed_in|pluralize }} haven't signed in and can't be picked to play: {% for m in not_signed_in %}{{ m.player.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 
   <section class="mt-8" aria-labelledby="members-h">
-    <h2 id="members-h" class="label">Players <span class="text-chalk/60">· {{ members|length }}</span></h2>
+    <h2 id="members-h" class="label">Players <span class="text-steel/60">· {{ members|length }}</span></h2>
     <ul class="mt-2 grid gap-2">
       {% for m in members %}
-      <li class="rounded-xl bg-turf-2 px-4 py-3">
+      <li class="rounded-[3px] bg-panel-2 px-4 py-3">
         <div class="flex items-baseline justify-between gap-3">
           <span class="min-w-0 truncate font-semibold">{{ m.player.display_name }}</span>
-          {% if m.role != 'player' %}<span class="label shrink-0 {% if m.role == 'captain' %}text-ball{% endif %}">{{ m.get_role_display }}</span>{% endif %}
+          {% if m.role != 'player' %}<span class="label shrink-0 {% if m.role == 'captain' %}text-papaya{% endif %}">{{ m.get_role_display }}</span>{% endif %}
         </div>
-        <p class="text-xs text-chalk/60">{% if m.player.phone %}<a href="tel:{{ m.player.phone }}" class="text-chalk/80">{{ m.player.phone }}</a>{% else %}No phone added{% endif %}{% if not m.player.user_id %} · <span class="text-leather">not signed in</span>{% endif %}</p>
+        <p class="text-xs text-steel/60">{% if m.player.phone %}<a href="tel:{{ m.player.phone }}" class="text-steel/80">{{ m.player.phone }}</a>{% else %}No phone added{% endif %}{% if not m.player.user_id %} · <span class="text-leather">not signed in</span>{% endif %}</p>
         {% if m.role != 'captain' %}
         <details class="mt-1">
-          <summary class="flex h-11 cursor-pointer list-none items-center text-sm font-semibold text-chalk/70 [&::-webkit-details-marker]:hidden">Change…</summary>
+          <summary class="flex h-11 cursor-pointer list-none items-center text-sm font-semibold text-steel/70 [&::-webkit-details-marker]:hidden">Change…</summary>
           <form method="post" action="{% url 'teams:action' team.slug %}" class="grid grid-cols-3 gap-2">
             {% csrf_token %}<input type="hidden" name="player" value="{{ m.player.pk }}">
             <button name="action" value="captain" class="chip" onclick="return confirm('Make {{ m.player.display_name|escapejs }} captain? You become vice-captain.')">Make captain</button>

@@ -7,9 +7,10 @@ import pytest
 from django.core.cache import cache
 from django.urls import reverse
 
+from matches import public
 from matches.engine_io import match_state
 from matches.models import Match
-from matches.public import announcement, live_screen, scorecard
+from matches.public import announcement, live_screen, release, scorecard
 from scoring import Extra, WicketType
 from scoring.scorecard import dismissal_text, overs_text
 
@@ -102,12 +103,18 @@ class TestPolling:
     def test_unchanged_match_answers_304(self, client, played):
         first = client.get(url("live_fragment", played))
         etag = first["ETag"]
-        assert etag == f'"m{played.pk}-v{played.version}"'
+        assert etag == f'"m{played.pk}-v{played.version}-{release()}"'
         assert first["Cache-Control"] == "no-cache"
 
         again = client.get(url("live_fragment", played), headers={"if-none-match": etag})
         assert again.status_code == 304
         assert again.content == b""
+
+    def test_a_new_release_changes_the_etag(self, client, played, monkeypatch):
+        etag = client.get(url("live_fragment", played))["ETag"]
+        monkeypatch.setattr(public, "release", lambda: "newbuild")
+        response = client.get(url("live_fragment", played), headers={"if-none-match": etag})
+        assert response.status_code == 200  # never old markup with the new deploy's CSS
 
     def test_a_new_ball_changes_the_etag(self, client, played):
         etag = client.get(url("live_fragment", played))["ETag"]
@@ -215,8 +222,8 @@ class TestScorecardIsTheEngines:
         html = client.get(url("overs", played)).content.decode()
         assert "Over 1" in html
         assert "Over 2" in html
-        assert "cell-boundary" in html
-        assert "cell-wicket" in html
+        assert "sector-boundary" in html
+        assert "sector-wicket" in html
 
 
 class TestHome:

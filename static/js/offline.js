@@ -369,7 +369,7 @@
     if (rec.error) {
       return `<div role="alert" class="mx-4 mt-2 rounded-xl bg-leather/15 p-3 text-sm text-leather ring-1 ring-leather/30 ring-inset">
         <p class="font-semibold">${esc(rec.error.detail)}</p>
-        <p class="mt-1 text-chalk/70">${n} ball${n === 1 ? "" : "s"} on this phone didn't reach the server.</p>
+        <p class="mt-1 text-steel/70">${n} ball${n === 1 ? "" : "s"} on this phone didn't reach the server.</p>
         <button type="button" data-local="discard" class="btn btn-secondary mt-3 h-11 text-sm">Discard them and reload</button>
       </div>`;
     }
@@ -379,8 +379,8 @@
       : n
         ? `Sending ${n} ball${n === 1 ? "" : "s"}…`
         : "Back online";
-    return `<p class="sync-bar mx-4 mt-2 flex items-center gap-2 rounded-xl bg-turf px-3 py-2 text-sm text-chalk/70" data-sync="${online ? "online" : "offline"}" data-waiting="${n}">
-      <span class="size-2 shrink-0 rounded-full ${online ? "bg-ball live-dot" : "bg-chalk/40"}" aria-hidden="true"></span>${text}</p>`;
+    return `<p class="sync-bar mx-4 mt-2 flex items-center gap-2 rounded-xl bg-panel px-3 py-2 text-sm text-steel/70" data-sync="${online ? "online" : "offline"}" data-waiting="${n}">
+      <span class="size-2 shrink-0 rounded-full ${online ? "bg-papaya live-dot" : "bg-steel/40"}" aria-hidden="true"></span>${text}</p>`;
   }
 
   function scoreStrip(inn, crease) {
@@ -394,7 +394,7 @@
       const rrr = !inn.complete && need > 0 ? rate(need, left, bpo) : null;
       line =
         need > 0
-          ? `<span class="font-semibold text-chalk">Need ${need}</span> off ${left} ball${left === 1 ? "" : "s"}${rrr ? ` · RRR ${rrr}` : ""}`
+          ? `<span class="font-semibold text-steel">Need ${need}</span> off ${left} ball${left === 1 ? "" : "s"}${rrr ? ` · RRR ${rrr}` : ""}`
           : "Target reached";
     } else {
       line = `Run rate ${rate(inn.runs, inn.legal_balls, bpo) || "0.00"}`;
@@ -403,14 +403,14 @@
     for (const [pid, onStrike] of [[crease.striker, true], [crease.non_striker, false]]) {
       if (pid === null || pid === undefined) continue;
       const b = inn.batters.find((x) => x.player === pid) || { runs: 0, balls: 0 };
-      rows.push(`<p class="flex items-center justify-between ${onStrike ? "" : "text-chalk/60"}">
-        <span class="flex items-center gap-2 truncate"><span class="size-1.5 shrink-0 rounded-full ${onStrike ? "bg-ball" : "bg-transparent"}" aria-hidden="true"></span><span class="truncate ${onStrike ? "font-semibold" : ""}">${name(pid)}</span>${onStrike ? '<span class="sr-only"> (on strike)</span>' : ""}</span>
-        <span><span class="font-semibold">${b.runs}</span> <span class="text-chalk/60">(${b.balls})</span></span></p>`);
+      rows.push(`<p class="flex items-center justify-between ${onStrike ? "" : "text-steel/60"}">
+        <span class="flex items-center gap-2 truncate"><span class="size-1.5 shrink-0 rounded-full ${onStrike ? "bg-papaya" : "bg-transparent"}" aria-hidden="true"></span><span class="truncate ${onStrike ? "font-semibold" : ""}">${name(pid)}</span>${onStrike ? '<span class="sr-only"> (on strike)</span>' : ""}</span>
+        <span><span class="font-semibold">${b.runs}</span> <span class="text-steel/60">(${b.balls})</span></span></p>`);
     }
     if (crease.bowler !== null && crease.bowler !== undefined) {
       const l = inn.bowlers.find((x) => x.player === crease.bowler);
       const fig = l ? `${overs(l.legal_balls, bpo)}-${l.maidens}-${l.runs}-${l.wickets}` : "0-0-0-0";
-      rows.push(`<p class="mt-1 flex items-center justify-between border-t border-chalk/10 pt-2 text-chalk/60"><span class="truncate">${name(crease.bowler)} <span class="text-chalk/60">bowling</span></span><span>${fig}</span></p>`);
+      rows.push(`<p class="mt-1 flex items-center justify-between border-t border-steel/10 pt-2 text-steel/60"><span class="truncate">${name(crease.bowler)} <span class="text-steel/60">bowling</span></span><span>${fig}</span></p>`);
     }
     // This over: the one in progress, or the one just finished until the next ball.
     const over = inn.over;
@@ -426,20 +426,20 @@
       .concat(Array.from({ length: Math.max(bpo - filled, 0) }, () => '<li class="cell cell-empty"></li>'))
       .join("");
     return `<section class="px-4 pt-2" aria-label="Score">
-      <div class="flex items-baseline justify-between"><p class="label">${team}${inn.super_over ? ' · <span class="text-ball">Super over</span>' : ""}</p>
+      <div class="flex items-baseline justify-between"><p class="label">${team}${inn.super_over ? ' · <span class="text-papaya">Super over</span>' : ""}</p>
       <p class="label">${inn.target !== null ? `Target ${inn.target}` : `Innings ${inn.number}`}</p></div>
       <div class="mt-1 flex items-end justify-between gap-4">
-        <p class="text-[56px] leading-none font-extrabold tracking-tight tabular-nums" data-local-score>${inn.runs}<span class="text-chalk/40">/</span>${inn.wickets}</p>
-        <p class="pb-1 text-right tabular-nums"><span class="text-2xl font-semibold">${overs(inn.legal_balls, bpo)}</span><span class="text-chalk/60"> / ${overs(inn.max_legal_balls, bpo)} ov</span></p>
+        <p class="text-[56px] leading-none font-extrabold tracking-tight tabular-nums" data-local-score>${inn.runs}<span class="text-steel/40">/</span>${inn.wickets}</p>
+        <p class="pb-1 text-right tabular-nums"><span class="text-2xl font-semibold">${overs(inn.legal_balls, bpo)}</span><span class="text-steel/60"> / ${overs(inn.max_legal_balls, bpo)} ov</span></p>
       </div>
-      <p class="mt-2 text-sm tabular-nums text-chalk/60">${line}</p>
-      ${rows.length ? `<div class="mt-3 grid gap-1 rounded-2xl bg-turf p-3 text-[15px] tabular-nums">${rows.join("")}</div>` : ""}
+      <p class="mt-2 text-sm tabular-nums text-steel/60">${line}</p>
+      ${rows.length ? `<div class="mt-3 grid gap-1 rounded-2xl bg-panel p-3 text-[15px] tabular-nums">${rows.join("")}</div>` : ""}
       <div class="mt-3"><p class="label mb-2">${label}</p><ol class="flex gap-2 overflow-x-auto pb-1" aria-label="This over">${marks}</ol></div>
     </section>`;
   }
 
   function toastHtml() {
-    return message ? `<p role="status" class="toast bg-turf text-chalk/80">${esc(message)}</p>` : "";
+    return message ? `<p role="status" class="toast bg-panel text-steel/80">${esc(message)}</p>` : "";
   }
 
   function undoButton(cls, text, now) {
@@ -450,7 +450,7 @@
   function pickHtml(step, now) {
     const opts = step.options.length
       ? step.options.map((p) => `<button type="button" data-local="pick" data-role="${step.role}" data-player="${p}" class="row-btn">${name(p)}</button>`).join("")
-      : '<p class="text-chalk/60">Nobody is available.</p>';
+      : '<p class="text-steel/60">Nobody is available.</p>';
     return `<section class="mt-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">${toastHtml()}
       <h2 class="mt-2 mb-3 text-lg font-semibold">${esc(step.title)}</h2><div class="grid gap-2">${opts}</div>
       <div class="mt-4">${undoButton("btn btn-secondary h-12 text-sm", "Undo last ball", now)}</div></section>`;
@@ -459,9 +459,9 @@
   function overHtml(inn, now) {
     const done = inn.end_reason === "target_reached" ? "Target reached" : inn.end_reason === "all_out" ? "All out" : "Overs done";
     return `<section class="mt-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">${toastHtml()}
-      <div class="mt-2 rounded-2xl bg-turf p-5"><p class="label">That ends the innings · ${done}</p>
+      <div class="mt-2 rounded-2xl bg-panel p-5"><p class="label">That ends the innings · ${done}</p>
       <p class="mt-2 text-3xl font-extrabold tracking-tight tabular-nums">${inn.runs}/${inn.wickets}</p>
-      <p class="mt-1 text-sm text-chalk/60">Connect to carry on. The next innings starts once these balls reach the server.</p></div>
+      <p class="mt-1 text-sm text-steel/60">Connect to carry on. The next innings starts once these balls reach the server.</p></div>
       <div class="mt-4">${undoButton("btn btn-secondary h-12 text-sm", "Undo last ball", now)}</div></section>`;
   }
 
@@ -494,8 +494,8 @@
       </div>
       <dialog id="wicket" class="sheet wicket-sheet" aria-labelledby="wicket-title">
         <div class="flex items-center justify-between"><h2 id="wicket-title" class="text-xl font-bold">Wicket</h2>
-        <button type="button" data-close class="-mr-2 size-11 text-chalk/50" aria-label="Close">✕</button></div>
-        <p class="mt-1 text-sm text-chalk/50">Wide or no ball? Set it on the pad first.</p>
+        <button type="button" data-close class="-mr-2 size-11 text-steel/50" aria-label="Close"><svg viewBox="0 0 20 20" class="mx-auto size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+        <p class="mt-1 text-sm text-steel/50">Wide or no ball? Set it on the pad first.</p>
         <fieldset class="mt-4"><legend class="label mb-2">How out</legend><div class="grid grid-cols-2 gap-2">
           ${kinds.map(([v, t]) => `<label class="row-btn"><input class="sr-only" type="radio" name="wicket_type" value="${v}">${t}</label>`).join("")}
         </div></fieldset>
@@ -508,9 +508,9 @@
         <fieldset class="when-fielder mt-5"><legend class="label mb-2">Fielder</legend><div class="grid grid-cols-2 gap-2">
           ${fielders.map(([p, n]) => `<label class="row-btn"><input class="sr-only" type="radio" name="fielder" value="${p}"><span class="truncate">${n}</span></label>`).join("")}</div>
           <label class="when-run-out mt-3"><span class="label mb-1 block">Assist (optional)</span>
-          <select name="second_fielder" class="h-12 w-full rounded-xl bg-turf-2 px-3 text-chalk"><option value="">No assist</option>
+          <select name="second_fielder" class="h-12 w-full rounded-xl bg-panel-2 px-3 text-steel"><option value="">No assist</option>
           ${fielders.map(([p, n]) => `<option value="${p}">${n}</option>`).join("")}</select></label></fieldset>
-        <div class="sticky -bottom-5 -mx-5 mt-6 bg-turf/95 px-5 pt-3 pb-5 backdrop-blur">
+        <div class="sticky -bottom-5 -mx-5 mt-6 bg-panel/95 px-5 pt-3 pb-5 backdrop-blur">
           <p data-sheet-error role="alert" class="mb-3 text-sm font-medium text-leather" hidden></p>
           <button name="action" value="wicket" class="btn btn-danger">Out</button></div>
       </dialog>
@@ -532,9 +532,9 @@
     const m = rec.base;
     const teams = Object.values(m.teams).map(esc);
     root.innerHTML = `<header class="flex items-center gap-3 px-4 pt-3 pb-1">
-        <a href="${esc(root.dataset.back)}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/60" aria-label="Back to matches">
+        <a href="${esc(root.dataset.back)}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-steel/60" aria-label="Back to matches">
         <svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>
-        <p class="min-w-0 flex-1 truncate text-sm text-chalk/60">${teams[0]} <span class="text-chalk/50">v</span> ${teams[1]}</p>
+        <p class="min-w-0 flex-1 truncate text-sm text-steel/60">${teams[0]} <span class="text-steel/50">v</span> ${teams[1]}</p>
       </header>
       ${syncBar()}
       <div class="flex flex-1 flex-col" aria-live="polite" data-local-panel>${scoreStrip(inn, crease)}${body}</div>`;

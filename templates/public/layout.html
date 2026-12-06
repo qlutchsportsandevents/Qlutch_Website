@@ -1,24 +1,23 @@
 {% extends "base.html" %}
-{% load static %}
-{# Public pages: the same night turf as the scorer, and nothing user-specific, so a #}
-{# version's HTML is the same for everyone and safe to answer with 304. #}
-{% block theme_color %}#08110d{% endblock %}
+{% load static qlutch %}
+{# Public match pages. Nothing user-specific, so a version's HTML is the same for #}
+{# everyone and safe to answer with 304. #}
 {% block hx_headers %}{% endblock %}
-{% block body_class %}min-h-dvh bg-night text-chalk antialiased{% endblock %}
 {% block body %}
-<div class="mx-auto flex min-h-dvh max-w-screen-sm flex-col">
-  <header class="px-4 pt-3">
-    <div class="flex items-center gap-3">
-      <a href="{% url 'core:home' %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="All matches">
-        <svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
-      </a>
-      <div class="min-w-0 flex-1">
-        <h1 class="truncate text-base font-semibold">{{ match.team_a.name }} <span class="font-normal text-chalk/50">v</span> {{ match.team_b.name }}</h1>
-        <p class="truncate text-xs text-chalk/60">{% if match.tournament %}{{ match.tournament.name }}{% else %}Friendly{% endif %}{% if match.number %} · Match {{ match.number }}{% elif match.code %} · {{ match.code }}{% endif %}{% if match.venue %} · {{ match.venue }}{% endif %}</p>
-      </div>
-    </div>
+{% include "site/_header.html" %}
+<div class="border-b border-steel/10 bg-panel/40">
+  <div class="mx-auto max-w-7xl px-4 pt-6 lg:px-8 lg:pt-10">
+    <h1 class="display text-[40px] sm:text-5xl lg:text-7xl">
+      <span class="block sm:inline">{{ match.team_a.name }}</span>
+      <span class="text-steel/30">v</span>
+      <span class="sm:inline">{{ match.team_b.name }}</span>
+    </h1>
+    <p class="mt-3 text-sm text-steel/60 lg:text-base">
+      {% if match.tournament %}<a href="{% url 'tournaments:overview' match.tournament.slug %}" class="font-semibold text-steel/80 hover:text-papaya">{{ match.tournament.name }}</a>{% else %}Friendly{% endif %}{% if match.number %} · Match {{ match.number }}{% elif match.code %} · {{ match.code }}{% endif %}{% if match.venue %} · {{ match.venue }}{% endif %}
+    </p>
     {% include "public/_tabs.html" %}
-  </header>
-  <main class="flex flex-1 flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))]">{% block main %}{% endblock %}</main>
+    {% if not match.rules_snapshot %}<div class="h-6 lg:h-8"></div>{% endif %}
+  </div>
 </div>
+<main class="mx-auto w-full max-w-7xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))] lg:px-8 lg:pb-16">{% block main %}{% endblock %}</main>
 {% endblock %}

@@ -1,41 +1,69 @@
 {% extends "tournaments/layout.html" %}
+{% load qlutch %}
 {% block content %}
-  {% if tournament.status == "registration" %}
-  <a href="{% url 'tournaments:register' tournament.slug %}" class="btn btn-primary mt-6">Enter your team</a>
-  {% endif %}
-  {% if awards %}
-  <section class="mt-6 rounded-2xl bg-turf p-4" aria-labelledby="awards-h">
-    <h2 id="awards-h" class="label text-ball">Awards</h2>
-    <dl class="mt-3 grid gap-3">
-      {% for a in awards %}
-      <div class="flex items-baseline justify-between gap-3{% if forloop.first %} border-b border-chalk/10 pb-3{% endif %}">
-        <dt class="shrink-0 text-sm text-chalk/70">{{ a.get_kind_display }}</dt>
-        <dd class="min-w-0 text-right"><span class="block truncate {% if forloop.first %}text-xl font-extrabold{% else %}font-semibold{% endif %}">{{ a.player.display_name }}</span>{% if a.is_override %}<span class="block text-xs text-chalk/60">Organisers' choice</span>{% elif a.computed_value %}<span class="block text-xs text-chalk/60 tabular-nums">{{ a.computed_value }}</span>{% endif %}</dd>
+<div class="mt-8 grid gap-8 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+  <div class="min-w-0">
+    {% for stage, rows in fixtures.stages %}
+    <section class="{% if not forloop.first %}mt-10{% endif %}" aria-labelledby="stage-{{ forloop.counter }}">
+      <h2 id="stage-{{ forloop.counter }}" class="display text-3xl lg:text-4xl">{{ stage.name|default:"Matches" }}</h2>
+      <ol class="tower panel mt-4 overflow-hidden">
+        {% for m in rows %}
+          <li>
+            {% if m.team_a and m.team_b %}<a href="{% url 'public:live' m.pk %}" class="tower-row min-h-16 {% if forloop.first %}border-t-0{% endif %} {% if m.status == 'live' or m.status == 'innings_break' %}is-live{% endif %}">{% else %}<div class="tower-row min-h-16 {% if forloop.first %}border-t-0{% endif %}">{% endif %}
+              <span class="pos">{{ m.number|default:forloop.counter }}</span>
+              {% include "tournaments/_fixture.html" %}
+              <span class="figure text-base">
+                {% if m.status == "live" or m.status == "innings_break" %}<span class="text-papaya">Live</span>
+                {% elif m.winner %}<span class="text-steel/70">{{ m.winner|team_code }} won</span>
+                {% elif m.scheduled_at and not m.result_text %}<span class="text-steel/80">{{ m.scheduled_at|date:"g:i A" }}</span>{% endif %}
+              </span>
+            {% if m.team_a and m.team_b %}</a>{% else %}</div>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% empty %}
+      <div class="panel px-6 py-10">
+        <p class="display text-3xl">Fixtures soon</p>
+        <p class="mt-2 text-steel/65">Qlutch announces the fixtures once entries close.</p>
       </div>
-      {% endfor %}
-    </dl>
-  </section>
-  {% endif %}
+    {% endfor %}
+  </div>
 
-  {% for stage, rows in fixtures.stages %}
-  <section class="mt-8" aria-labelledby="stage-{{ forloop.counter }}">
-    <h2 id="stage-{{ forloop.counter }}" class="label">{{ stage.name|default:"Matches" }}</h2>
-    <ul class="mt-3 grid gap-2">
-      {% for m in rows %}
-        <li>{% if m.team_a and m.team_b %}<a href="{% url 'public:live' m.pk %}" class="row-btn py-3">{% include "tournaments/_fixture.html" %}{% if m.status == "live" or m.status == "innings_break" %}<span class="label shrink-0 text-ball">Live</span>{% endif %}</a>{% else %}<div class="row-btn py-3">{% include "tournaments/_fixture.html" %}</div>{% endif %}</li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% empty %}
-    <p class="mt-8 rounded-xl bg-turf px-4 py-6 text-center text-chalk/70">Fixtures are announced soon.</p>
-  {% endfor %}
+  <aside class="grid content-start gap-6">
+    {% if tournament.status == "registration" %}
+    <div class="panel p-5">
+      <p class="display text-2xl">Entries are open</p>
+      <p class="mt-1 text-sm text-steel/65">Captains can enter their team and pick the squad.</p>
+      <a href="{% url 'tournaments:register' tournament.slug %}" class="btn btn-primary mt-4">Enter your team</a>
+    </div>
+    {% endif %}
 
-  {% if teams %}
-  <section class="mt-8" aria-labelledby="teams-h">
-    <h2 id="teams-h" class="label">Teams</h2>
-    <ul class="mt-3 flex flex-wrap gap-2">
-      {% for r in teams %}<li class="rounded-full bg-turf-2 px-3 py-1.5 text-sm">{{ r.team.name }}</li>{% endfor %}
-    </ul>
-  </section>
-  {% endif %}
+    {% if awards %}
+    <section class="panel overflow-hidden" aria-labelledby="awards-h">
+      <h2 id="awards-h" class="display px-5 pt-5 text-2xl">Awards</h2>
+      <dl class="mt-3">
+        {% for a in awards %}
+        <div class="border-t border-steel/8 px-5 py-3 {% if forloop.first %}bg-panel-3{% endif %}">
+          <dt class="text-xs font-semibold tracking-[0.12em] text-steel/55 uppercase">{{ a.get_kind_display }}</dt>
+          <dd class="mt-0.5 flex items-baseline justify-between gap-3">
+            <span class="min-w-0 truncate {% if forloop.first %}display text-2xl{% else %}font-semibold{% endif %}">{{ a.player.display_name }}</span>
+            {% if a.is_override %}<span class="shrink-0 text-xs text-steel/55">Organisers' choice</span>{% elif a.computed_value %}<span class="figure shrink-0 text-sm text-steel/70">{{ a.computed_value }}</span>{% endif %}
+          </dd>
+        </div>
+        {% endfor %}
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if teams %}
+    <section class="panel p-5" aria-labelledby="teams-h">
+      <h2 id="teams-h" class="display text-2xl">Teams <span class="text-steel/35">{{ teams|length }}</span></h2>
+      <ul class="mt-3 grid gap-px">
+        {% for r in teams %}<li class="flex items-center gap-3 py-1.5"><span class="code w-11 shrink-0 text-base text-steel/50">{{ r.team|team_code }}</span><span class="min-w-0 truncate">{{ r.team.name }}</span></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}

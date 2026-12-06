@@ -1,67 +1,215 @@
 @import "tailwindcss";
 
 /*
- * Qlutch tokens. Night box cricket in a Chennai turf cage: near-black turf greens for
- * surfaces, chalk for text, tennis-ball yellow as the one accent (boundaries, the main
- * action), leather red only for wickets.
+ * Qlutch tokens: the logo's world. Carbon black ground, brushed chrome on machined
+ * edges and the hero figures, papaya orange as the one live signal (the logo's orbit),
+ * red only for wickets. Saira for everything: condensed italic for display and figures,
+ * normal width for text.
  */
+@font-face {
+  font-family: "Saira";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+  src: url("../fonts/saira.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Saira";
+  font-style: italic;
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+  src: url("../fonts/saira-italic.woff2") format("woff2");
+}
+
 @theme {
-  --color-pitch: #0f5132;
+  --color-carbon: #060606; /* page */
+  --color-panel: #0f1011; /* raised panels, sheets */
+  --color-panel-2: #17181a; /* keys, rows, inputs on panels */
+  --color-panel-3: #222427; /* pressed / selected */
+  --color-steel: #ecedef; /* text; /70 /55 for lower tiers */
+  --color-papaya: #ff6a13; /* the orbit: live, the leader, the primary action */
+  --color-papaya-ink: #160700; /* text on papaya */
+  --color-leather: #ef3e36; /* wickets, and only wickets (plus errors) */
 
-  --color-night: #08110d; /* the cage at night: page background */
-  --color-turf: #0f1a14; /* raised surface: score strip, sheets */
-  --color-turf-2: #16251d; /* keys and rows */
-  --color-turf-3: #1f3429; /* pressed / selected */
-  --color-chalk: #eef2ea; /* text; use /70 /50 /35 for lower tiers */
-  --color-ball: #d9f03c; /* tennis ball: boundaries and the primary action */
-  --color-ball-ink: #1a2205; /* text on ball yellow */
-  --color-leather: #e5484d; /* wickets, and only wickets (plus errors) */
-
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Saira", ui-sans-serif, system-ui, sans-serif;
   --ease-out-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-machined: 3px;
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+    font-stretch: 96%;
+    color-scheme: dark;
+    scrollbar-color: #3a3c40 #060606;
+  }
+  body {
+    font-feature-settings: "tnum" 1;
+    caret-color: var(--color-papaya);
+  }
+  ::selection {
+    background: var(--color-papaya);
+    color: var(--color-papaya-ink);
   }
   h1,
   h2 {
     text-wrap: balance;
   }
+  :focus-visible {
+    outline: 2px solid var(--color-papaya);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
 }
 
 @layer components {
-  /* Run pad keys: big, thumb-sized, instant press feedback. */
+  /* --- Type voices ------------------------------------------------------------------ */
+  /* Display: condensed, slanted, heavy. Headlines, team codes, hero figures. */
+  .display {
+    font-style: italic;
+    font-weight: 800;
+    font-stretch: 70%;
+    letter-spacing: -0.005em;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  /* Brushed chrome, as on the logo's Q: the wordmark and the one hero figure per page. */
+  .chrome {
+    background: linear-gradient(
+      172deg,
+      #ffffff 0%,
+      #e4e6e9 34%,
+      #a9adb3 58%,
+      #c9ccd0 80%,
+      #f2f3f5 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .label {
+    @apply text-[11px] font-semibold tracking-[0.16em] text-steel/55 uppercase;
+    font-stretch: 85%;
+  }
+
+  /* --- Site chrome ------------------------------------------------------------------ */
+  .site-header {
+    @apply sticky top-0 z-30 border-b border-steel/10 bg-carbon/90 backdrop-blur-md;
+  }
+  .nav-link {
+    @apply flex h-11 items-center px-2 text-[12px] font-semibold tracking-[0.08em] text-steel/60 uppercase sm:px-3 sm:text-[13px] sm:tracking-[0.12em];
+    font-stretch: 85%;
+    transition: color 120ms;
+  }
+  .nav-link:hover,
+  .nav-link[aria-current="page"] {
+    @apply text-steel;
+  }
+  .nav-link[aria-current="page"] {
+    box-shadow: inset 0 -2px 0 var(--color-papaya);
+  }
+
+  /* A machined panel: near-black plate with a lit top edge. */
+  .panel {
+    @apply rounded-[var(--radius-machined)] bg-panel;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      0 1px 0 rgb(0 0 0 / 0.6),
+      0 18px 40px -24px rgb(0 0 0 / 0.9);
+  }
+
+  /* --- Timing tower: every ranked list (matches, standings, leaders) --------------- */
+  .tower {
+    @apply grid;
+  }
+  .tower-row {
+    @apply grid min-h-14 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-steel/8 px-4 py-2 text-steel;
+    transition: background-color 140ms;
+  }
+  a.tower-row:hover {
+    @apply bg-panel-2;
+  }
+  .tower-row.is-live {
+    background: linear-gradient(90deg, rgb(255 106 19 / 0.16), rgb(255 106 19 / 0.02) 70%);
+  }
+  .pos {
+    @apply text-xl text-steel/40 tabular-nums;
+    font-style: italic;
+    font-weight: 800;
+    font-stretch: 70%;
+  }
+  .is-live .pos,
+  .pos.is-lead {
+    @apply text-papaya;
+  }
+  .code {
+    @apply text-xl tracking-[0.02em] uppercase;
+    font-style: italic;
+    font-weight: 800;
+    font-stretch: 72%;
+  }
+  .figure {
+    @apply text-right text-lg tabular-nums;
+    font-style: italic;
+    font-weight: 700;
+    font-stretch: 80%;
+  }
+
+  /* --- Sector lights: an over, one light per ball --------------------------------- */
+  .sectors {
+    @apply flex gap-1.5;
+  }
+  .sector {
+    @apply flex h-12 min-w-12 flex-1 items-center justify-center bg-panel-2 text-sm font-bold text-steel/75 tabular-nums;
+    max-width: 5.5rem;
+  }
+  .sector-boundary {
+    @apply bg-papaya text-papaya-ink;
+  }
+  .sector-wicket {
+    @apply bg-leather text-white;
+  }
+  .sector-extra {
+    @apply bg-panel-3 text-[11px] text-steel;
+  }
+  .sector-run {
+    @apply bg-panel-3 text-steel;
+  }
+  .sector-empty {
+    @apply bg-transparent ring-1 ring-steel/10 ring-inset;
+  }
+
+  /* --- Run pad (scorer): big, thumb-sized, instant press feedback ----------------- */
   .key {
-    @apply flex h-16 items-center justify-center rounded-2xl bg-turf-2 text-2xl font-bold tabular-nums text-chalk select-none;
+    @apply flex h-16 items-center justify-center rounded-md bg-panel-2 text-[28px] font-bold tabular-nums text-steel select-none;
+    font-style: italic;
+    font-stretch: 80%;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
     transition: transform 100ms var(--ease-out-snap), background-color 120ms;
     touch-action: manipulation;
   }
   .key:active {
     transform: scale(0.97);
-    @apply bg-turf-3;
-  }
-  .key:focus-visible,
-  .chip:focus-within,
-  .row-btn:focus-visible,
-  .btn:focus-visible {
-    @apply outline-2 outline-offset-2 outline-ball;
+    @apply bg-panel-3;
   }
   .key:disabled,
   .btn:disabled {
     @apply opacity-40;
   }
   .key-boundary {
-    @apply bg-ball text-ball-ink;
+    @apply bg-papaya text-papaya-ink;
   }
   .key-boundary:active {
-    @apply bg-ball;
+    @apply bg-papaya;
     filter: brightness(0.92);
   }
   .key-quiet {
-    @apply h-12 text-sm font-semibold text-chalk/80;
+    @apply h-12 text-sm font-semibold tracking-[0.08em] text-steel/80 uppercase not-italic;
   }
   .key-wicket {
     @apply bg-leather/15 text-leather ring-1 ring-leather/40 ring-inset;
@@ -69,69 +217,89 @@
 
   /* Extras toggles that modify the next tap (radio inputs styled as chips). */
   .chip {
-    @apply relative flex h-11 flex-1 items-center justify-center rounded-xl bg-turf-2 text-sm font-semibold text-chalk/70 select-none;
+    @apply relative flex h-11 flex-1 items-center justify-center rounded-[var(--radius-machined)] bg-panel-2 px-2 text-sm font-semibold text-steel/70 select-none;
     transition: background-color 120ms, color 120ms;
   }
   .chip:has(input:checked) {
-    @apply bg-chalk text-night;
+    @apply bg-steel text-carbon;
+  }
+  .chip:focus-within {
+    @apply outline-2 outline-offset-2 outline-papaya;
   }
   .chip input {
     @apply absolute inset-0 cursor-pointer opacity-0;
   }
 
-  /* Buttons outside the pad. */
+  /* --- Buttons ------------------------------------------------------------------------ */
   .btn {
-    @apply flex h-14 w-full items-center justify-center rounded-2xl px-4 text-base font-semibold;
-    transition: transform 100ms var(--ease-out-snap);
+    @apply flex h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-machined)] px-5 text-base font-bold tracking-[0.06em] uppercase;
+    font-style: italic;
+    font-stretch: 78%;
+    transition: transform 100ms var(--ease-out-snap), filter 140ms, background-color 140ms;
   }
   .btn:active {
     transform: scale(0.98);
   }
   .btn-primary {
-    @apply bg-ball text-ball-ink;
+    @apply bg-papaya text-papaya-ink;
+    box-shadow: 0 10px 30px -12px rgb(255 106 19 / 0.7);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
   }
   .btn-secondary {
-    @apply bg-turf-2 text-chalk;
+    @apply bg-panel-2 text-steel ring-1 ring-steel/15 ring-inset;
+  }
+  .btn-secondary:hover {
+    @apply bg-panel-3;
   }
   .btn-danger {
     @apply bg-leather text-white;
   }
+  .btn-inline {
+    @apply h-12 w-auto;
+  }
 
   /* A full-width choice in a list: players, teams. */
   .row-btn {
-    @apply flex min-h-14 w-full items-center justify-between rounded-xl bg-turf-2 px-4 text-left text-base font-medium text-chalk;
+    @apply flex min-h-14 w-full items-center justify-between gap-3 rounded-[var(--radius-machined)] bg-panel-2 px-4 text-left text-base font-medium text-steel;
     transition: background-color 120ms, transform 100ms var(--ease-out-snap);
+  }
+  a.row-btn:hover,
+  button.row-btn:hover {
+    @apply bg-panel-3;
   }
   .row-btn:active {
     transform: scale(0.99);
-    @apply bg-turf-3;
+    @apply bg-panel-3;
   }
   .row-btn:has(input:checked) {
-    @apply bg-turf-3 ring-2 ring-ball ring-inset;
+    @apply bg-panel-3 ring-2 ring-papaya ring-inset;
+  }
+  .row-btn:has(input:focus-visible) {
+    @apply outline-2 outline-offset-2 outline-papaya;
   }
 
-  .label {
-    @apply text-[11px] font-semibold tracking-[0.14em] text-chalk/50 uppercase;
-  }
-
-  /* The over row: one scorebook line, a cell per delivery. */
+  /* --- The over row in the scorer and on match pages --------------------------------- */
   .cell {
-    @apply flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums;
+    @apply flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-machined)] text-sm font-bold tabular-nums;
+    font-style: italic;
+    font-stretch: 82%;
   }
   .cell-empty {
-    @apply ring-1 ring-chalk/15 ring-inset;
+    @apply ring-1 ring-steel/12 ring-inset;
   }
   .cell-dot {
-    @apply bg-turf-2 text-chalk/60;
+    @apply bg-panel-2 text-steel/55;
   }
   .cell-run {
-    @apply bg-turf-3 text-chalk;
+    @apply bg-panel-3 text-steel;
   }
   .cell-extra {
-    @apply bg-turf-2 text-[11px] text-chalk/80 ring-1 ring-chalk/25 ring-inset;
+    @apply bg-panel-2 text-[11px] text-steel/85 ring-1 ring-steel/25 ring-inset;
   }
   .cell-boundary {
-    @apply bg-ball text-ball-ink;
+    @apply bg-papaya text-papaya-ink;
   }
   .cell-wicket {
     @apply bg-leather text-white;
@@ -139,16 +307,23 @@
   .cell-newest {
     animation: cell-in 180ms var(--ease-out-snap);
   }
+  .cell-sm {
+    @apply size-8 text-xs;
+  }
+  .cell-sm.cell-extra {
+    @apply text-[10px];
+  }
 
   /* Bottom sheets: native <dialog>, rising from the bottom edge. */
   .sheet {
-    @apply mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-screen-sm overflow-y-auto rounded-t-3xl bg-turf p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-chalk;
+    @apply mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-screen-sm overflow-y-auto rounded-t-lg bg-panel p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-steel;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
   }
   .sheet[open] {
     animation: sheet-in 260ms var(--ease-out-snap);
   }
   .sheet::backdrop {
-    background: rgb(0 0 0 / 0.6);
+    background: rgb(0 0 0 / 0.7);
     animation: fade-in 200ms ease-out;
   }
 
@@ -157,79 +332,77 @@
     animation: result-in 420ms var(--ease-out-snap);
   }
 
-  /* Staff forms. Inputs sit a step darker than the card: they receive content. */
+  /* --- Forms ------------------------------------------------------------------------- */
   .input {
-    @apply h-12 w-full rounded-xl bg-night px-3 text-base text-chalk ring-1 ring-chalk/20 ring-inset;
+    @apply h-12 w-full rounded-[var(--radius-machined)] bg-carbon px-3 text-base text-steel ring-1 ring-steel/20 ring-inset;
   }
   select.input {
     @apply pr-8;
   }
   .input:focus-visible {
-    @apply outline-none ring-2 ring-ball;
+    @apply outline-none ring-2 ring-papaya;
   }
   .check {
-    @apply size-5 shrink-0 accent-[#d9f03c];
+    @apply size-5 shrink-0 accent-papaya;
   }
 
-  /* Public pages: Summary / Scorecard / Overs. */
+  /* --- Tabs: Summary / Scorecard / Overs, Fixtures / Table / Leaders ----------------- */
+  .tabs {
+    @apply flex gap-1 overflow-x-auto border-b border-steel/10;
+  }
   .tab {
-    @apply flex h-10 items-center justify-center rounded-lg text-chalk/60;
-    transition: background-color 120ms, color 120ms;
+    @apply flex h-12 shrink-0 items-center px-4 text-[13px] font-bold tracking-[0.14em] text-steel/55 uppercase;
+    font-stretch: 82%;
+    transition: color 120ms;
+  }
+  .tab:hover {
+    @apply text-steel;
   }
   .tab[aria-current="page"] {
-    @apply bg-turf-3 text-chalk;
-  }
-  .tab:focus-visible {
-    @apply outline-2 outline-offset-2 outline-ball;
+    @apply text-steel;
+    box-shadow: inset 0 -2px 0 var(--color-papaya);
   }
 
-  /* Batting and bowling cards: a name column, then right-aligned numbers. */
+  /* --- Batting and bowling cards: a name column, then right-aligned numbers --------- */
   .card-table {
     @apply w-full border-collapse text-sm tabular-nums;
   }
   .card-table th,
   .card-table td {
-    @apply py-2 text-right align-top;
+    @apply py-2.5 text-right align-top;
   }
   .card-table thead th {
-    @apply text-[11px] font-semibold tracking-[0.08em] text-chalk/60 uppercase;
+    @apply pb-2 text-[11px] font-semibold tracking-[0.14em] text-steel/55 uppercase;
+    font-stretch: 85%;
   }
   .card-table tbody tr {
-    @apply border-t border-chalk/10;
+    @apply border-t border-steel/8;
   }
   .card-table td {
-    @apply w-10 text-chalk/80;
+    @apply w-10 text-steel/80;
   }
   .card-table td:last-child {
     @apply w-14;
   }
 
-  /* Points table: a ball-yellow edge marks the teams that go through. */
+  /* Standings: positions in papaya for the sides that go through, then a cut line. */
   .points-table td {
-    @apply w-8;
+    @apply w-9;
   }
   .points-table td:first-child {
-    @apply relative w-7 pl-3;
+    @apply w-8;
   }
   .points-table td:last-child {
-    @apply w-10;
+    @apply w-11;
   }
   .points-table abbr {
     @apply no-underline;
   }
   .points-table tr.qualifies td:first-child {
-    @apply font-semibold text-chalk;
+    @apply text-papaya;
   }
-  .points-table tr.qualifies td:first-child::before {
-    content: "";
-    @apply absolute top-2 bottom-2 left-0 w-1 rounded-full bg-ball;
-  }
-
-  .cell-sm {
-    @apply size-8 text-xs;
-  }
-  .cell-sm.cell-extra {
-    @apply text-[10px];
+  .points-table tr.cutline {
+    border-bottom: 1px dashed rgb(255 106 19 / 0.6);
   }
 
   /* The live marker breathes slowly; it says "this updates by itself". */
@@ -238,7 +411,7 @@
   }
 
   .toast {
-    @apply rounded-xl px-4 py-3 text-sm font-medium;
+    @apply rounded-[var(--radius-machined)] px-4 py-3 text-sm font-medium;
     animation: fade-in 160ms ease-out;
   }
 }
@@ -282,6 +455,26 @@
     transform: translateY(100%);
   }
 }
+/* The orbit: the logo's light trail, drawn once when a page opens. */
+.orbit-trail {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: orbit-draw 1400ms var(--ease-out-snap) 150ms forwards;
+}
+@keyframes orbit-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* A score that just changed: a papaya sweep across its row. */
+.just-scored {
+  animation: sweep 900ms var(--ease-out-snap);
+}
+@keyframes sweep {
+  from {
+    background-color: rgb(255 106 19 / 0.35);
+  }
+}
 @keyframes live-pulse {
   50% {
     opacity: 0.35;
@@ -304,7 +497,12 @@
   .row-btn {
     transition: none;
   }
-  .live-dot {
+  .live-dot,
+  .just-scored {
     animation: none;
+  }
+  .orbit-trail {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }

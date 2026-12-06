@@ -5,7 +5,7 @@
   <div class="px-4 pt-4">
     <p class="label">Step {% if team.pk == match.team_a_id %}1{% else %}2{% endif %} of 3 · Playing XI</p>
     <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ team.name }}</h1>
-    <p class="mt-1 text-sm text-chalk/50">Tick who's playing, up to {{ s.extra.max }}. Batting order is chosen at the crease.</p>
+    <p class="mt-1 text-sm text-steel/50">Tick who's playing, up to {{ s.extra.max }}. Batting order is chosen at the crease.</p>
     <div class="mt-3">{% include "scorer/_toasts.html" %}</div>
   </div>
   <ul class="mt-3 grid gap-2 px-4 pb-4">
@@ -14,16 +14,16 @@
         <label class="row-btn {% if not p.user_id %}opacity-50{% endif %}">
           <span class="grid">
             <span>{{ p.display_name }}</span>
-            {% if not p.user_id %}<span class="text-xs text-chalk/50">Needs to sign in first</span>{% endif %}
+            {% if not p.user_id %}<span class="text-xs text-steel/50">Needs to sign in first</span>{% endif %}
           </span>
           <input type="checkbox" name="players" value="{{ p.pk }}" class="size-5 accent-[var(--color-ball)]" {% if p.pk in s.extra.picked %}checked{% endif %} {% if not p.user_id %}disabled{% endif %}>
         </label>
       </li>
     {% empty %}
-      <li class="rounded-xl bg-turf px-4 py-6 text-center text-chalk/60">No players registered for this team yet.</li>
+      <li class="rounded-xl bg-panel px-4 py-6 text-center text-steel/60">No players registered for this team yet.</li>
     {% endfor %}
   </ul>
-  <div class="sticky bottom-0 mt-auto bg-night/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
+  <div class="sticky bottom-0 mt-auto bg-carbon/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
     <button class="btn btn-primary">Confirm {{ team.name }} XI</button>
   </div>
 </form>

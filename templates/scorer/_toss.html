@@ -12,11 +12,11 @@
     <label class="chip h-14 text-base"><input type="radio" name="decision" value="bat" required>Bat</label>
     <label class="chip h-14 text-base"><input type="radio" name="decision" value="bowl">Bowl</label>
   </div>
-  <p class="mt-6 text-sm text-chalk/50">
+  <p class="mt-6 text-sm text-steel/50">
     XIs:
-    <a class="underline decoration-chalk/30 underline-offset-4" hx-get="{% url 'scorer:screen' match.pk %}?edit_squad={{ match.team_a_id }}" href="?edit_squad={{ match.team_a_id }}">{{ match.team_a.name }}</a>
+    <a class="underline decoration-steel/30 underline-offset-4" hx-get="{% url 'scorer:screen' match.pk %}?edit_squad={{ match.team_a_id }}" href="?edit_squad={{ match.team_a_id }}">{{ match.team_a.name }}</a>
     ·
-    <a class="underline decoration-chalk/30 underline-offset-4" hx-get="{% url 'scorer:screen' match.pk %}?edit_squad={{ match.team_b_id }}" href="?edit_squad={{ match.team_b_id }}">{{ match.team_b.name }}</a>
+    <a class="underline decoration-steel/30 underline-offset-4" hx-get="{% url 'scorer:screen' match.pk %}?edit_squad={{ match.team_b_id }}" href="?edit_squad={{ match.team_b_id }}">{{ match.team_b.name }}</a>
   </p>
   <button class="btn btn-primary mt-auto">Start match</button>
 </form>

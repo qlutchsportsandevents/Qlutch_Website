@@ -2,26 +2,26 @@
 {% block title %}{{ match }} · Over by over · Qlutch{% endblock %}
 {% block main %}
   {% for c in cards %}
-  <section class="mt-5 px-4" aria-labelledby="inn-{{ c.number }}">
-    <div class="flex items-baseline justify-between gap-3 border-b border-chalk/10 pb-2">
-      <h2 id="inn-{{ c.number }}" class="truncate text-lg font-bold">{{ c.team }}{% if c.super_over %} <span class="label text-ball">Super over</span>{% endif %}</h2>
-      <p class="shrink-0 tabular-nums"><span class="text-lg font-bold">{{ c.score }}</span> <span class="text-sm text-chalk/60">({{ c.overs }} ov)</span></p>
+  <section class="mt-8 lg:mt-12" aria-labelledby="inn-{{ c.number }}">
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-steel/10 pb-3">
+      <h2 id="inn-{{ c.number }}" class="display min-w-0 text-3xl lg:text-5xl">{{ c.team }}{% if c.super_over %} <span class="label align-middle text-papaya">Super over</span>{% endif %}</h2>
+      <p class="tabular-nums"><span class="display text-4xl lg:text-6xl">{{ c.score }}</span> <span class="text-sm text-steel/60 lg:text-base">{{ c.overs }} ov</span></p>
     </div>
-    <ol class="mt-1 divide-y divide-chalk/10">
+    <ol class="mt-4 grid gap-3 sm:grid-cols-2 lg:mt-6 lg:grid-cols-3 lg:gap-4">
       {% for o in c.overs_list %}
-      <li class="py-3">
-        <div class="flex items-baseline justify-between gap-3 text-sm">
-          <p class="min-w-0 truncate"><span class="font-semibold">Over {{ o.number }}</span> <span class="text-chalk/70">{{ o.bowlers }}</span></p>
-          <p class="shrink-0 tabular-nums"><span class="font-semibold">{{ o.runs }} run{{ o.runs|pluralize }}{% if o.wickets %}, {{ o.wickets }} wkt{{ o.wickets|pluralize }}{% endif %}</span> <span class="text-chalk/60">· {{ o.score }}</span></p>
+      <li class="panel p-4">
+        <div class="flex items-baseline justify-between gap-3">
+          <p class="min-w-0"><span class="display text-2xl">Over {{ o.number }}</span> <span class="block truncate text-sm text-steel/60">{{ o.bowlers }}</span></p>
+          <p class="shrink-0 text-right tabular-nums"><span class="figure block text-xl {% if o.wickets %}text-leather{% endif %}">{{ o.runs }}{% if o.wickets %}/{{ o.wickets }}{% endif %}</span><span class="text-xs text-steel/55">{{ o.score }}</span></p>
         </div>
-        <ol class="mt-2 flex flex-wrap gap-1.5" aria-label="Over {{ o.number }} balls">
-          {% for cell in o.cells %}<li class="cell cell-sm cell-{{ cell.tone }}">{{ cell.mark }}</li>{% endfor %}
+        <ol class="sectors mt-3 flex-wrap" aria-label="Over {{ o.number }} balls">
+          {% for cell in o.cells %}<li class="sector h-10 min-w-9 sector-{{ cell.tone }}">{{ cell.mark }}</li>{% endfor %}
         </ol>
       </li>
       {% endfor %}
     </ol>
   </section>
   {% empty %}
-    <p class="px-4 pt-6 text-chalk/70">No balls bowled yet.</p>
+    <p class="mt-8 text-lg text-steel/65">No balls bowled yet. Each over appears here as it's bowled.</p>
   {% endfor %}
 {% endblock %}

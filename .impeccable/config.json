@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "static/css/tailwind.css"
+        ],
+        "createdAt": "2026-12-06T04:07:47.031Z",
+        "reason": "Design decision in the Pit Wall direction contract (.impeccable/surfaces/templates-core-home-html.md): the .chrome gradient reproduces the logo's brushed-chrome Q, limited to the wordmark and hero numerals"
+      }
+    ]
+  }
+}

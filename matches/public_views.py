@@ -14,7 +14,15 @@ from django.template.loader import render_to_string
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import condition, require_GET
 
-from .public import announcement, is_live, live_screen, match_etag, scorecard, visible_matches
+from .public import (
+    announcement,
+    is_live,
+    live_screen,
+    match_etag,
+    release,
+    scorecard,
+    visible_matches,
+)
 
 LIVE_FRAGMENT_TTL = 60 * 10  # seconds; the key holds the version, so stale entries never show
 
@@ -39,7 +47,7 @@ def _live_context(match) -> dict:
 
 def _live_fragment(match) -> str:
     """The polled fragment, rendered once per match version per process."""
-    key = f"public:live:{match.pk}:{match.version}"
+    key = f"public:live:{match.pk}:{match.version}:{release()}"
     html = cache.get(key)
     if html is None:
         html = render_to_string("public/_live.html", _live_context(match))

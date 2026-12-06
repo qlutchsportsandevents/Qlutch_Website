@@ -1,4 +1,10 @@
-# Qlutch interface system
+# Qlutch interface system (superseded)
+
+> **Superseded in December 2026 by the "Pit Wall" redesign.** The current design system is
+> recorded in `DESIGN.md` (with `.impeccable/design.json`); tokens still live in
+> `assets/css/source.css`. The old "night turf" tokens below were renamed: `night`→`carbon`,
+> `turf`→`panel`, `chalk`→`steel`, `ball`→`papaya`. This file is kept for the scorer's
+> reasoning (one-handed, glare, certainty), which still holds.
 
 The source of truth for tokens and components is `assets/css/source.css`. This file records
 the *why*, so new screens (public match pages in M4, tournaments in M5) stay consistent.

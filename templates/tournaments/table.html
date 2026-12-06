@@ -1,26 +1,30 @@
 {% extends "tournaments/layout.html" %}
 {% block title %}Table · {{ tournament.name }} · Qlutch{% endblock %}
 {% block content %}
+<div class="mt-8 grid gap-8 lg:mt-12 {% if tables|length > 1 %}xl:grid-cols-2{% endif %}">
   {% for t in tables %}
-  <section class="mt-6" {% if t.name %}aria-labelledby="table-{{ forloop.counter }}"{% endif %}>
-    {% if t.name %}<h2 id="table-{{ forloop.counter }}" class="label">{{ t.name }}</h2>{% endif %}
-    <table class="card-table points-table mt-1">
-      <caption class="sr-only">{{ t.name|default:"Points table" }}</caption>
-      <thead><tr><th scope="col" class="text-left"><abbr title="Position">#</abbr></th><th scope="col" class="text-left">Team</th><th scope="col"><abbr title="Played">P</abbr></th><th scope="col"><abbr title="Won">W</abbr></th><th scope="col"><abbr title="Lost">L</abbr></th><th scope="col"><abbr title="Net run rate">NRR</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead>
-      <tbody>
-        {% for r in t.rows %}
-        <tr{% if r.qualifies %} class="qualifies"{% endif %}>
-          <td class="text-left text-chalk/60">{{ r.position }}</td>
-          <th scope="row" class="max-w-0 text-left font-semibold"><span class="block truncate">{{ r.team }}</span>{% if r.tied or r.no_result %}<span class="block text-xs font-normal text-chalk/60">{% if r.tied %}{{ r.tied }} tied{% endif %}{% if r.tied and r.no_result %} · {% endif %}{% if r.no_result %}{{ r.no_result }} no result{% endif %}</span>{% endif %}</th>
-          <td>{{ r.played }}</td><td>{{ r.won }}</td><td>{{ r.lost }}</td>
-          <td class="w-16">{{ r.nrr_text }}</td>
-          <td class="font-bold text-chalk">{{ r.points }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% if t.qualifiers %}<p class="mt-2 flex items-center gap-2 text-xs text-chalk/60"><span class="h-3 w-1 rounded-full bg-ball" aria-hidden="true"></span>Top {{ t.qualifiers }} go through</p>{% endif %}
+  <section class="min-w-0 {% if tables|length == 1 %}max-w-4xl{% endif %}" {% if t.name %}aria-labelledby="table-{{ forloop.counter }}"{% endif %}>
+    {% if t.name %}<h2 id="table-{{ forloop.counter }}" class="display mb-4 text-3xl">{{ t.name }}</h2>{% endif %}
+    <div class="panel px-4 pt-2 pb-1 lg:px-6">
+      <table class="card-table points-table lg:text-base">
+        <caption class="sr-only">{{ t.name|default:"Points table" }}</caption>
+        <thead><tr><th scope="col" class="text-left"><abbr title="Position">#</abbr></th><th scope="col" class="text-left">Team</th><th scope="col"><abbr title="Played">P</abbr></th><th scope="col"><abbr title="Won">W</abbr></th><th scope="col"><abbr title="Lost">L</abbr></th><th scope="col"><abbr title="Net run rate">NRR</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead>
+        <tbody>
+          {% for r in t.rows %}
+          <tr class="{% if r.qualifies %}qualifies{% endif %}{% if t.qualifiers and r.position == t.qualifiers and not forloop.last %} cutline{% endif %}">
+            <td class="pos text-left text-lg lg:text-xl">{{ r.position }}</td>
+            <th scope="row" class="max-w-0 text-left font-semibold"><span class="block truncate lg:text-lg">{{ r.team }}</span>{% if r.tied or r.no_result %}<span class="block text-xs font-normal text-steel/55">{% if r.tied %}{{ r.tied }} tied{% endif %}{% if r.tied and r.no_result %} · {% endif %}{% if r.no_result %}{{ r.no_result }} no result{% endif %}</span>{% endif %}</th>
+            <td>{{ r.played }}</td><td>{{ r.won }}</td><td>{{ r.lost }}</td>
+            <td class="w-16 lg:w-20">{{ r.nrr_text }}</td>
+            <td class="figure text-xl text-steel lg:text-2xl">{{ r.points }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if t.qualifiers %}<p class="mt-3 flex items-center gap-2 text-sm text-steel/60"><span class="w-6 border-t border-dashed border-papaya" aria-hidden="true"></span>Top {{ t.qualifiers }} go through</p>{% endif %}
   </section>
   {% endfor %}
-  <p class="mt-6 text-xs text-chalk/60">{{ tournament.rules_or_default.points_win }} points for a win, {{ tournament.rules_or_default.points_tie }} for a tie or no result. Level on points: net run rate, then head-to-head. A side bowled out is charged its full overs.</p>
+</div>
+<p class="mt-8 max-w-3xl text-sm text-steel/55">{{ tournament.rules_or_default.points_win }} points for a win, {{ tournament.rules_or_default.points_tie }} for a tie or no result. Level on points: net run rate, then head-to-head. A side bowled out is charged its full overs.</p>
 {% endblock %}

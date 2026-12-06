@@ -3,9 +3,9 @@
 {% block kicker %}Invite{% endblock %}
 {% block heading %}{{ team.name }}{% endblock %}
 {% block main %}
-  <div class="rounded-2xl bg-turf p-5">
+  <div class="rounded-[3px] bg-panel p-5">
     <p class="text-2xl font-extrabold tracking-tight">Join {{ team.name }}?</p>
-    <p class="mt-2 text-sm text-chalk/70">{% if captain %}{{ captain.display_name }} is the captain. {% endif %}{% if user.player %}You'll play as {{ user.player.display_name }}.{% else %}Joining makes your player profile; you can edit your name after.{% endif %}</p>
+    <p class="mt-2 text-sm text-steel/70">{% if captain %}{{ captain.display_name }} is the captain. {% endif %}{% if user.player %}You'll play as {{ user.player.display_name }}.{% else %}Joining makes your player profile; you can edit your name after.{% endif %}</p>
     {% if member %}
       <p class="mt-5 text-sm font-semibold">You're already in this team.</p>
       <a href="{% url 'teams:detail' team.slug %}" class="btn btn-secondary mt-3">See the team</a>
