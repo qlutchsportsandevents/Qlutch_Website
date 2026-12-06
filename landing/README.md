@@ -1,0 +1,93 @@
+# Qlutch landing page
+
+The public marketing site for Qlutch: one page, static, built with Next.js (App Router),
+TypeScript and Tailwind CSS. Motion uses GSAP + ScrollTrigger (scroll sequences),
+Lenis (smooth scroll) and Motion (hover, tap, tabs, lightbox).
+
+It lives in `landing/` inside the Qlutch repo and is separate from the Django app.
+
+## Run it
+
+```bash
+cd landing
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # static site in landing/out
+```
+
+## Edit the content
+
+Everything the page says is in **`content/site.ts`**. You never need to touch the components.
+
+| What | Where in `content/site.ts` | Empty / `null` shows |
+| --- | --- | --- |
+| Hero headline, pitch, badge, background clip | `hero` | animated ball instead of a clip |
+| Stats strip (real numbers only) | `stats` | — |
+| Marquee words | `marquee` | — |
+| About text | `about` | — |
+| Founder photo and quote | `founder.photo`, `founder.quote` | a labelled placeholder slot |
+| Goal and pillars | `goal` | — |
+| Tournament clips | `clips` | labelled placeholder tiles |
+| Google reviews / Instagram comments / video testimonials | `reviews.google`, `reviews.instagram`, `reviews.video` | labelled placeholder cards |
+| "Review us on Google" link | `brand.googleReviewUrl` | a disabled "Soon" button |
+| Sports and their status | `sports` (`organised` or `coming_soon`) | — |
+| Future vision timeline | `vision` | — |
+| Sponsors | `sponsors` | strip hidden |
+| Phone, email, Instagram | `brand` | — |
+
+Never put made-up reviews or quotes in the file: empty lists already show honest placeholders.
+
+### Adding a review
+
+```ts
+google: [
+  { name: "Full name as on Google", rating: 5, text: "Their review text", date: "2026-12-08" },
+],
+instagram: [
+  { handle: "their_handle", text: "Their comment", likes: 12, postUrl: "https://www.instagram.com/p/..." },
+],
+```
+
+## Adding a clip
+
+1. Put the raw video anywhere on your computer.
+2. From the `landing` folder run (needs `ffmpeg`, install with `brew install ffmpeg`):
+
+   ```bash
+   ./scripts/encode-clip.sh ~/Downloads/final-over.mov final-over
+   ```
+
+   This writes `public/videos/final-over.mp4` (H.264), `.webm` (VP9) and `.jpg` (poster),
+   trims to 30 s (`MAX_SECONDS=15 ./scripts/...` for shorter), keeps each under ~5 MB, and
+   prints a block to paste into `clips` in `content/site.ts`.
+3. Fill in the title, venue and date in that block. Add `featured: true` to the one clip
+   that should get the big tile.
+
+Clips are served from `public/videos` (fine for a handful of clips on Vercel). If the
+library grows past ~20 clips, move them to a video host such as Cloudinary and put the
+full URLs in `mp4`, `webm` and `poster`; nothing else changes.
+
+Video testimonials use the same script; paste them into `reviews.video` instead.
+
+## Share image
+
+`app/opengraph-image.png` is the preview WhatsApp and Instagram show for links.
+Its source is `scripts/og/og.html`; after editing it run `./scripts/make-og.sh` (needs Chrome).
+
+## Deploy (Vercel)
+
+1. Import the repo in Vercel and set **Root Directory** to `landing`.
+2. Framework preset: Next.js. No environment variables needed.
+3. Share previews use the Vercel domain automatically (`VERCEL_PROJECT_PRODUCTION_URL`).
+   With a custom domain later, set `brand.siteUrl` in `content/site.ts`.
+
+## Motion and accessibility notes
+
+- Reduced motion (`prefers-reduced-motion`): no intro, no smooth scroll, no pinning,
+  no sideways timeline, no parallax or tilt; the marquee stops.
+- Touch devices: no custom cursor, native scrolling, Goal and Vision stack vertically.
+- The intro plays once per browser session and any click, key or scroll skips it.
+- Only `transform` and `opacity` are animated (plus one text colour fade in About).
+
+Lighthouse (mobile, local static export, 6 Dec 2026): Performance 99, Accessibility 100,
+Best Practices 100, SEO 100.

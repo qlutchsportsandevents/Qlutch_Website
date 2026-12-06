@@ -11,6 +11,18 @@
         ],
         "createdAt": "2026-12-06T04:07:47.031Z",
         "reason": "Design decision in the Pit Wall direction contract (.impeccable/surfaces/templates-core-home-html.md): the .chrome gradient reproduces the logo's brushed-chrome Q, limited to the wordmark and hero numerals"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "anton",
+        "createdAt": "2026-12-06T15:12:43.886Z",
+        "reason": "User's landing brief specifies Anton as the display face for the landing page (DESIGN.md covers the Django app)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "helvetica",
+        "createdAt": "2026-12-06T15:12:43.917Z",
+        "reason": "System fallback in the share-image render source scripts/og/og.html, not shipped page type"
       }
     ]
   }

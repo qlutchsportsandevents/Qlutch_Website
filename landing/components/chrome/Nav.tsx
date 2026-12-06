@@ -1,0 +1,166 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
+import { Menu, X, ArrowUpRight } from "lucide-react";
+import { site } from "@/content/site";
+import { lockScroll, scrollToId } from "@/lib/scroll";
+import Logo from "@/components/ui/Logo";
+import { SECTIONS } from "./sections";
+
+export default function Nav() {
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
+
+  // Shrink + blur once the page has moved.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Highlight the section in view.
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    SECTIONS.forEach((s) => {
+      const el = document.getElementById(s.id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    lockScroll(open);
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    setOpen(false);
+    // Let the menu start closing before we scroll.
+    requestAnimationFrame(() => scrollToId(id));
+    history.replaceState(null, "", `#${id}`);
+  };
+
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,box-shadow] duration-300 ${
+        scrolled || open
+          ? "bg-ground/75 shadow-[inset_0_-1px_0_rgb(236_237_239/0.08)] backdrop-blur-xl"
+          : "bg-transparent"
+      }`}
+    >
+      <a
+        href="#main"
+        className="sr-only z-[70] rounded-sm bg-papaya px-4 py-3 font-semibold text-papaya-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <nav
+        aria-label="Main"
+        className={`wrap flex items-center justify-between transition-[height] duration-300 ${
+          scrolled || open ? "h-16" : "h-20"
+        }`}
+      >
+        <a href="#top" onClick={(e) => go(e, "top")} aria-label="Qlutch, back to top" className="shrink-0">
+          <Logo size={scrolled || open ? 30 : 36} />
+        </a>
+
+        <ul className="hidden items-center gap-7 lg:flex">
+          {SECTIONS.map((s) => (
+            <li key={s.id}>
+              <a
+                href={`#${s.id}`}
+                onClick={(e) => go(e, s.id)}
+                aria-current={active === s.id ? "true" : undefined}
+                className={`link-sweep py-2 text-sm font-medium transition-colors ${
+                  active === s.id ? "text-steel" : "text-muted hover:text-steel"
+                }`}
+              >
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center gap-2">
+          <a
+            href={site.brand.registerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary hidden min-h-11 px-5 text-sm sm:inline-flex"
+          >
+            Register a team
+            <ArrowUpRight size={16} className="btn-icon" aria-hidden />
+          </a>
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center rounded-sm text-steel transition-colors hover:bg-panel-2 active:scale-95 lg:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+      </nav>
+
+      <AnimatePresence>
+        {open && (
+          <m.div
+            id="mobile-menu"
+            key="menu"
+            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            animate={{ clipPath: "inset(0 0 0% 0)" }}
+            exit={{ clipPath: "inset(0 0 100% 0)" }}
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed inset-x-0 top-16 bottom-0 bg-ground lg:hidden"
+          >
+            <ul className="wrap flex flex-col pt-6">
+              {SECTIONS.map((s, i) => (
+                <m.li
+                  key={s.id}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.06 + i * 0.04, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                  className="border-b border-line"
+                >
+                  <a
+                    href={`#${s.id}`}
+                    onClick={(e) => go(e, s.id)}
+                    className="display flex items-center justify-between py-4 text-5xl active:text-papaya"
+                  >
+                    {s.label}
+                    <span className="text-base text-dim">0{i + 1}</span>
+                  </a>
+                </m.li>
+              ))}
+            </ul>
+            <div className="wrap mt-8">
+              <a
+                href={site.brand.registerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary w-full"
+              >
+                Register a team on Instagram
+                <ArrowUpRight size={18} className="btn-icon" aria-hidden />
+              </a>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}

@@ -1,0 +1,336 @@
+@import "tailwindcss";
+
+/* Qlutch palette, taken from the logo: carbon ground, steel text, one papaya orbit. */
+/* Desktop + mouse + motion allowed: the only place we pin and scroll sideways. */
+@custom-variant hjack (@media (min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference));
+
+@theme {
+  --color-ground: #060606;
+  --color-panel: #0f1011;
+  --color-panel-2: #17181a;
+  --color-panel-3: #222427;
+  --color-steel: #ecedef;
+  --color-muted: #a3a5a9; /* 7.9:1 on ground */
+  --color-dim: #7c7f84; /* 4.9:1 on ground, meta text only */
+  --color-line: rgb(236 237 239 / 0.1);
+  --color-papaya: #ff6a13;
+  --color-papaya-ink: #160700;
+
+  --font-display: var(--font-anton), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+:root {
+  color-scheme: dark;
+  --nav-h: 72px;
+}
+
+html {
+  background: var(--color-ground);
+  color: var(--color-steel);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: var(--nav-h);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11" 1;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-papaya);
+  color: var(--color-papaya-ink);
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Focus: always visible for keyboard users, papaya ring. */
+:focus-visible {
+  outline: 2px solid var(--color-papaya);
+  outline-offset: 3px;
+}
+
+@layer components {
+.display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 0.88;
+  letter-spacing: 0.005em;
+  font-weight: 400;
+}
+
+.label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+@media (min-width: 768px) {
+  .wrap {
+    padding-inline: 40px;
+  }
+}
+
+/* ---------- Buttons: press-down scale, hover lift ---------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0 1.6rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  border-radius: 3px;
+  transition:
+    transform 160ms var(--ease-out-expo),
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 200ms ease;
+  will-change: transform;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  background: var(--color-papaya);
+  color: var(--color-papaya-ink);
+}
+.btn-primary:hover {
+  box-shadow: 0 10px 40px -12px rgb(255 106 19 / 0.7);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-steel);
+  box-shadow: inset 0 0 0 1px rgb(236 237 239 / 0.28);
+}
+.btn-ghost:hover {
+  background: var(--color-steel);
+  color: var(--color-ground);
+}
+.btn .btn-icon {
+  transition: transform 200ms var(--ease-out-expo);
+}
+.btn:hover .btn-icon {
+  transform: translate(2px, -2px);
+}
+
+/* Underline sweep for text links */
+.link-sweep {
+  position: relative;
+  display: inline-block;
+}
+.link-sweep::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 280ms var(--ease-out-expo);
+}
+.link-sweep:hover::after,
+.link-sweep:focus-visible::after,
+.link-sweep[aria-current="true"]::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Placeholder slots: obvious, labelled, never mistaken for real content. */
+.placeholder {
+  border: 1.5px dashed rgb(236 237 239 / 0.22);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(236 237 239 / 0.025) 0 10px,
+    transparent 10px 20px
+  );
+}
+
+/* Coming-soon texture */
+.stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgb(236 237 239 / 0.05) 0 2px,
+    transparent 2px 12px
+  );
+}
+
+/* Machined panel edge (from the app's design system) */
+.panel-edge {
+  box-shadow: inset 0 1px 0 rgb(236 237 239 / 0.08);
+}
+
+}
+
+/* ---------- Intro (CSS only, so it never waits for JavaScript) ---------- */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--color-ground);
+  pointer-events: none;
+  visibility: hidden;
+}
+html.intro .intro-overlay {
+  visibility: visible;
+  animation: intro-wipe 520ms var(--ease-in-expo) 900ms forwards;
+}
+html.intro .intro-mark {
+  animation: intro-in 700ms var(--ease-out-expo) both;
+}
+html.intro .intro-line {
+  animation: intro-line 800ms var(--ease-out-expo) 120ms both;
+}
+/* Skipped by a click, key or scroll: wipe away fast. */
+html.intro-skip .intro-overlay {
+  animation: intro-wipe 300ms var(--ease-in-expo) forwards;
+}
+/* Finished: gone from the page entirely. */
+html.intro-done .intro-overlay {
+  display: none;
+}
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+    filter: blur(6px);
+  }
+}
+@keyframes intro-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes intro-wipe {
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+  }
+}
+
+/* ---------- Hero headline: CSS entrance, runs before hydration (fast LCP) ---------- */
+.hero-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.04em;
+}
+.hero-line > span {
+  display: block;
+  animation: rise 900ms var(--ease-out-expo) both;
+  animation-delay: calc(120ms + var(--i, 0) * 90ms);
+}
+.hero-fade {
+  animation: fade-up 800ms var(--ease-out-expo) both;
+  animation-delay: calc(380ms + var(--i, 0) * 80ms);
+}
+html.intro .hero-line > span {
+  animation-delay: calc(1000ms + var(--i, 0) * 90ms);
+}
+html.intro .hero-fade {
+  animation-delay: calc(1260ms + var(--i, 0) * 80ms);
+}
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* Live dot */
+.pulse-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-papaya);
+}
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-papaya);
+  animation: pulse 1.8s var(--ease-out-expo) infinite;
+}
+@keyframes pulse {
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+/* Hero ball */
+.ball-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 9s linear infinite;
+}
+.orbit-dash {
+  animation: orbit 3.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orbit {
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+
+/* Custom cursor: only where JS turned it on (fine pointer, motion allowed) */
+html.has-cursor,
+html.has-cursor a,
+html.has-cursor button,
+html.has-cursor [role="tab"] {
+  cursor: none;
+}
+
+/* ---------- Reduced motion: a calm version ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .intro-overlay {
+    display: none !important;
+  }
+}

@@ -1,0 +1,58 @@
+import type { Metadata, Viewport } from "next";
+import { Anton, Inter } from "next/font/google";
+import { site } from "@/content/site";
+import MotionProvider from "@/components/providers/MotionProvider";
+import SmoothScroll from "@/components/providers/SmoothScroll";
+import "./globals.css";
+
+const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+
+const title = "Qlutch | Turf cricket tournaments in Chennai";
+const description =
+  "Qlutch runs 7-a-side, 6-over tennis-ball cricket tournaments in Chennai. Venue, fixtures, scoring and prizes handled. Register your team on Instagram.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site.brand.siteUrl),
+  title,
+  description,
+  applicationName: "Qlutch",
+  openGraph: {
+    type: "website",
+    siteName: "Qlutch",
+    title,
+    description,
+    url: "/",
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image", title, description },
+  icons: {
+    icon: [{ url: "/brand/favicon-32.png", sizes: "32x32" }],
+    apple: "/brand/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#060606",
+  colorScheme: "dark",
+};
+
+/**
+ * Runs before first paint: decides whether the intro plays (once a session,
+ * never with reduced motion), so the page never flashes.
+ */
+const introScript = `try{var d=document.documentElement,r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!r&&!sessionStorage.getItem('qlutch-intro')){d.classList.add('intro');sessionStorage.setItem('qlutch-intro','1')}}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en-IN" className={`${anton.variable} ${inter.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
+      </head>
+      <body className="bg-ground text-steel antialiased">
+        <SmoothScroll />
+        <MotionProvider>{children}</MotionProvider>
+      </body>
+    </html>
+  );
+}
