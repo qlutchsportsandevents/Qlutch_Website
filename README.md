@@ -1,19 +1,71 @@
-# Qlutch
+<p align="center">
+  <img src="static/brand/qlutch-mark-alpha.png" alt="Qlutch" width="220">
+</p>
 
-Qlutch's cricket tournament platform: Django + HTMX + Tailwind. See [docs/PLAN.md](docs/PLAN.md).
+<h1 align="center">Qlutch</h1>
 
-## Local setup
+<p align="center"><b>Box-cricket tournaments in Chennai, scored ball by ball and followed live.</b></p>
+
+Qlutch is the platform Qlutch uses to run its own box-cricket tournaments. A scorer at the
+turf records every ball on a phone, even with no signal. Every page shows figures replayed
+from that ball log: live scores, scorecards, points tables, leaderboards and awards. Fans
+and players follow along from links shared on WhatsApp.
+
+<p align="center">
+  <img src="docs/screenshots/home-laptop.png" alt="Home page on a laptop: the live timing tower and the featured live match" width="780">
+  &nbsp;
+  <img src="docs/screenshots/home-phone.png" alt="Home page on a phone" width="190">
+</p>
+
+## Features
+
+- **Live match pages**: a timing tower of every match, a live score that updates every few
+  seconds, the batters at the crease, and this over's balls. There is also a full scorecard
+  and an over-by-over view.
+- **Tournaments**: registrations, fixtures (round robin, groups and knockouts, straight
+  knockouts), points tables with net run rate, leaderboards and end-of-tournament awards
+  including an MVP.
+- **Scorer**: a simple one-handed run pad with box-cricket rules (short overs, retire at
+  runs, last batter bats alone, consecutive-over limits), undo, and offline scoring that
+  syncs later. It installs as an app.
+- **Accounts and teams**: Google sign-in, player pages with career figures, teams with
+  WhatsApp invite links, and a captain's playing XI.
+- **Staff tools** at `/staff/` to run a tournament end to end.
+
+<p align="center">
+  <img src="docs/screenshots/scorecard-laptop.png" alt="Scorecard with batting and bowling side by side" width="49%">
+  <img src="docs/screenshots/leaders-laptop.png" alt="Tournament leader boards" width="49%">
+</p>
+
+## Tech stack
+
+Django 5.2 · HTMX 2 · Tailwind CSS 4 · PostgreSQL 16 · Django REST Framework ·
+django-allauth (Google) · a pure-Python scoring engine with a JavaScript twin for offline
+scoring. Python 3.13, managed with [uv](https://docs.astral.sh/uv/).
+
+The look ("Pit Wall": carbon black, brushed chrome and one orange live signal, set in
+Saira) is documented in [DESIGN.md](DESIGN.md); the product context is in
+[PRODUCT.md](PRODUCT.md) and the build plan in [docs/PLAN.md](docs/PLAN.md).
+
+## Quick start
+
+You need [uv](https://docs.astral.sh/uv/) and Docker (for Postgres).
 
 ```bash
-uv sync                          # Python 3.13 + dependencies
-docker compose up -d db          # Postgres 16 on localhost:5433
+uv sync                                   # Python 3.13 and dependencies
+docker compose up -d db                   # Postgres 16 on localhost:5433
 cp .env.example .env
 uv run python manage.py migrate
 uv run python manage.py tailwind build
-uv run python manage.py runserver
+uv run python manage.py seed_demo         # DEBUG only: a demo tournament, teams and matches
+uv run python manage.py runserver 8010
 ```
 
-Health check: http://localhost:8000/healthz/
+Open http://localhost:8010. Health check: http://localhost:8010/healthz/.
+
+The demo scorer and staff logins are in `core/management/commands/seed_demo.py`. Use
+"Staff sign-in with a password" on `/accounts/login/`. Google sign-in needs
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (see `.env.example`).
 
 ## Tests and lint (same as CI)
 
@@ -25,12 +77,9 @@ uv run playwright install chromium   # once
 uv run pytest e2e                    # a full match on a 375 px phone, and an offline drill (needs tailwind build)
 ```
 
-## Scoring a match (M3)
+## Feature reference
 
-```bash
-uv run python manage.py seed_demo    # DEBUG only: Demo Cup, two teams, a scorer and a fresh match
-uv run python manage.py runserver
-```
+### Scoring a match
 
 Sign in at `/accounts/login/` with the demo scorer (email and password are in
 `core/management/commands/seed_demo.py`), then open `/score/`. A match goes squads → toss →
@@ -38,7 +87,7 @@ openers and bowler → the run pad. Wicket, extras, retirements and penalties si
 sheets; the ball that ends an innings or the match asks for a confirm. Undo removes the last
 ball, even after the result. Admins can score any match; others need a `ScorerAssignment`.
 
-## Public match pages (M4)
+### Public match pages
 
 Anyone can open `/` (live, upcoming and recent matches) and, for each match, `/m/<id>/`
 (live summary), `/m/<id>/scorecard/` and `/m/<id>/overs/`. Private tournaments are hidden.
@@ -50,9 +99,11 @@ Anyone can open `/` (live, upcoming and recent matches) and, for each match, `/m
   answers `304` with no body after one small query. `static/js/live.js` skips no-change
   swaps and reads the new score to screen readers.
 - The rendered live fragment is also cached per match version (default local-memory
-  cache). Restart `runserver` after editing `templates/public/_live.html`.
+  cache). The cache key and the ETag also carry a release fingerprint of the public
+  templates and built CSS (`matches.public.release()`), so a deploy never serves old markup.
+  Restart `runserver` after editing `templates/public/_live.html`.
 
-## Running a tournament (M5)
+### Running a tournament
 
 Staff (`is_staff`, or the "Qlutch admin" group) manage tournaments at `/staff/`. The demo
 staff login is in `core/management/commands/seed_demo.py`; `seed_demo` also adds two teams
@@ -72,13 +123,13 @@ themselves when the groups or feeder matches finish, from `recompute_match` via
 `tournaments.services.fill_placeholders`. They empty again if a result is undone before
 the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
 
-## Tables, leaders and awards (M6)
+### Tables, leaders and awards
 
 - **Points table** `/t/<slug>/table/`: from `TeamStanding`, rebuilt by `recompute_match`
   whenever a group match finishes or one of its balls is edited, and when the points
   system changes. NRR is runs per over scored minus runs per over conceded; a side bowled
   out is charged its full overs. Teams that go through (read from the knockout
-  placeholders) get a yellow edge.
+  placeholders) have their position in orange, with a dashed cut line under the last one.
 - **Leaders** `/t/<slug>/leaders/`: `stats/leaderboards.py`, summed from
   `PlayerMatchStats` (super overs excluded). Strike rate and economy only list players
   over the tournament's minimum balls (`min_balls_for_strike_rate` / `_economy`).
@@ -89,7 +140,7 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
 - **MVP points** `/staff/t/<slug>/mvp/`: edit the weights; saving re-scores every match
   already played.
 
-## Accounts and teams (M7)
+### Accounts and teams
 
 - **Sign in** at `/accounts/login/`. Players use **Continue with Google** (django-allauth;
   basic `profile`/`email` scopes). Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in
@@ -113,7 +164,7 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
   returns `{access, refresh, user}`; `POST /api/v1/auth/refresh/` renews. Accepted client
   ids come from `GOOGLE_ID_TOKEN_AUDIENCES` (defaults to `GOOGLE_CLIENT_ID`).
 
-## Offline scoring (M8)
+### Offline scoring
 
 - The scorer keeps working with no signal. Taps are saved on the phone (IndexedDB) and
   sent in order when the signal returns; a strip at the top says how many are waiting.
@@ -129,7 +180,7 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
 - The JS engine (`static/js/scoring-engine.js`) is tested against the Python engine with
   Node: `uv run pytest matches/tests/test_offline_parity.py` (skipped without `node`).
 
-## Layout
+## Project layout
 
 | Path | What |
 |---|---|
