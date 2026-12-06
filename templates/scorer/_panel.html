@@ -20,3 +20,4 @@
     {% else %}{% include "scorer/_pad.html" %}{% endif %}
   {% endif %}
 </div>
+{% if s.offline %}{{ s.offline|json_script:"scorer-snapshot" }}{% endif %}

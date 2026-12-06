@@ -150,3 +150,16 @@ Patterns:
   Make captain and Remove.
 - Players who haven't signed in are called out once in leather red, and their XI checkbox
   is disabled at 60% opacity.
+
+## Offline scorer
+
+- Offline, the panel is drawn by JS with the same markup and classes as the server's, so
+  nothing moves when the signal drops. The only addition is a one-line strip under the
+  header: a grey dot and "No signal · 3 saved on this phone", or a ball-yellow breathing
+  dot and "Sending 3 balls…" while it syncs.
+- A refused sync is the one loud state: a leather-red card that says what happened and
+  offers "Discard them and reload" (secondary button, so it is never tapped by accident).
+- A dismissal the pad can't accept (a catch with no catcher, LBW off a wide) is explained
+  inside the wicket sheet above Out, and the sheet stays open with its choices.
+- App icon: a tennis ball (ball yellow, night seams) on the night background; the maskable
+  icon has a wider margin.

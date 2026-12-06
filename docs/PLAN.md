@@ -396,7 +396,8 @@ squads, and set a result manually (abandoned, awarded, bowl-out winner).
   1. Each tap creates a ball with a **UUID** and `expected_seq`, writes it to an
      **IndexedDB** outbox, and updates a provisional on-screen score (simple arithmetic,
      marked "unsynced").
-  2. A sync loop sends the outbox **in order** to `POST /api/v1/innings/{id}/balls/`.
+  2. A sync loop sends the outbox **in order** to `POST /api/v1/matches/{id}/balls/` (built
+     in M8 with match ids; see the M8 notes).
      A duplicate UUID returns the stored ball (so a retry is safe); a `seq` mismatch
      returns 409, and the client pulls the server's ball list and shows a "resolve"
      prompt. In practice that only happens if two people score the same match.
@@ -518,6 +519,32 @@ each feature ship in the same milestone as its HTML views.
   (signature, issuer, audience, expiry, verified email) instead of adding google-auth.
 - Not in M7: profile photos (need R2 storage), a delete-my-account flow, the rest of
   `/api/v1/`.
+
+**M8 build notes.**
+- Online with nothing waiting, the scorer is the same HTMX screen as before. Offline, or
+  while balls wait to sync, `static/js/offline.js` draws the panel itself and queues taps
+  in IndexedDB; it hands back to the HTMX screen once the queue is empty.
+- The offline score is not "simple arithmetic": `static/js/scoring-engine.js` is a small
+  port of the engine's delivery path (strike, overs, free hit, retire rule, bat-alone,
+  maidens, innings end). `matches/tests/test_offline_parity.py` plays ~1,000 random
+  innings in Python and checks the JS result field by field after every delivery.
+- Offline covers deliveries only. Retire, penalty, bowler change, the toss and the next
+  innings need a signal; the screen says so ("Innings over: connect to carry on").
+- The API uses match ids, not innings ids: `GET /api/v1/matches/<id>/scoring/` (the
+  snapshot the browser starts from), `POST .../balls/` `{id, expected_seq, event}`, and
+  `POST .../undo/` `{ball_id}` (a POST rather than a DELETE, so it carries a body). The
+  page embeds the same snapshot, so going offline needs no extra request.
+- Undo offline drops a ball that was never sent. A ball that was sent (even if the answer
+  was lost) is undone on the server by id; a resent undo answers `undone: false`, and a
+  late copy of an undone ball is refused (`ball_undone`), so neither can remove or restore
+  a second ball. Offline undo reaches back one synced ball (the snapshot carries the
+  innings before the last ball).
+- A refused ball (422) or a sequence conflict (409, someone else scored) stops syncing and
+  offers "Discard them and reload". 5xx and network errors retry with backoff.
+- Service worker at `/sw.js`: scorer pages network-first with the last copy as fallback;
+  static files served from cache and refreshed in the background. The page also saves
+  itself and its assets into the cache on load, so the first visit already works offline.
+- PWA icons are drawn by a short Pillow script (a tennis ball on the night background).
 
 ---
 

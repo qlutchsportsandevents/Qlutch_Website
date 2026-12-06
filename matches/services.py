@@ -78,6 +78,8 @@ NOTHING_TO_UNDO = "nothing_to_undo"
 BAD_POSITION = "bad_position"
 NO_BOWL_OUT = "no_bowl_out_pending"
 BAD_BALL = "bad_ball"
+NOT_LAST_BALL = "not_last_ball"
+BALL_UNDONE = "ball_undone"
 
 
 def _lock(match: Match) -> Match:
@@ -237,6 +239,11 @@ def record_ball(
             if existing.match_id != match.pk:
                 raise MatchServiceError(BALL_ID_IN_USE, "That ball id belongs to another match.")
             return RecordResult(existing, created=False, state=match_state(match))
+        if BallEditLog.objects.filter(
+            match=match, ball_id=ball_id, action=BallEditLog.Action.UNDO
+        ).exists():
+            # A late copy of a ball that was sent, then undone: never bring it back.
+            raise MatchServiceError(BALL_UNDONE, "That ball was undone.")
         if match.status == Match.Status.SCHEDULED:
             raise MatchServiceError(NOT_STARTED, "Record the toss before scoring.")
         if _closed(match):
@@ -275,6 +282,26 @@ def undo_last_ball(match: Match, *, by=None, expected_seq: int | None = None) ->
     _log(match, last, BallEditLog.Action.UNDO, by, before=ball_snapshot(last))
     last.delete()
     return recompute_match(match)
+
+
+@transaction.atomic
+def undo_ball(match: Match, ball_id: uuid.UUID, *, by=None) -> bool:
+    """Undo a named ball, which must be the last one. Safe to retry: if that ball is
+    already gone, nothing happens and False is returned. The offline scorer uses this, so a
+    resent undo can never remove a second ball."""
+    match = _lock(match)
+    if _closed(match):
+        raise MatchServiceError(MATCH_CLOSED, "This match has been closed by an admin.")
+    ball = match.balls.filter(pk=ball_id).first()
+    if ball is None:
+        return False
+    last = match.balls.order_by("-seq").first()
+    if last.pk != ball.pk:
+        raise MatchServiceError(NOT_LAST_BALL, "Only the last ball can be undone.")
+    _log(match, ball, BallEditLog.Action.UNDO, by, before=ball_snapshot(ball))
+    ball.delete()
+    recompute_match(match)
+    return True
 
 
 # --- Admin corrections --------------------------------------------------------------------

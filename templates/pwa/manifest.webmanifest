@@ -1,0 +1,16 @@
+{% load static %}{
+  "name": "Qlutch",
+  "short_name": "Qlutch",
+  "description": "Box cricket scoring for Chennai.",
+  "start_url": "/score/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08110d",
+  "theme_color": "#08110d",
+  "icons": [
+    {"src": "{% static 'icons/icon-192.png' %}", "sizes": "192x192", "type": "image/png"},
+    {"src": "{% static 'icons/icon-512.png' %}", "sizes": "512x512", "type": "image/png"},
+    {"src": "{% static 'icons/maskable-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

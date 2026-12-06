@@ -319,6 +319,15 @@ class Screen:
 
     # Values the templates read --------------------------------------------------------
     @property
+    def offline(self) -> dict[str, Any] | None:
+        """The snapshot the offline scorer starts from (M8), on the screens that score."""
+        if self.stage not in ("pick", "pad", "confirm") or self.state is None:
+            return None
+        from .offline import scoring_snapshot
+
+        return scoring_snapshot(self.match, self.state, self.names)
+
+    @property
     def inn(self):
         return self.state.current if self.state else None
 

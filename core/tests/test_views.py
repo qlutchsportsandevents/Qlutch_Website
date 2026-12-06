@@ -30,3 +30,22 @@ def test_home_renders(client):
 
 def test_healthz_rejects_post(client):
     assert client.post(reverse("core:healthz")).status_code == 405
+
+
+@pytest.mark.django_db
+def test_service_worker_and_manifest(client):
+    """M8: installable. The worker is served from the root so it can control /score/."""
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200
+    assert sw["Content-Type"].startswith("text/javascript")
+    assert sw["Cache-Control"] == "no-cache"
+    assert 'startsWith("/static/")' in sw.content.decode()
+
+    manifest = client.get("/manifest.webmanifest")
+    assert manifest["Content-Type"] == "application/manifest+json"
+    data = manifest.json()
+    assert data["start_url"] == "/score/"
+    assert data["display"] == "standalone"
+    assert {i["sizes"] for i in data["icons"]} == {"192x192", "512x512"}
+    assert any(i.get("purpose") == "maskable" for i in data["icons"])
+    assert 'rel="manifest"' in client.get("/").content.decode()

@@ -44,3 +44,25 @@ def healthz(request):
     except DatabaseError:
         return JsonResponse({"status": "error", "database": "unreachable"}, status=503)
     return JsonResponse({"status": "ok", "database": "ok"})
+
+
+@require_GET
+def service_worker(request):
+    """Served from the site root so it can control /score/ pages (M8)."""
+    from django.templatetags.static import static
+
+    response = render(
+        request,
+        "pwa/sw.js",
+        {"static_prefix": static("")},
+        content_type="text/javascript; charset=utf-8",
+    )
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+@require_GET
+def manifest(request):
+    response = render(request, "pwa/manifest.webmanifest", content_type="application/manifest+json")
+    response["Cache-Control"] = "public, max-age=3600"
+    return response

@@ -22,7 +22,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest --cov
 uv run pytest scoring/tests --cov=scoring --cov-branch --cov-fail-under=100
 uv run playwright install chromium   # once
-uv run pytest e2e                    # scores a full match on a 375 px phone (needs tailwind build)
+uv run pytest e2e                    # a full match on a 375 px phone, and an offline drill (needs tailwind build)
 ```
 
 ## Scoring a match (M3)
@@ -113,6 +113,22 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
   returns `{access, refresh, user}`; `POST /api/v1/auth/refresh/` renews. Accepted client
   ids come from `GOOGLE_ID_TOKEN_AUDIENCES` (defaults to `GOOGLE_CLIENT_ID`).
 
+## Offline scoring (M8)
+
+- The scorer keeps working with no signal. Taps are saved on the phone (IndexedDB) and
+  sent in order when the signal returns; a strip at the top says how many are waiting.
+  Reloading the page with no signal works once the match has been opened online.
+- Offline you can score deliveries, wickets and extras, pick batters and bowlers, and
+  undo. Retire, penalty, bowler change and starting the next innings need a signal.
+- If the server refuses a waiting ball (someone else scored, or the ball isn't legal),
+  syncing stops and the scorer can discard the waiting balls and reload.
+- Qlutch installs as an app ("Add to Home Screen"); it opens on `/score/`.
+- **API** (session or JWT, scorers only): `GET /api/v1/matches/<id>/scoring/`,
+  `POST /api/v1/matches/<id>/balls/` `{id, expected_seq, event, recorded_at}`,
+  `POST /api/v1/matches/<id>/undo/` `{ball_id}`. Resending any of them is harmless.
+- The JS engine (`static/js/scoring-engine.js`) is tested against the Python engine with
+  Node: `uv run pytest matches/tests/test_offline_parity.py` (skipped without `node`).
+
 ## Layout
 
 | Path | What |
@@ -123,7 +139,7 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
 | `teams/` | `Team`, `TeamMembership` (one active captain), `TeamInvite`; `services.py` and the team pages |
 | `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards; `services.py` (registrations, fixtures, placeholders, scorers), `awards.py`, `tables.py` and the `/staff/` pages |
 | `matches/` | `Match`, squads, scorers, the `Ball` log. **`services.py` is the only write path** |
-| `api/` | DRF `/api/v1/`: Google ID token → JWT exchange (more endpoints later) |
+| `api/` | DRF `/api/v1/`: Google ID token → JWT exchange; scoring sync for the offline scorer |
 | `stats/` | Cached innings summaries, player match stats, points tables; `leaderboards.py`; `rebuild_stats` command |
 | `scoring/` | **Pure-Python scoring engine.** No Django imports. 100% branch coverage enforced in CI |
 | `templates/`, `static/`, `assets/css/` | Templates, static files, Tailwind source |

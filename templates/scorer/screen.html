@@ -2,6 +2,10 @@
 {% block title %}{{ match }} · Qlutch scorer{% endblock %}
 {% load static %}
 {% block screen %}
-  <div id="scorer" hx-target="this" hx-swap="innerHTML" class="flex min-h-dvh flex-col">{% include "scorer/_panel.html" %}</div>
+  <div id="scorer" hx-target="this" hx-swap="innerHTML" class="flex min-h-dvh flex-col"
+       data-match="{{ match.pk }}" data-screen="{% url 'scorer:screen' match.pk %}"
+       data-api="{% url 'api:scoring' match.pk %}" data-back="{% url 'scorer:matches' %}">{% include "scorer/_panel.html" %}</div>
   <script src="{% static 'js/scorer.js' %}" defer></script>
+  <script src="{% static 'js/scoring-engine.js' %}" defer></script>
+  <script src="{% static 'js/offline.js' %}" defer></script>
 {% endblock %}
