@@ -112,6 +112,14 @@ Patterns:
 - Same night turf as the scorer, so a viewer and a scorer see one product.
 - No user-specific content (no CSRF header, no sign-in state) so a match version renders the
   same for everyone and can be answered with 304.
+- Tournament pages share one header and a Fixtures | Table | Leaders tab bar (`.tab`);
+  the Table tab only exists when there is a league or group.
+- Points table: `.card-table.points-table`; a 4px ball-yellow edge marks the teams that go
+  through, with a one-line key under the table. NRR always carries its sign.
+- Leaderboards: the leader's row sits on turf-2 with its figure in ball yellow at 2xl; the
+  rest are plain rows. Qualification notes sit under the board title, never truncated.
+- Awards card on the overview: Player of the Tournament leads at xl/extrabold, the rest
+  are quiet rows; overrides read "Organisers' choice".
 - Live summary: the score strip is the focal point; one "Live" marker; previous innings and
   the toss as quiet supporting lines. Score changes are announced from one `role="status"`
   element outside the polled region.
@@ -127,3 +135,5 @@ Patterns:
 - Missing scorers show in leather red on the fixtures list: it's the one thing that will
   stop a match from starting.
 
+- Awards: one card per award with a `<details>` disclosure to pick someone else (reason
+  required); the single primary action is Close / Recompute at the bottom.

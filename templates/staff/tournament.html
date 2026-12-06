@@ -12,6 +12,10 @@
       <span><span class="block font-semibold">Fixtures and scorers</span><span class="block text-xs text-chalk/60">{% if counts.matches %}{{ counts.done }} of {{ counts.matches }} played{% if counts.no_scorer %} · {{ counts.no_scorer }} without a scorer{% endif %}{% else %}Not made yet{% endif %}</span></span>
       <span aria-hidden="true" class="text-chalk/60">›</span>
     </a>
+    <a href="{% url 'staff:awards' tournament.slug %}" class="row-btn py-3">
+      <span><span class="block font-semibold">Awards and close</span><span class="block text-xs text-chalk/60">{% if tournament.status == "completed" %}Closed · awards published{% else %}Close the tournament when the final is done{% endif %}</span></span>
+      <span aria-hidden="true" class="text-chalk/60">›</span>
+    </a>
     <a href="{% url 'staff:tournament_edit' tournament.slug %}" class="row-btn py-3">
       <span><span class="block font-semibold">Details and rules</span><span class="block text-xs text-chalk/60">{{ tournament.rules_or_default.overs_per_innings }} overs · {{ tournament.rules_or_default.players_per_side }} a side{% if tournament.venue %} · {{ tournament.venue }}{% endif %}</span></span>
       <span aria-hidden="true" class="text-chalk/60">›</span>

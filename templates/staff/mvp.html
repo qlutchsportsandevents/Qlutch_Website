@@ -1,0 +1,18 @@
+{% extends "staff/layout.html" %}
+{% block title %}MVP points · {{ tournament.name }} · Qlutch staff{% endblock %}
+{% block back %}<a href="{% url 'staff:awards' tournament.slug %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="Back to awards"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block kicker %}{{ tournament.name }}{% endblock %}
+{% block heading %}MVP points{% endblock %}
+{% block main %}
+  <p class="text-sm text-chalk/70">Saving re-scores every match already played, so the MVP board and Player of the Tournament follow at once. Factors reward scoring faster, or conceding slower, than the par runs per ball.</p>
+  <form method="post" class="mt-4 grid gap-6">
+    {% csrf_token %}
+    {% for title, fields in form.groups %}
+    <fieldset class="grid grid-cols-2 gap-3">
+      <legend class="label mb-2">{{ title }}</legend>
+      {% for field in fields %}<div class="min-w-0">{% include "staff/_field.html" %}</div>{% endfor %}
+    </fieldset>
+    {% endfor %}
+    <button class="btn btn-primary">Save and re-score</button>
+  </form>
+{% endblock %}

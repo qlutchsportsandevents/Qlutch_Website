@@ -70,6 +70,11 @@ def save_tournament(tournament: Tournament, rules, *, by) -> Tournament:
     tournament.save()
     rules.tournament = tournament
     rules.save()
+    if not created:  # the points system may have changed
+        from stats.services import rebuild_standings  # stats imports tournaments
+
+        for group in Group.objects.filter(stage__tournament=tournament):
+            rebuild_standings(group)
     audit(by, "create_tournament" if created else "edit_tournament", tournament)
     return tournament
 

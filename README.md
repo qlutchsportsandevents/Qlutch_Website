@@ -72,6 +72,23 @@ themselves when the groups or feeder matches finish, from `recompute_match` via
 `tournaments.services.fill_placeholders`. They empty again if a result is undone before
 the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
 
+## Tables, leaders and awards (M6)
+
+- **Points table** `/t/<slug>/table/`: from `TeamStanding`, rebuilt by `recompute_match`
+  whenever a group match finishes or one of its balls is edited, and when the points
+  system changes. NRR is runs per over scored minus runs per over conceded; a side bowled
+  out is charged its full overs. Teams that go through (read from the knockout
+  placeholders) get a yellow edge.
+- **Leaders** `/t/<slug>/leaders/`: `stats/leaderboards.py`, summed from
+  `PlayerMatchStats` (super overs excluded). Strike rate and economy only list players
+  over the tournament's minimum balls (`min_balls_for_strike_rate` / `_economy`).
+- **Awards** `/staff/t/<slug>/awards/`: "Close tournament" marks it completed and
+  computes Player of the Tournament (MVP), Top batter (runs), Top bowler (wickets) and
+  Best fielder (catches + stumpings + run outs) in `tournaments/awards.py`. Staff can give
+  any award to someone else with a reason; re-closing keeps overrides.
+- **MVP points** `/staff/t/<slug>/mvp/`: edit the weights; saving re-scores every match
+  already played.
+
 ## Layout
 
 | Path | What |
@@ -80,9 +97,9 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
 | `core/` | Health check, home page, `Sport`, timestamp/slug base models, `AuditLog` |
 | `accounts/` | Email-login `User` (Google sign-in comes in M7), `PlayerProfile` |
 | `teams/` | `Team`, `TeamMembership` (one active captain), `TeamInvite` |
-| `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards; `services.py` (registrations, fixtures, placeholders, scorers) and the `/staff/` pages |
+| `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards; `services.py` (registrations, fixtures, placeholders, scorers), `awards.py`, `tables.py` and the `/staff/` pages |
 | `matches/` | `Match`, squads, scorers, the `Ball` log. **`services.py` is the only write path** |
-| `stats/` | Cached innings summaries, player match stats, points tables; `rebuild_stats` command |
+| `stats/` | Cached innings summaries, player match stats, points tables; `leaderboards.py`; `rebuild_stats` command |
 | `scoring/` | **Pure-Python scoring engine.** No Django imports. 100% branch coverage enforced in CI |
 | `templates/`, `static/`, `assets/css/` | Templates, static files, Tailwind source |
 

@@ -1,0 +1,23 @@
+{% extends "tournaments/layout.html" %}
+{% block title %}Leaders · {{ tournament.name }} · Qlutch{% endblock %}
+{% block content %}
+  {% for b in boards %}
+  <section class="mt-6" aria-labelledby="board-{{ b.key }}">
+    <h2 id="board-{{ b.key }}" class="label">{{ b.title }}</h2>
+    {% if b.note %}<p class="mt-0.5 text-xs text-chalk/60">{{ b.note }}</p>{% endif %}
+    {% if b.rows %}
+    <ol class="mt-2 grid gap-1">
+      {% for r in b.rows %}
+      <li class="flex items-center gap-3 rounded-xl {% if forloop.first %}bg-turf-2 py-3{% else %}py-2{% endif %} px-3">
+        <span class="w-5 shrink-0 text-sm text-chalk/60 tabular-nums">{{ r.rank }}</span>
+        <span class="min-w-0 flex-1"><span class="block truncate font-semibold">{{ r.name }}</span><span class="block truncate text-xs text-chalk/60">{{ r.team }} · {{ r.detail }}</span></span>
+        <span class="shrink-0 text-right tabular-nums {% if forloop.first %}text-2xl font-extrabold text-ball{% else %}text-lg font-bold{% endif %}">{{ r.value }}<span class="sr-only"> {{ b.unit }}</span></span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="mt-2 rounded-xl bg-turf px-4 py-4 text-sm text-chalk/60">{% if b.note and "Minimum" in b.note %}Nobody has qualified yet.{% else %}Nothing yet.{% endif %}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+{% endblock %}

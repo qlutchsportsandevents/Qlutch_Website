@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import fields as dataclass_fields
+
 from django import forms
 
+from accounts.models import PlayerProfile
+from scoring.mvp import MvpWeights
 from teams.models import Team
 
-from .models import RULE_FIELDS, Registration, Tournament, TournamentRules
+from .models import RULE_FIELDS, Award, Registration, Tournament, TournamentRules
 from .services import FixturePlan
 
 
@@ -143,3 +147,70 @@ class AddTeamForm(Styled, forms.Form):
 
 class ScorerForm(Styled, forms.Form):
     email = forms.EmailField(label="Scorer's email")
+
+
+# Plain-words labels for the MVP weights, grouped the way the points are earned.
+MVP_LABELS = {
+    "Batting": {
+        "run": "Per run",
+        "four": "Bonus per four",
+        "six": "Bonus per six",
+        "strike_factor": "Strike-rate factor",
+        "strike_par": "Par runs per ball",
+        "batting_milestone_runs": "Milestone (runs)",
+        "batting_milestone_bonus": "Milestone bonus",
+    },
+    "Bowling": {
+        "wicket": "Per wicket",
+        "dot": "Per dot ball",
+        "maiden": "Per maiden",
+        "economy_factor": "Economy factor",
+        "economy_par": "Par runs per ball",
+        "bowling_milestone_wickets": "Milestone (wickets)",
+        "bowling_milestone_bonus": "Milestone bonus",
+    },
+    "Fielding": {
+        "catch": "Per catch",
+        "stumping": "Per stumping",
+        "run_out_direct": "Direct run out",
+        "run_out_assist": "Run-out assist",
+    },
+}
+
+
+class MvpWeightsForm(Styled, forms.Form):
+    """One field per `MvpWeights` field, so a new weight shows up here by itself."""
+
+    def __init__(self, *args, weights: MvpWeights, **kwargs):
+        super().__init__(*args, **kwargs)
+        labels = {k: v for group in MVP_LABELS.values() for k, v in group.items()}
+        for f in dataclass_fields(MvpWeights):
+            current = getattr(weights, f.name)
+            if f.type == "int":
+                field = forms.IntegerField(min_value=0, max_value=500, initial=current)
+            else:
+                field = forms.DecimalField(
+                    min_value=0, max_value=100, max_digits=6, decimal_places=2, initial=current
+                )
+            field.label = labels.get(f.name, f.name.replace("_", " ").capitalize())
+            field.widget.attrs.update({"class": "input", "inputmode": "decimal"})
+            self.fields[f.name] = field
+
+    def groups(self):
+        """[(heading, [bound fields])] in the order of MVP_LABELS."""
+        return [(title, [self[name] for name in names]) for title, names in MVP_LABELS.items()]
+
+    def weights(self) -> MvpWeights:
+        return MvpWeights(**self.cleaned_data)
+
+
+class AwardOverrideForm(Styled, forms.Form):
+    kind = forms.ChoiceField(choices=Award.Kind.choices, widget=forms.HiddenInput)
+    player = forms.ModelChoiceField(queryset=PlayerProfile.objects.none(), label="Give it to")
+    reason = forms.CharField(
+        label="Why", max_length=300, widget=forms.TextInput(attrs={"autocomplete": "off"})
+    )
+
+    def __init__(self, *args, players, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["player"].queryset = players

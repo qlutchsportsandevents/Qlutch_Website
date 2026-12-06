@@ -1,19 +1,20 @@
-{% extends "base.html" %}
-{% block title %}{{ tournament.name }} · Qlutch{% endblock %}
-{% block theme_color %}#08110d{% endblock %}
-{% block hx_headers %}{% endblock %}
-{% block body_class %}min-h-dvh bg-night text-chalk antialiased{% endblock %}
-{% block body %}
-<div class="mx-auto max-w-screen-sm px-4 pt-3 pb-10">
-  <header class="flex items-center gap-2">
-    <a href="{% url 'core:home' %}" class="-ml-2 flex size-11 items-center justify-center rounded-full text-chalk/70" aria-label="All matches"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>
-    <p class="label">{{ tournament.get_format_display }}{% if tournament.status == "live" %} · <span class="text-ball">Live</span>{% endif %}</p>
-  </header>
-  {% if preview %}<p class="toast mt-2 bg-turf text-chalk/80">Staff preview: the public can't see this page until the tournament is public and out of draft.</p>{% endif %}
-  <h1 class="mt-2 text-3xl font-extrabold tracking-tight">{{ tournament.name }}</h1>
-  <p class="mt-1 text-sm text-chalk/70">{% if tournament.venue %}{{ tournament.venue }}{% endif %}{% if tournament.starts_on %}{% if tournament.venue %} · {% endif %}{{ tournament.starts_on|date:"j M" }}{% if tournament.ends_on and tournament.ends_on != tournament.starts_on %} – {{ tournament.ends_on|date:"j M Y" }}{% else %} {{ tournament.starts_on|date:"Y" }}{% endif %}{% endif %}</p>
+{% extends "tournaments/layout.html" %}
+{% block content %}
+  {% if awards %}
+  <section class="mt-6 rounded-2xl bg-turf p-4" aria-labelledby="awards-h">
+    <h2 id="awards-h" class="label text-ball">Awards</h2>
+    <dl class="mt-3 grid gap-3">
+      {% for a in awards %}
+      <div class="flex items-baseline justify-between gap-3{% if forloop.first %} border-b border-chalk/10 pb-3{% endif %}">
+        <dt class="shrink-0 text-sm text-chalk/70">{{ a.get_kind_display }}</dt>
+        <dd class="min-w-0 text-right"><span class="block truncate {% if forloop.first %}text-xl font-extrabold{% else %}font-semibold{% endif %}">{{ a.player.display_name }}</span>{% if a.is_override %}<span class="block text-xs text-chalk/60">Organisers' choice</span>{% elif a.computed_value %}<span class="block text-xs text-chalk/60 tabular-nums">{{ a.computed_value }}</span>{% endif %}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% endif %}
 
-  {% for stage, rows in stages %}
+  {% for stage, rows in fixtures.stages %}
   <section class="mt-8" aria-labelledby="stage-{{ forloop.counter }}">
     <h2 id="stage-{{ forloop.counter }}" class="label">{{ stage.name|default:"Matches" }}</h2>
     <ul class="mt-3 grid gap-2">
@@ -34,5 +35,4 @@
     </ul>
   </section>
   {% endif %}
-</div>
 {% endblock %}

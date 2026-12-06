@@ -204,6 +204,27 @@
     @apply w-14;
   }
 
+  /* Points table: a ball-yellow edge marks the teams that go through. */
+  .points-table td {
+    @apply w-8;
+  }
+  .points-table td:first-child {
+    @apply relative w-7 pl-3;
+  }
+  .points-table td:last-child {
+    @apply w-10;
+  }
+  .points-table abbr {
+    @apply no-underline;
+  }
+  .points-table tr.qualifies td:first-child {
+    @apply font-semibold text-chalk;
+  }
+  .points-table tr.qualifies td:first-child::before {
+    content: "";
+    @apply absolute top-2 bottom-2 left-0 w-1 rounded-full bg-ball;
+  }
+
   .cell-sm {
     @apply size-8 text-xs;
   }

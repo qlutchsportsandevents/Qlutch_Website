@@ -6,4 +6,6 @@ app_name = "tournaments"
 
 urlpatterns = [
     path("<slug:slug>/", views.overview, name="overview"),
+    path("<slug:slug>/table/", views.table, name="table"),
+    path("<slug:slug>/leaders/", views.leaders, name="leaders"),
 ]

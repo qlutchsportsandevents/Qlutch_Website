@@ -14,6 +14,9 @@ urlpatterns = [
     path("t/<slug:slug>/teams/<int:pk>/", views.registration_action, name="registration"),
     path("t/<slug:slug>/teams/<int:pk>/squad/", views.squad, name="squad"),
     path("t/<slug:slug>/fixtures/", views.fixtures, name="fixtures"),
+    path("t/<slug:slug>/awards/", views.awards, name="awards"),
+    path("t/<slug:slug>/awards/action/", views.awards_action, name="awards_action"),
+    path("t/<slug:slug>/mvp/", views.mvp, name="mvp"),
     path("m/<int:pk>/", views.match_edit, name="match"),
     path("m/<int:pk>/action/", views.match_action, name="match_action"),
 ]

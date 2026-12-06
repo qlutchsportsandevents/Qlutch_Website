@@ -18,16 +18,19 @@ from django.views.decorators.http import require_POST
 from core.permissions import is_admin
 from matches.models import Match, ScorerAssignment
 
+from . import awards as award_services
 from . import services
 from .forms import (
     AddTeamForm,
+    AwardOverrideForm,
     FixtureForm,
     FixturePlanForm,
+    MvpWeightsForm,
     RulesForm,
     ScorerForm,
     TournamentForm,
 )
-from .models import Registration, Tournament
+from .models import Award, Registration, Tournament
 
 
 def staff_required(view):
@@ -295,3 +298,82 @@ def match_action(request, pk: int):
     except services.TournamentServiceError as exc:
         messages.error(request, exc.message)
     return redirect("staff:match", pk=match.pk)
+
+
+# --- Awards and MVP --------------------------------------------------------------------------
+
+
+@staff_required
+def awards(request, slug: str):
+    t = _tournament(slug)
+    current = {a.kind: a for a in t.awards.select_related("player")}
+    computed = award_services.compute_awards(t)
+    players = award_services.tournament_players(t)
+    rows = [
+        {
+            "kind": kind,
+            "label": label,
+            "award": current.get(kind),
+            "computed": computed.get(kind),
+            "form": AwardOverrideForm(
+                initial={"kind": kind}, players=players, auto_id=f"id_{kind}_%s"
+            ),
+        }
+        for kind, label in Award.Kind.choices
+    ]
+    return render(
+        request,
+        "staff/awards.html",
+        {
+            "tournament": t,
+            "rows": rows,
+            "closed": t.status == Tournament.Status.COMPLETED,
+            "unplayed": t.matches.exclude(status__in=services.FINAL).count(),
+            "has_stats": t.player_stats.exists(),
+        },
+    )
+
+
+@staff_required
+@require_POST
+def awards_action(request, slug: str):
+    t = _tournament(slug)
+    action = request.POST.get("action")
+    try:
+        if action == "close":
+            award_services.close_tournament(t, by=request.user)
+            messages.success(request, f"{t.name} is closed. Awards are on the public page.")
+        elif action == "override":
+            form = AwardOverrideForm(request.POST, players=award_services.tournament_players(t))
+            if not form.is_valid():
+                messages.error(request, "Pick a player and say why.")
+            else:
+                d = form.cleaned_data
+                a = award_services.override_award(
+                    t, d["kind"], d["player"], d["reason"], by=request.user
+                )
+                messages.success(request, f"{a.get_kind_display()}: {a.player.display_name}.")
+        elif action == "clear":
+            a = award_services.clear_override(t, request.POST.get("kind", ""), by=request.user)
+            messages.success(
+                request,
+                f"Back to the computed winner: {a.player.display_name}." if a else "Cleared.",
+            )
+    except services.TournamentServiceError as exc:
+        messages.error(request, exc.message)
+    except ValueError:
+        messages.error(request, "That award isn't available.")
+    return redirect("staff:awards", slug=t.slug)
+
+
+@staff_required
+def mvp(request, slug: str):
+    t = _tournament(slug)
+    form = MvpWeightsForm(request.POST or None, weights=t.rules_or_default.mvp())
+    if request.method == "POST" and form.is_valid():
+        n = award_services.set_mvp_weights(t, form.weights(), by=request.user)
+        messages.success(
+            request, f"MVP weights saved. {n} played match{'es' if n != 1 else ''} re-scored."
+        )
+        return redirect("staff:awards", slug=t.slug)
+    return render(request, "staff/mvp.html", {"tournament": t, "form": form})

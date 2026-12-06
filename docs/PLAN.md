@@ -486,8 +486,21 @@ each feature ship in the same milestone as its HTML views.
   positions then come from `TeamStanding` (including `manual_order` tie-breaks).
 - If a team in a not-yet-started match changes (by hand or because a result was undone),
   that team's picked XI for the match is cleared.
-- MVP weights stay in the Django admin (JSON) until the awards work in M6.
+- MVP weights stay in the Django admin (JSON) until the awards work in M6 (done: see M6).
 - Draft tournaments are hidden from the public; staff see a preview.
+
+**M6 build notes.**
+- Leaderboards are computed on request from `PlayerMatchStats` totals (rates from totals,
+  not averaged per match); no new tables. Each board shows the top 5.
+- Ties: runs → strike rate; wickets → economy; MVP → runs, then wickets; then name.
+- Best fielder counts catches, stumpings and run outs (direct and assists).
+- Which teams "go through" on the table is read from the knockout placeholders, so a
+  plain league with no play-offs marks nobody.
+- Closing works with matches still unplayed (with a warning); awards can be recomputed
+  any time and overrides survive. The status chips can still set "Completed" without
+  awards.
+- Changing the points system on the rules form rebuilds every group's table.
+- MVP weights now have a staff form; the Django admin JSON still works.
 
 ---
 
