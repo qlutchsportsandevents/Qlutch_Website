@@ -14,6 +14,15 @@ for _host in (env("VERCEL_URL", default=""), env("VERCEL_PROJECT_PRODUCTION_URL"
     if _host and _host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_host)
 
+# On Vercel, collectstatic's output (including the manifest that hashed names come from) goes
+# to the CDN, not into the function, so the manifest storage can't look names up at runtime.
+# Serve plain names there; the build still collects every file.
+if env("VERCEL", default=""):
+    STORAGES = {
+        **STORAGES,  # noqa: F405
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+
 # Serverless: each request may land on a fresh instance, so don't hold connections open.
 # Use Neon's pooled connection string (host contains "-pooler") for DATABASE_URL.
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=0)  # noqa: F405
