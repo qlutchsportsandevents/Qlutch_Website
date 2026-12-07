@@ -12,3 +12,5 @@ htmlcov/
 static/css/tailwind.css
 .django_tailwind_cli/
 .DS_Store
+.neon
+.env.local
