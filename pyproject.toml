@@ -29,6 +29,11 @@ dev = [
 [tool.uv]
 package = false
 
+# Vercel runs this after installing dependencies, before its automatic collectstatic:
+# the built CSS is not committed, so build it here.
+[tool.vercel.scripts]
+build = "python manage.py tailwind build"
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]

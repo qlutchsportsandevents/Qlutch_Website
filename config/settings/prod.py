@@ -6,6 +6,18 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")  # required: fails loudly if missing
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
+# On Vercel the landing project owns the public domain and forwards Django's paths to this
+# project, so the visitor's host arrives in X-Forwarded-Host. Vercel's own hostnames for this
+# deployment are allowed too, so health checks and previews work.
+USE_X_FORWARDED_HOST = True
+for _host in (env("VERCEL_URL", default=""), env("VERCEL_PROJECT_PRODUCTION_URL", default="")):
+    if _host and _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
+
+# Serverless: each request may land on a fresh instance, so don't hold connections open.
+# Use Neon's pooled connection string (host contains "-pooler") for DATABASE_URL.
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=0)  # noqa: F405
+
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
 SESSION_COOKIE_SECURE = True

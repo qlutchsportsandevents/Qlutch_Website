@@ -1,0 +1,80 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": [
+    "bom1"
+  ],
+  "rewrites": [
+    {
+      "source": "/live",
+      "destination": "https://qlutch-django.vercel.app/live/"
+    },
+    {
+      "source": "/me",
+      "destination": "https://qlutch-django.vercel.app/me/"
+    },
+    {
+      "source": "/live/:path*",
+      "destination": "https://qlutch-django.vercel.app/live/:path*"
+    },
+    {
+      "source": "/m/:path*",
+      "destination": "https://qlutch-django.vercel.app/m/:path*"
+    },
+    {
+      "source": "/t/:path*",
+      "destination": "https://qlutch-django.vercel.app/t/:path*"
+    },
+    {
+      "source": "/score/:path*",
+      "destination": "https://qlutch-django.vercel.app/score/:path*"
+    },
+    {
+      "source": "/staff/:path*",
+      "destination": "https://qlutch-django.vercel.app/staff/:path*"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://qlutch-django.vercel.app/admin/:path*"
+    },
+    {
+      "source": "/accounts/:path*",
+      "destination": "https://qlutch-django.vercel.app/accounts/:path*"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://qlutch-django.vercel.app/api/:path*"
+    },
+    {
+      "source": "/static/:path*",
+      "destination": "https://qlutch-django.vercel.app/static/:path*"
+    },
+    {
+      "source": "/me/:path*",
+      "destination": "https://qlutch-django.vercel.app/me/:path*"
+    },
+    {
+      "source": "/p/:path*",
+      "destination": "https://qlutch-django.vercel.app/p/:path*"
+    },
+    {
+      "source": "/teams/:path*",
+      "destination": "https://qlutch-django.vercel.app/teams/:path*"
+    },
+    {
+      "source": "/join/:path*",
+      "destination": "https://qlutch-django.vercel.app/join/:path*"
+    },
+    {
+      "source": "/healthz/:path*",
+      "destination": "https://qlutch-django.vercel.app/healthz/:path*"
+    },
+    {
+      "source": "/sw.js",
+      "destination": "https://qlutch-django.vercel.app/sw.js"
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "destination": "https://qlutch-django.vercel.app/manifest.webmanifest"
+    }
+  ]
+}

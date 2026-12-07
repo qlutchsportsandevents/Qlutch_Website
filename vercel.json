@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["bom1"],
+  "functions": {
+    "config/wsgi.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{landing/**,e2e/**,docs/**,assets/**,**/tests/**,**/test_*.py,node_modules/**,.venv/**,media/**}"
+    }
+  }
+}

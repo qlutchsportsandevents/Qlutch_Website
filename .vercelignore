@@ -1,0 +1,7 @@
+e2e/
+docs/
+.venv/
+media/
+staticfiles/
+.env
+*.sqlite3
