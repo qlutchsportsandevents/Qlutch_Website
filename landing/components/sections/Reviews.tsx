@@ -48,7 +48,7 @@ export default function Reviews() {
     <section id="reviews" ref={root} aria-labelledby="reviews-title" className="overflow-hidden bg-panel py-28 md:py-40">
       <div className="wrap">
         <div className="mb-12 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <SectionHead id="reviews" index="05" title="What players say" meta="Reviews from Google, Instagram and the teams themselves." />
+          <SectionHead id="reviews" index="06" title="What players say" meta="Reviews from Google, Instagram and the teams themselves." />
           {brand.googleReviewUrl ? (
             <a data-reveal href={brand.googleReviewUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost shrink-0">
               <GoogleG size={18} />

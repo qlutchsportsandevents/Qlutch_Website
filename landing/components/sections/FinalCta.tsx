@@ -44,9 +44,17 @@ export default function FinalCta() {
           ))}
         </h2>
         <div className="mt-12 flex flex-col gap-8 md:mt-16 md:flex-row md:items-end md:justify-between">
-          <p data-reveal className="max-w-md text-lg text-muted md:text-xl">
-            {cta.text}
-          </p>
+          <div data-reveal className="max-w-md">
+            <p className="text-lg text-muted md:text-xl">{cta.text}</p>
+            {brand.phone && (
+              <p className="mt-4 text-muted">
+                Or call / WhatsApp{" "}
+                <a href={brand.whatsappUrl ?? `tel:${brand.phone.replace(/[^\d+]/g, "")}`} target="_blank" rel="noopener noreferrer" className="link-sweep font-semibold text-steel">
+                  {brand.phone}
+                </a>
+              </p>
+            )}
+          </div>
           <div data-reveal className="flex flex-col gap-3 sm:flex-row">
             <MagneticButton href={brand.registerUrl}>Register via Instagram</MagneticButton>
             <MagneticButton href={brand.instagramUrl} variant="ghost" icon={<InstagramIcon size={18} />}>

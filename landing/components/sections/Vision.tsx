@@ -67,7 +67,7 @@ export default function Vision() {
           Where Qlutch goes next
         </h2>
         <p data-reveal className="flex items-baseline gap-3 text-lg text-muted">
-          <span className="font-semibold text-papaya tabular-nums">07</span>
+          <span className="font-semibold text-papaya tabular-nums">08</span>
           Future vision
         </p>
       </div>

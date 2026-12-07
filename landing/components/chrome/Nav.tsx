@@ -78,7 +78,7 @@ export default function Nav() {
           <Logo size={scrolled || open ? 30 : 36} />
         </a>
 
-        <ul className="hidden items-center gap-7 lg:flex">
+        <ul className="hidden items-center gap-5 lg:flex xl:gap-7">
           {SECTIONS.map((s) => (
             <li key={s.id}>
               <a

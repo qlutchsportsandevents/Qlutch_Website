@@ -21,7 +21,7 @@ export default function Sports() {
       <div className="wrap">
         <SectionHead
           id="sports"
-          index="06"
+          index="07"
           title="Sports we organise"
           meta="Cricket today. More sports on the way."
           className="mb-14"

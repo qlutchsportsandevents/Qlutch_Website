@@ -9,12 +9,6 @@ import { gsap, MQ, useGSAP } from "@/lib/gsap";
 import { useReveal } from "@/components/ui/useReveal";
 import SectionHead from "./SectionHead";
 
-const FACTS = [
-  { k: "Plays", v: "State and TNCA league cricket" },
-  { k: "Bowls", v: "Left-arm spin" },
-  { k: "From", v: "Chennai" },
-];
-
 export default function Founder() {
   const root = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -71,10 +65,10 @@ export default function Founder() {
               <div className="founder-img absolute -inset-y-[10%] inset-x-0">
                 <Image
                   src={founder.photo}
-                  alt={`${founder.name}, founder of Qlutch`}
+                  alt={`${founder.fullName}, founder of Qlutch, in his playing kit`}
                   fill
                   sizes="(min-width: 1024px) 40vw, 92vw"
-                  className="object-cover"
+                  className="object-cover object-top"
                 />
               </div>
             ) : (
@@ -87,7 +81,7 @@ export default function Founder() {
             )}
             {/* name plate */}
             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-ground/70 px-5 py-4 backdrop-blur-md">
-              <span className="display text-3xl">{founder.name}</span>
+              <span className="display text-3xl">{founder.fullName}</span>
               <span className="text-sm text-muted">{founder.role}</span>
             </div>
           </m.div>
@@ -113,7 +107,7 @@ export default function Founder() {
           </div>
 
           <dl className="mt-10 grid grid-cols-1 border-t border-line sm:grid-cols-3">
-            {FACTS.map((f, i) => (
+            {founder.facts.map((f, i) => (
               <div key={f.k} data-reveal className={`border-b border-line py-5 sm:border-b-0 ${i ? "sm:border-l sm:pl-6" : ""}`}>
                 <dt className="label text-dim">{f.k}</dt>
                 <dd className="mt-2 font-semibold">{f.v}</dd>
@@ -124,10 +118,12 @@ export default function Founder() {
           <figure data-reveal className="mt-10">
             {founder.quote ? (
               <>
-                <blockquote className="border-l-2 border-papaya pl-6 text-2xl leading-snug font-semibold md:text-3xl">
-                  “{founder.quote}”
+                <blockquote className="display border-l-[3px] border-papaya pl-6 text-[clamp(2.75rem,5.5vw,4.75rem)]">
+                  <span aria-hidden="true" className="text-papaya">“</span>
+                  {founder.quote}
+                  <span aria-hidden="true" className="text-papaya">”</span>
                 </blockquote>
-                <figcaption className="mt-4 pl-6 text-base text-muted">{founder.name}</figcaption>
+                <figcaption className="mt-4 pl-7 text-base text-muted">{founder.fullName}, founder</figcaption>
               </>
             ) : (
               <div className="placeholder flex items-start gap-4 rounded-sm p-6">
@@ -139,6 +135,25 @@ export default function Founder() {
               </div>
             )}
           </figure>
+        </div>
+
+        {/* The team */}
+        <div className="lg:col-span-12">
+          <h3 data-reveal className="display text-4xl md:text-5xl">
+            The team
+          </h3>
+          <ul className="mt-8 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+            {site.team.map((m) => (
+              <li
+                key={m.name}
+                data-reveal
+                className="group border-b border-line py-5 sm:pr-8"
+              >
+                <p className="text-lg font-semibold transition-colors group-hover:text-papaya">{m.name}</p>
+                <p className="mt-1 text-muted">{m.role}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>

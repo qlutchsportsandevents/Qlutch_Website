@@ -7,15 +7,15 @@ import { X } from "lucide-react";
 import { lockScroll } from "@/lib/scroll";
 
 export type LightboxMedia = {
-  mp4: string;
-  webm?: string;
-  poster: string;
   title: string;
   meta?: string;
   vertical?: boolean;
-};
+} & (
+  | { kind?: "video"; mp4: string; webm?: string; poster: string }
+  | { kind: "image"; src: string; alt: string; width: number; height: number }
+);
 
-/** Fullscreen player with sound. Esc or the close button ends it; focus stays inside. */
+/** Fullscreen photo or video (with sound). Esc or the close button ends it; focus stays inside. */
 export default function Lightbox({
   media,
   onClose,
@@ -75,7 +75,7 @@ export default function Lightbox({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Close video"
+            aria-label={media.kind === "image" ? "Close photo" : "Close video"}
             className="absolute top-4 right-4 grid h-12 w-12 place-items-center rounded-full bg-panel-2 text-steel transition-transform hover:scale-105 active:scale-95 md:top-6 md:right-6"
           >
             <X size={22} />
@@ -87,6 +87,16 @@ export default function Lightbox({
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className={`flex max-h-full flex-col gap-3 ${media.vertical ? "w-auto" : "w-full max-w-5xl"}`}
           >
+            {media.kind === "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={media.src}
+                alt={media.alt}
+                width={media.width}
+                height={media.height}
+                className="max-h-[80vh] w-full rounded-sm object-contain"
+              />
+            ) : (
             <video
               controls
               autoPlay
@@ -99,6 +109,7 @@ export default function Lightbox({
               {media.webm && <source src={media.webm} type="video/webm" />}
               <source src={media.mp4} type="video/mp4" />
             </video>
+            )}
             <figcaption className="text-sm text-muted">
               <span className="font-semibold text-steel">{media.title}</span>
               {media.meta && <span> · {media.meta}</span>}

@@ -25,15 +25,19 @@ Everything the page says is in **`content/site.ts`**. You never need to touch th
 | Stats strip (real numbers only) | `stats` | — |
 | Marquee words | `marquee` | — |
 | About text | `about` | — |
-| Founder photo and quote | `founder.photo`, `founder.quote` | a labelled placeholder slot |
+| Founder photo, quote, bio and facts | `founder` | a labelled placeholder slot for photo/quote |
+| The team | `team` | — |
+| What we do (tournaments, corporate events) | `about.offers` | — |
+| Season 1 facts and photo mosaic | `season1` (first photo gets the big tile) | — |
+| Coming up fixtures | `fixtures` (`kind`: `open` or `corporate`) | — |
 | Goal and pillars | `goal` | — |
-| Tournament clips | `clips` | labelled placeholder tiles |
+| Tournament clips (under Season 1) | `clips` | labelled placeholder tiles |
 | Google reviews / Instagram comments / video testimonials | `reviews.google`, `reviews.instagram`, `reviews.video` | labelled placeholder cards |
 | "Review us on Google" link | `brand.googleReviewUrl` | a disabled "Soon" button |
 | Sports and their status | `sports` (`organised` or `coming_soon`) | — |
 | Future vision timeline | `vision` | — |
 | Sponsors | `sponsors` | strip hidden |
-| Phone, email, Instagram | `brand` | — |
+| Phone, email, WhatsApp, Instagram, tagline | `brand` | — |
 
 Never put made-up reviews or quotes in the file: empty lists already show honest placeholders.
 
@@ -68,6 +72,17 @@ library grows past ~20 clips, move them to a video host such as Cloudinary and p
 full URLs in `mp4`, `webm` and `poster`; nothing else changes.
 
 Video testimonials use the same script; paste them into `reviews.video` instead.
+
+### Adding photos
+
+Convert to WebP (keeps the page fast) and put them in `public/images`:
+
+```bash
+cwebp -q 80 photo.jpg -o public/images/season2-final.webp
+```
+
+Then add `{ src, alt, width, height }` to a `photos` list. `alt` describes what is in the
+picture; width and height are the file's pixel size (`sips -g pixelWidth -g pixelHeight file`).
 
 ## Share image
 

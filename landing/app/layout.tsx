@@ -8,9 +8,9 @@ import "./globals.css";
 const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-const title = "Qlutch | Turf cricket tournaments in Chennai";
+const title = "Qlutch Sports & Events | Cricket tournaments and corporate sports in Chennai";
 const description =
-  "Qlutch runs 7-a-side, 6-over tennis-ball cricket tournaments in Chennai. Venue, fixtures, scoring and prizes handled. Register your team on Instagram.";
+  "Qlutch runs cricket tournaments for teams and sports events for companies in Chennai. Season 1, the Qlutch Champions Trophy: 8 teams, 15 matches in one day. Register your team on Instagram.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.brand.siteUrl),

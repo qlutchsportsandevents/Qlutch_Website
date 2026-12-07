@@ -54,8 +54,8 @@ export default function Hero() {
             Register a team
             <ArrowUpRight size={18} className="btn-icon" aria-hidden />
           </a>
-          <a href="#clips" className="btn btn-ghost">
-            Watch the clips
+          <a href="#season-1" className="btn btn-ghost">
+            See Season 1
             <ArrowDown size={18} aria-hidden />
           </a>
         </div>

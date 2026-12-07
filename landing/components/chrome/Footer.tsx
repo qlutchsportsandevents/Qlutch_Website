@@ -1,4 +1,4 @@
-import { Mail, Phone } from "lucide-react";
+import { Mail, MessageCircle, Phone } from "lucide-react";
 import { site } from "@/content/site";
 import { InstagramIcon } from "@/components/ui/Icons";
 import Logo from "@/components/ui/Logo";
@@ -12,7 +12,10 @@ export default function Footer() {
       <div className="wrap grid gap-12 md:grid-cols-12">
         <div className="md:col-span-5">
           <Logo size={34} />
-          <p className="mt-5 max-w-sm text-muted">{brand.fullForm}. Sports tournaments in {brand.city}.</p>
+          <p className="display mt-6 text-3xl md:text-4xl">{brand.signoff}</p>
+          <p className="mt-4 max-w-sm text-muted">
+            {brand.company}: {brand.fullForm}. Tournaments and corporate sports events in {brand.city}.
+          </p>
         </div>
 
         <nav aria-label="Footer" className="md:col-span-3">
@@ -47,6 +50,14 @@ export default function Footer() {
                 <span className="text-dim">Phone: to be added</span>
               )}
             </li>
+            {brand.whatsappUrl && (
+              <li>
+                <a href={brand.whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-3">
+                  <MessageCircle size={18} className="text-papaya" aria-hidden />
+                  <span className="link-sweep">WhatsApp us</span>
+                </a>
+              </li>
+            )}
             <li>
               {brand.email ? (
                 <a href={`mailto:${brand.email}`} className="inline-flex min-h-11 items-center gap-3 break-all">
@@ -61,7 +72,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="wrap mt-16 flex flex-col justify-between gap-3 border-t border-line pt-8 text-sm text-dim sm:flex-row">
-        <p>© {new Date().getFullYear()} Qlutch. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} {brand.company}. All rights reserved.</p>
         <p>
           {brand.city} · Est. {brand.founded}
         </p>

@@ -62,6 +62,22 @@ export default function About() {
             ))}
           </ul>
         </div>
+
+        {/* What we do: the two kinds of work */}
+        <ul className="grid gap-3 md:grid-cols-2 md:gap-4 lg:col-span-12">
+          {about.offers.map((o, i) => (
+            <li
+              key={o.title}
+              data-reveal
+              className="group panel-edge relative overflow-hidden rounded-sm bg-panel p-7 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 md:p-9"
+            >
+              <span aria-hidden="true" className="absolute top-0 left-0 h-[3px] w-full origin-left scale-x-0 bg-papaya transition-transform duration-500 group-hover:scale-x-100" />
+              <p className="text-sm font-semibold text-papaya tabular-nums">0{i + 1}</p>
+              <h3 className="display mt-4 text-4xl md:text-5xl">{o.title}</h3>
+              <p className="mt-4 max-w-lg text-lg leading-relaxed text-muted">{o.text}</p>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

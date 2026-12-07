@@ -86,6 +86,28 @@ export interface VisionStep {
   points: string[];
 }
 
+export interface Photo {
+  /** Path in /public, e.g. "/images/season1-group.webp" */
+  src: string;
+  /** Describe what is in the picture, for screen readers. */
+  alt: string;
+  width: number;
+  height: number;
+}
+
+export interface TeamMember {
+  name: string;
+  role: string;
+}
+
+export interface Fixture {
+  /** Shown as written, e.g. "December" or "12 Jan" */
+  when: string;
+  title: string;
+  detail: string;
+  kind: "open" | "corporate";
+}
+
 export interface Sponsor {
   name: string;
   /** What they sponsored, shown under the name. */
@@ -102,6 +124,10 @@ const instagram = "qlutch_sports";
 export const site = {
   brand: {
     name: "Qlutch",
+    /** Longer name, used in the footer and page title. */
+    company: "Qlutch Sports & Events",
+    tagline: "Unleash your inner athlete",
+    signoff: "Play. Compete. Qlutch it.",
     fullForm: "Quality League United Tournaments and Championships",
     city: "Chennai",
     founded: 2026,
@@ -114,6 +140,8 @@ export const site = {
     /** Footer contact. null shows a placeholder. */
     phone: "+91 89399 15512" as string | null,
     email: "qlutchsportsandevents@gmail.com" as string | null,
+    /** WhatsApp chat link for the same number (country code, no + or spaces). */
+    whatsappUrl: "https://wa.me/918939915512" as string | null,
     /**
      * The live address, used for share previews. On Vercel this is filled in
      * automatically from the domain Vercel gives the project; set it here once you
@@ -128,7 +156,7 @@ export const site = {
     /** Each string is one line of the big headline. */
     headline: ["Play like", "it's the", "final."],
     pitch:
-      "Turf cricket tournaments in Chennai, run start to finish by Qlutch. You bring the team. We handle the rest.",
+      "Cricket tournaments for teams and sports events for companies, run start to finish by Qlutch in Chennai. You bring the team. We handle the rest.",
     badge: "Chennai · Est. 2026",
     /**
      * Optional looping background clip (muted). null shows the animated ball instead.
@@ -139,10 +167,10 @@ export const site = {
 
   /** Only real numbers. These count up when scrolled into view. */
   stats: [
-    { value: 8, label: "Teams" },
+    { value: 8, label: "Teams in Season 1" },
+    { value: 15, label: "Matches in one day" },
+    { value: 6, label: "Overs a side" },
     { value: 7, suffix: "-a-side", label: "Players a team" },
-    { value: 6, label: "Overs an innings" },
-    { value: 1, suffix: "-day", label: "Format" },
   ] satisfies Stat[],
 
   marquee: [
@@ -152,33 +180,91 @@ export const site = {
     "Play like it's the final",
     "Chennai",
     "Turn up and play",
-    "Inter-corporate leagues next",
+    "Unleash your inner athlete",
+    "Corporate sports events",
+    "Play. Compete. Qlutch it.",
   ],
 
   about: {
     heading: "We run the tournament. You play it.",
     /** Each string reveals as its own line. */
     lines: [
-      "Qlutch is a sports event company from Chennai.",
-      "We book the turf, set the fixtures and keep the score.",
-      "We sort the prizes and make the day feel like a final.",
+      "Qlutch is a sports and event management company from Chennai.",
+      "We organise tournaments for teams and players, and sports events for companies.",
+      "We play competitive sport ourselves, so we care about fair rules, good umpiring and a well-run match day.",
       "Teams just turn up and play.",
     ],
-    handles: ["Venue", "Fixtures", "Scoring", "Prizes", "Match-day experience"],
+    handles: ["Venue", "Fixtures", "Umpiring", "Scoring", "Prizes"],
+    /** The two kinds of work, shown as cards. */
+    offers: [
+      {
+        title: "Sports tournaments",
+        text: "Open and league tournaments for local and community teams, from box cricket to full-day multi-sport events.",
+      },
+      {
+        title: "Corporate events",
+        text: "Sports days, inter-company tournaments and in-house leagues for companies, including selection trials for company teams.",
+      },
+    ],
   },
 
   founder: {
     name: "Aaditya",
+    fullName: "B. Aaditya",
     role: "Founder, Qlutch",
     bio: [
-      "Aaditya founded Qlutch and runs it with a team of four.",
-      "He has played state and TNCA league cricket as a left-arm spinner from Chennai, so he knows what a well-run tournament feels like from the middle.",
+      "Aaditya founded Qlutch and runs it with a small team of people who play the game themselves.",
+      "He is a left-arm spinner who plays 1st Division league cricket in Chennai, so he knows what a well-run tournament feels like from the middle.",
     ],
-    /** Portrait photo path, e.g. "/images/aaditya.jpg". null shows a placeholder slot. */
-    photo: null as string | null,
+    /** Short facts shown under the bio. */
+    facts: [
+      { k: "Plays", v: "1st Division league, Chennai" },
+      { k: "Bowls", v: "Left-arm spin" },
+      { k: "Also", v: "State and TNCA league cricket" },
+    ],
+    /** Portrait photo path, e.g. "/images/aaditya.webp". null shows a placeholder slot. */
+    photo: "/images/aaditya.webp" as string | null,
     /** Aaditya's own words only. null shows a placeholder slot. Never invent one. */
-    quote: null as string | null,
+    quote: "Unleash your inner athlete." as string | null,
   },
+
+  /** The people behind Qlutch, shown under the founder. */
+  team: [
+    { name: "Aditya Nathan", role: "Plays 2nd Division cricket for MCC" },
+    { name: "Shreyas", role: "Works at EY and plays for the Eccentrics league team" },
+    { name: "Anirudh", role: "Advocate; plays 2nd Division cricket for Egmore" },
+    { name: "Siva", role: "Works at Santan" },
+    { name: "Aadarsh", role: "Editor; first-year B.Tech (AI) student at Newton School of Technology" },
+    { name: "Taher Hamid", role: "Official photographer; owner of Hamid Traders" },
+  ] satisfies TeamMember[],
+
+  /** Season 1, shown with its photos in the Season 1 section. */
+  season1: {
+    name: "Qlutch Champions Trophy",
+    date: "2026-12-05",
+    venue: "OMR Sports Arena, Chennai",
+    summary:
+      "Our first tournament: 8 teams of box cricket, 15 matches in one day, 6 overs a side.",
+    /** The first photo gets the big tile, the second a wide one. */
+    photos: [
+      { src: "/images/season1-group.webp", alt: "Players and organisers with the trophies and medals after the Qlutch Champions Trophy", width: 1450, height: 760 },
+      { src: "/images/season1-huddle.webp", alt: "Players talking on the turf between matches", width: 1059, height: 706 },
+      { src: "/images/season1-team-yellow.webp", alt: "A team in yellow and black shirts posing with a trophy", width: 1300, height: 860 },
+      { src: "/images/season1-trophy-team.webp", alt: "A team holding up a trophy in front of a cricket mural", width: 1090, height: 722 },
+      { src: "/images/season1-presentation-1.webp", alt: "A trophy being presented to a player", width: 730, height: 560 },
+      { src: "/images/season1-presentation-2.webp", alt: "A trophy being presented to a player on the turf", width: 920, height: 710 },
+      { src: "/images/season1-trophies.webp", alt: "A team with their medals and trophies on the turf", width: 840, height: 700 },
+      { src: "/images/season1-team-talk.webp", alt: "Players gathered on the turf before a match", width: 900, height: 750 },
+    ] satisfies Photo[],
+  },
+
+  /** What's next. Update as dates are fixed. */
+  fixtures: [
+    { when: "December", kind: "open", title: "Box cricket tournament, open to all teams", detail: "Our next public tournament after Season 1." },
+    { when: "January", kind: "corporate", title: "Internal tennis-ball tournament", detail: "For the employees of a multinational bank." },
+    { when: "January", kind: "corporate", title: "Selection trials", detail: "For a corporate cricket team." },
+    { when: "February", kind: "open", title: "Semi-corporate tournament", detail: "A tournament for company and community teams." },
+  ] satisfies Fixture[],
 
   goal: {
     statement: "Every tournament run properly. Then a lot more of them.",
@@ -227,13 +313,16 @@ export const site = {
       title: "Turf tournaments in Chennai",
       points: [
         "One-day tennis-ball cricket tournaments",
-        "First one played 5 Dec 2026 at OMR Sports Arena",
+        "Season 1, the Qlutch Champions Trophy, played 5 Dec 2026",
       ],
     },
     {
       phase: "Next",
-      title: "Inter-corporate leagues",
-      points: ["Company teams, league format", "The same match-day standard"],
+      title: "Corporate events and inter-corporate leagues",
+      points: [
+        "Sports days, in-house leagues and selection trials",
+        "Inter-company tournaments with the same match-day standard",
+      ],
     },
     {
       phase: "Then",
@@ -248,11 +337,11 @@ export const site = {
 
   cta: {
     headline: ["Your team.", "Our tournament."],
-    text: "Message us on Instagram to put your team in the next one.",
+    text: "Register your team for our next tournament, or talk to us about a sports event for your company.",
   },
 
   /** Past and present sponsors. SiXiT sponsored the first tournament only. */
-  sponsors: [{ name: "SiXiT", note: "Sponsor, first tournament · 5 Dec 2026" }] as Sponsor[],
+  sponsors: [{ name: "SiXiT", logo: "/brand/sixit.png", note: "Season 1 sponsor · 5 Dec 2026" }] as Sponsor[],
 };
 
 export type Site = typeof site;

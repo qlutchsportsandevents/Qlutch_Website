@@ -8,7 +8,8 @@ import Marquee from "@/components/sections/Marquee";
 import About from "@/components/sections/About";
 import Founder from "@/components/sections/Founder";
 import Goal from "@/components/sections/Goal";
-import Clips from "@/components/sections/Clips";
+import Season1 from "@/components/sections/Season1";
+import ComingUp from "@/components/sections/ComingUp";
 import Reviews from "@/components/sections/Reviews";
 import Sports from "@/components/sections/Sports";
 import Vision from "@/components/sections/Vision";
@@ -27,7 +28,8 @@ export default function Home() {
         <About />
         <Founder />
         <Goal />
-        <Clips />
+        <Season1 />
+        <ComingUp />
         <Reviews />
         <Sports />
         <Vision />
