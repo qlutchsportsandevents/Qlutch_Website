@@ -4,7 +4,7 @@
   "functions": {
     "config/wsgi.py": {
       "maxDuration": 30,
-      "excludeFiles": "{landing/**,e2e/**,docs/**,assets/**,**/tests/**,**/test_*.py,node_modules/**,.venv/**,media/**}"
+      "excludeFiles": "{landing/**,e2e/**,docs/**,assets/**,**/tests/**,**/test_*.py,node_modules/**,.venv/**,media/**,.django_tailwind_cli/**}"
     }
   }
 }
