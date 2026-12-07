@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static qlutch %}
-{% block title %}Qlutch · Live box cricket tournaments{% endblock %}
+{% block title %}Qlutch · Tournaments in Chennai, scored live{% endblock %}
 {% block hx_headers %}{% endblock %}
 {% block body %}
 {% include "site/_header.html" with nav="matches" %}
@@ -24,7 +24,7 @@
     {# Timing tower: live first, then what's next, then results. #}
     <aside class="min-w-0 border-steel/10 lg:border-x lg:bg-panel/60" aria-labelledby="tower-h">
       <div class="flex items-baseline justify-between px-4 pt-6 pb-3 lg:pt-8">
-        <h1 id="tower-h" class="display text-[28px] leading-none lg:text-[32px]">Live timing</h1>
+        {% if featured %}<h1 id="tower-h" class="display text-3xl leading-none">Live timing</h1>{% else %}<h2 id="tower-h" class="display text-3xl leading-none">Live timing</h2>{% endif %}
         {% if tower %}<p class="label">{{ tower|length }} match{{ tower|length|pluralize:"es" }}</p>{% endif %}
       </div>
       {% if tower %}
@@ -50,7 +50,7 @@
     </aside>
 
     {# The featured match, as telemetry. #}
-    <section class="relative min-w-0 px-4 pb-8 lg:px-12 lg:pb-12" aria-label="Featured match">
+    <section class="relative min-w-0 px-4 pb-8 lg:px-12 lg:pb-12 {% if not featured %}max-lg:order-first{% endif %}" aria-label="{% if featured %}Featured match{% else %}About Qlutch{% endif %}">
       {% if featured %}
         <p class="pt-6 text-sm text-steel/55 lg:pt-8">{% if featured.tournament %}{{ featured.tournament.name }}{% else %}Friendly{% endif %}{% if featured.number %} · Match {{ featured.number }}{% endif %}{% if featured.venue %} · {{ featured.venue }}{% endif %}</p>
         <p id="live-status" class="sr-only" role="status"></p>
@@ -63,15 +63,32 @@
         </div>
         <script src="{% static 'js/live.js' %}" defer></script>
       {% else %}
+        {# Nothing live: the landing page. #}
         <div class="py-10 lg:py-16">
-          <p class="display max-w-3xl text-5xl lg:text-8xl">Box cricket, run like a race weekend.</p>
-          <p class="mt-5 max-w-xl text-lg text-steel/70">Every Qlutch match is scored ball by ball. When one starts, it goes live right here.</p>
-          {% if tournaments %}<a href="{% url 'tournaments:overview' tournaments.0.slug %}" class="btn btn-primary btn-inline mt-8 px-8">{{ tournaments.0.name }}</a>{% endif %}
+          <h1 class="display max-w-3xl text-5xl sm:text-6xl lg:text-8xl">Tournaments, run like a race weekend.</h1>
+          <p class="mt-5 max-w-xl text-lg text-steel/70 lg:text-xl">Qlutch runs its own tournaments in Chennai. Every match is scored live, and the tables, leaderboards and awards build themselves from the scores.</p>
+          {% if next_up %}
+            {% include "core/_next_up.html" with t=next_up %}
+          {% elif leading %}
+            <a href="{% url 'tournaments:overview' leading.slug %}" class="btn btn-primary btn-inline mt-8 px-8">Follow {{ leading.name }}</a>
+          {% elif tournaments %}
+            <a href="#tournaments" class="btn btn-primary btn-inline mt-8 px-8">See the tournaments</a>
+          {% endif %}
         </div>
       {% endif %}
     </section>
   </div>
 </div>
+
+{% if featured %}
+{# A match is live: say what Qlutch is in one line, under the action. #}
+<section class="border-b border-steel/10 bg-panel/40" aria-label="About Qlutch">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-6 lg:px-8">
+    <p class="max-w-3xl text-steel/70"><span class="display mr-1 text-xl text-steel">Qlutch runs its own tournaments in Chennai.</span> Every match is scored live, and the tables, leaderboards and awards build themselves from the scores.</p>
+    {% if next_up %}<a href="{% url 'tournaments:register' next_up.slug %}" class="btn btn-primary btn-inline shrink-0 px-6">Enter {{ next_up.name }}</a>{% endif %}
+  </div>
+</section>
+{% endif %}
 
 {% if tournaments %}
 <section id="tournaments" class="mx-auto max-w-7xl scroll-mt-20 px-4 py-12 lg:px-8 lg:py-16" aria-labelledby="t-h">
@@ -113,9 +130,31 @@
 </section>
 {% endif %}
 
+{% if champions %}
+<section id="champions" class="border-t border-steel/10" aria-labelledby="c-h">
+  <div class="mx-auto max-w-7xl px-4 py-12 lg:px-8 lg:py-16">
+    <h2 id="c-h" class="display text-4xl lg:text-6xl">Champions</h2>
+    <ol class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for c in champions %}
+      <li>
+        <a href="{% url 'tournaments:overview' c.tournament.slug %}" class="panel group flex h-full flex-col gap-5 p-5 transition-colors hover:bg-panel-2 lg:p-6">
+          <svg viewBox="0 0 24 24" class="size-7 text-papaya" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>
+          <span>
+            <span class="display block text-3xl group-hover:text-white lg:text-4xl">{{ c.team.name }}</span>
+            <span class="mt-1 block text-sm text-steel/60">Won {{ c.tournament.name }}{% if c.tournament.ends_on %} · {{ c.tournament.ends_on|date:"M Y" }}{% elif c.tournament.starts_on %} · {{ c.tournament.starts_on|date:"M Y" }}{% endif %}</span>
+          </span>
+          {% if c.mvp %}<span class="mt-auto border-t border-steel/8 pt-3 text-sm"><span class="text-steel/55">Player of the Tournament</span> <span class="font-semibold">{{ c.mvp.player.display_name }}</span></span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endif %}
+
 <footer class="border-t border-steel/10">
   <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-steel/50 lg:px-8">
-    <p>Qlutch · box cricket in Chennai</p>
+    <p>Qlutch · tournaments in Chennai</p>
     {% if is_staff %}<a href="{% url 'staff:index' %}" class="font-semibold text-steel/70 hover:text-steel">Staff</a>{% endif %}
   </div>
 </footer>

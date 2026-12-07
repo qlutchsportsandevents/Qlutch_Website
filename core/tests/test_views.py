@@ -49,3 +49,42 @@ def test_service_worker_and_manifest(client):
     assert {i["sizes"] for i in data["icons"]} == {"192x192", "512x512"}
     assert any(i.get("purpose") == "maskable" for i in data["icons"])
     assert 'rel="manifest"' in client.get("/").content.decode()
+
+
+@pytest.mark.django_db
+class TestHomeAsLandingPage:
+    def make(self):
+        from matches.tests.factories import make_group, make_team, make_tournament
+        from stats.models import TeamStanding
+        from tournaments.models import Tournament
+
+        a, _ = make_team("Avadi Aces", 3)
+        open_cup = make_tournament("Summer Cup")
+        open_cup.status = Tournament.Status.REGISTRATION
+        open_cup.save()
+        done = make_tournament("Spring Cup")
+        done.status = Tournament.Status.COMPLETED
+        done.save()
+        TeamStanding.objects.create(group=make_group(done, [a]), team=a, position=1)
+        return open_cup
+
+    def test_with_nothing_live_it_pitches_and_offers_entry(self, client):
+        open_cup = self.make()
+        html = client.get(reverse("core:home")).content.decode()
+        assert "<h1" in html
+        assert "Tournaments, run like a race weekend." in html
+        assert reverse("tournaments:register", args=[open_cup.slug]) in html
+        assert "Champions" in html
+        assert "Avadi Aces" in html
+        assert "Won Spring Cup" in html
+
+    def test_with_a_match_live_the_score_leads_and_entry_moves_to_a_strip(self, client):
+        from matches.tests.factories import make_match, make_team, start
+
+        open_cup = self.make()
+        a, b = make_team("Besant Blasters", 3), make_team("Chetpet Chargers", 3)
+        start(make_match(a, b), a[0])
+        html = client.get(reverse("core:home")).content.decode()
+        assert ">Live timing</h1>" in html
+        assert "Tournaments, run like a race weekend." not in html
+        assert f"Enter {open_cup.name}" in html

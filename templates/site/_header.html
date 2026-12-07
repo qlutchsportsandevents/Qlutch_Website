@@ -9,7 +9,6 @@
     <nav class="ml-auto flex items-center" aria-label="Site">
       <a href="{% url 'core:home' %}" class="nav-link"{% if nav == "matches" %} aria-current="page"{% endif %}>Matches</a>
       <a href="{% url 'core:home' %}#tournaments" class="nav-link">Tournaments</a>
-      <a href="{% url 'scorer:matches' %}" class="nav-link"{% if nav == "score" %} aria-current="page"{% endif %}>Score</a>
       <a href="{% url 'accounts:me' %}" class="nav-link -mr-2 sm:-mr-3"{% if nav == "account" %} aria-current="page"{% endif %}>Account</a>
     </nav>
   </div>

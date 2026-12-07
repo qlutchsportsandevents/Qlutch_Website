@@ -7,13 +7,15 @@ from django.views.decorators.http import require_GET
 
 @require_GET
 def home(request):
-    """The pit wall: every live, upcoming and recent match as one timing tower, the
-    featured live match as telemetry, and the tournaments Qlutch is running."""
-    from django.db.models import Prefetch
+    """The front door. With a match live it leads with the timing tower and the featured
+    match; with nothing live it is the landing page: what Qlutch is, the next tournament
+    taking entries, the tournaments, and past champions."""
+    from django.db.models import F, Prefetch
 
     from matches.models import Innings, Match
     from matches.public import tower_rows, visible_matches
     from matches.public_views import _live_fragment
+    from tournaments.champions import recent_champions
     from tournaments.models import Tournament
     from tournaments.tables import points_tables
 
@@ -29,6 +31,11 @@ def home(request):
     recent = list(matches.filter(status=Match.Status.COMPLETED).order_by("-updated_at")[:6])
     shown = Tournament.objects.filter(is_public=True).exclude(status=Tournament.Status.DRAFT)
     tournaments = list(shown[:6])
+    next_up = (
+        shown.filter(status=Tournament.Status.REGISTRATION)
+        .order_by(F("starts_on").asc(nulls_last=True), "pk")
+        .first()
+    )
     leading = next((t for t in tournaments if t.status == Tournament.Status.LIVE), None)
     standings = None
     if leading is not None:
@@ -45,6 +52,8 @@ def home(request):
             "tournaments": tournaments,
             "leading": leading,
             "standings": standings,
+            "next_up": next_up,
+            "champions": recent_champions(),
             "is_staff": is_admin(request.user),
         },
     )
