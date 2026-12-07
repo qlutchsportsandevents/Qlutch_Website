@@ -116,6 +116,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.context_processors.site",
             ],
         },
     },
@@ -157,3 +158,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 TAILWIND_CLI_SRC_CSS = "assets/css/source.css"
 TAILWIND_CLI_DIST_CSS = "css/tailwind.css"
 TAILWIND_CLI_VERSION = "4.3.5"  # pinned for reproducible builds
+
+# The public landing page (the Next.js site in landing/). On Vercel it is served at "/" on
+# the same domain; in development it runs on its own port.
+LANDING_URL = env("LANDING_URL", default="/")

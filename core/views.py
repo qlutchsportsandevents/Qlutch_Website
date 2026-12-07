@@ -1,15 +1,23 @@
+from django.conf import settings
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 
 @require_GET
+def root(request):
+    """The landing page owns "/". On Vercel a rewrite serves it before Django sees the
+    request; anywhere else (development, a misrouted request) send people there."""
+    url = settings.LANDING_URL
+    return redirect("core:home" if url in ("", "/") else url)
+
+
+@require_GET
 def home(request):
-    """The front door. With a match live it leads with the timing tower and the featured
-    match; with nothing live it is the landing page: what Qlutch is, the next tournament
-    taking entries, the tournaments, and past champions."""
+    """Live: the timing tower and the featured match, the tournaments, and past champions.
+    The landing page at "/" links here and shows the live score itself when a match is on."""
     from django.db.models import F, Prefetch
 
     from matches.models import Innings, Match

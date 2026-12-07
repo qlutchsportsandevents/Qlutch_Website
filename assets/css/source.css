@@ -257,7 +257,7 @@
     @apply bg-leather text-white;
   }
   .btn-inline {
-    @apply h-12 w-auto;
+    @apply inline-flex h-12 w-auto;
   }
 
   /* A full-width choice in a list: players, teams. */

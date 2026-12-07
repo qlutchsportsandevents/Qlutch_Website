@@ -1,7 +1,7 @@
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { site } from "@/content/site";
 import CountUp from "@/components/ui/CountUp";
-import HeroBall from "./HeroBall";
+import HeroStage from "./HeroStage";
 
 /**
  * Server component: the headline is in the HTML and enters with CSS (.hero-line),
@@ -26,7 +26,7 @@ export default function Hero() {
           <source src={hero.video.mp4} type="video/mp4" />
         </video>
       ) : (
-        <HeroBall className="hero-fade pointer-events-none absolute top-[4%] -right-[45%] -z-10 w-[105%] opacity-25 sm:top-[10%] sm:-right-[20%] sm:w-[80%] sm:opacity-40 lg:top-1/2 lg:right-[-4%] lg:w-[52%] lg:-translate-y-[55%] lg:opacity-100" />
+        <HeroStage slot="aside" />
       )}
 
       <div className="wrap flex flex-1 flex-col justify-center pb-10">
@@ -59,6 +59,8 @@ export default function Hero() {
             <ArrowDown size={18} aria-hidden />
           </a>
         </div>
+
+        <HeroStage slot="inline" />
       </div>
 
       {/* Stats strip: real numbers only */}

@@ -48,7 +48,7 @@ def test_service_worker_and_manifest(client):
     assert data["display"] == "standalone"
     assert {i["sizes"] for i in data["icons"]} == {"192x192", "512x512"}
     assert any(i.get("purpose") == "maskable" for i in data["icons"])
-    assert 'rel="manifest"' in client.get("/").content.decode()
+    assert 'rel="manifest"' in client.get(reverse("core:home")).content.decode()
 
 
 @pytest.mark.django_db
@@ -68,23 +68,30 @@ class TestHomeAsLandingPage:
         TeamStanding.objects.create(group=make_group(done, [a]), team=a, position=1)
         return open_cup
 
-    def test_with_nothing_live_it_pitches_and_offers_entry(self, client):
+    def test_with_nothing_live_it_says_so_and_offers_entry(self, client):
         open_cup = self.make()
         html = client.get(reverse("core:home")).content.decode()
-        assert "<h1" in html
-        assert "Tournaments, run like a race weekend." in html
+        assert "No match live right now." in html
         assert reverse("tournaments:register", args=[open_cup.slug]) in html
-        assert "Champions" in html
-        assert "Avadi Aces" in html
         assert "Won Spring Cup" in html
 
-    def test_with_a_match_live_the_score_leads_and_entry_moves_to_a_strip(self, client):
+    def test_with_a_match_live_the_score_leads(self, client):
         from matches.tests.factories import make_match, make_team, start
 
-        open_cup = self.make()
+        self.make()
         a, b = make_team("Besant Blasters", 3), make_team("Chetpet Chargers", 3)
         start(make_match(a, b), a[0])
         html = client.get(reverse("core:home")).content.decode()
         assert ">Live timing</h1>" in html
-        assert "Tournaments, run like a race weekend." not in html
-        assert f"Enter {open_cup.name}" in html
+        assert "No match live right now." not in html
+
+
+def test_live_page_lives_at_live(client):
+    assert reverse("core:home") == "/live/"
+
+
+def test_root_sends_people_to_the_landing_page(client, settings):
+    settings.LANDING_URL = "https://qlutch.example"
+    assert client.get("/")["Location"] == "https://qlutch.example"
+    settings.LANDING_URL = "/"
+    assert client.get("/")["Location"] == "/live/"

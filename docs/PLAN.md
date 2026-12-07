@@ -86,8 +86,8 @@ What we borrow:
 | Auth | django-allauth (Google only) | Uses only basic profile scopes, so no Google app verification review. |
 | API | Django REST Framework, `/api/v1/`, OpenAPI schema via drf-spectacular | Session auth for the web app; JWT (djangorestframework-simplejwt) for native clients, issued by exchanging a Google ID token. |
 | Live | HTMX polling every 4 s with ETag/304 | Channels only if polling load ever becomes a problem. |
-| Static / media | WhiteNoise for static files; Cloudflare R2 (S3-compatible) for profile photos | Render/Railway disks are ephemeral, so photos can't live on the web server. |
-| Deploy | **Render** (web service + managed Postgres, `render.yaml` blueprint) | Railway works too. Render's free Postgres expires, so budget for the paid starter tiers. |
+| Static / media | WhiteNoise for static files; Cloudflare R2 (S3-compatible) for profile photos | Serverless disks are ephemeral, so photos can't live on the web server. |
+| Deploy | **Vercel** (Next.js landing at `/`, Django as a Python function in `bom1`, joined by rewrites) + **Neon** Postgres (pooled) | Neither sleeps the way Render's free tier does; Neon wakes in about a second. Vercel Pro for commercial use. |
 | Quality | ruff, pytest, pytest-django, Hypothesis, coverage, Playwright (e2e), GitHub Actions CI | |
 | Time zone | `Asia/Kolkata` | |
 
@@ -454,7 +454,7 @@ each feature ship in the same milestone as its HTML views.
 | **M6** | Points table, leaderboards, awards | NRR matches hand-calculated examples; table updates when a match completes or a ball is edited; leaderboards with minimum qualifications; MVP; close tournament → awards with override. |
 | **M7** | Auth, profiles and teams | Google login; profile with private phone (visibility tests per role); create a team; invite link → WhatsApp share → join; captain transfer; **squad selection only allows signed-in players**; JWT exchange endpoint. |
 | **M8** | PWA and offline | Manifest + service worker; installable; Playwright test: go offline mid-over, score 8 balls including a wicket and an undo, reload the page, reconnect, and get exactly 8 server balls in the right order with no duplicates; retry storm test (each request sent 3×) leaves no duplicates. |
-| **M9** | Deploy | `render.yaml`; prod settings (HTTPS, HSTS, secure cookies, CSRF, `ALLOWED_HOSTS`); R2 media; Sentry (free tier) for errors; daily DB backup confirmed restorable; seed command for a demo tournament. |
+| **M9** | Deploy | `vercel.json` rewrites + Neon; prod settings (HTTPS, HSTS, secure cookies, CSRF, `ALLOWED_HOSTS`); R2 media; Sentry (free tier) for errors; daily DB backup confirmed restorable; seed command for a demo tournament. |
 | **M10** | Pilot (section 11) | Go/no-go decision with Aaditya. |
 
 **M3 build notes.**

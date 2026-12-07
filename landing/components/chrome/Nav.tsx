@@ -7,11 +7,13 @@ import { site } from "@/content/site";
 import { lockScroll, scrollToId } from "@/lib/scroll";
 import Logo from "@/components/ui/Logo";
 import { SECTIONS } from "./sections";
+import { appUrl, useLiveMatches } from "@/lib/live";
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const live = useLiveMatches().length > 0;
 
   // Shrink + blur once the page has moved.
   useEffect(() => {
@@ -91,6 +93,12 @@ export default function Nav() {
               </a>
             </li>
           ))}
+          <li>
+            <a href={appUrl("/live/")} className="link-sweep flex items-center gap-2 py-2 text-sm font-medium text-muted transition-colors hover:text-steel">
+              {live && <span className="pulse-dot" aria-hidden="true" />}
+              Live
+            </a>
+          </li>
         </ul>
 
         <div className="flex items-center gap-2">
@@ -146,6 +154,12 @@ export default function Nav() {
                   </a>
                 </m.li>
               ))}
+              <li className="border-b border-line">
+                <a href={appUrl("/live/")} className="display flex items-center justify-between py-4 text-5xl active:text-papaya">
+                  Live
+                  {live && <span className="pulse-dot" aria-hidden="true" />}
+                </a>
+              </li>
             </ul>
             <div className="wrap mt-8">
               <a
