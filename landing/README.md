@@ -29,6 +29,7 @@ Everything the page says is in **`content/site.ts`**. You never need to touch th
 | The team | `team` | — |
 | What we do (tournaments, corporate events) | `about.offers` | — |
 | Season 1 facts and photo mosaic | `season1` (first photo gets the big tile) | — |
+| Season 1 results (champion, knockouts, group tables, every match) | `season1.results` | — |
 | Coming up fixtures | `fixtures` (`kind`: `open` or `corporate`) | — |
 | Goal and pillars | `goal` | — |
 | Tournament clips (under Season 1) | `clips` | labelled placeholder tiles |

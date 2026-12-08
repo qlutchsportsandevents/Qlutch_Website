@@ -108,6 +108,35 @@ export interface Fixture {
   kind: "open" | "corporate";
 }
 
+export interface Innings {
+  team: string;
+  /** "runs/wickets", e.g. "75/1" */
+  score: string;
+  /** Overs batted, e.g. "5.1" */
+  overs: string;
+}
+
+export interface Result {
+  /** "Final", "Semi-final 1" or "Group A" */
+  stage: string;
+  /** Batted first. */
+  first: Innings;
+  second: Innings;
+  /** As CricHeroes words it, e.g. "won by 32 runs" (the winner's name is added). */
+  margin: string;
+  winner: "first" | "second";
+}
+
+export interface TableRow {
+  team: string;
+  played: number;
+  won: number;
+  lost: number;
+  points: number;
+  /** Net run rate, signed, e.g. "+3.560" */
+  nrr: string;
+}
+
 export interface Sponsor {
   name: string;
   /** What they sponsored, shown under the name. */
@@ -256,6 +285,54 @@ export const site = {
       { src: "/images/season1-trophies.webp", alt: "A team with their medals and trophies on the turf", width: 840, height: 700 },
       { src: "/images/season1-team-talk.webp", alt: "Players gathered on the turf before a match", width: 900, height: 750 },
     ] satisfies Photo[],
+
+    /** Results, from CricHeroes. Top two in each group went through to the semi-finals. */
+    results: {
+      source: "https://cricheroes.com/tournament/2292300/qlutch-champions-trophy-season-1/matches/past-matches",
+      champion: "Chengalpattu Street CRICKETERS",
+      runnerUp: "Tornadoz",
+      /** Final first, then the semi-finals. */
+      knockouts: [
+        { stage: "Final", first: { team: "Chengalpattu Street CRICKETERS", score: "75/1", overs: "6.0" }, second: { team: "Tornadoz", score: "43/5", overs: "5.1" }, margin: "won by 32 runs", winner: "first" },
+        { stage: "Semi-final 1", first: { team: "Tornadoz", score: "62/3", overs: "6.0" }, second: { team: "RETIRED VI", score: "57/1", overs: "6.0" }, margin: "won by 5 runs", winner: "first" },
+        { stage: "Semi-final 2", first: { team: "Chengalpattu Street CRICKETERS", score: "78/4", overs: "6.0" }, second: { team: "CricIT Super Kings", score: "26/5", overs: "4.1" }, margin: "won by 52 runs", winner: "first" },
+      ] satisfies Result[],
+      tables: [
+        {
+          name: "Group A",
+          rows: [
+            { team: "RETIRED VI", played: 3, won: 2, lost: 1, points: 4, nrr: "+3.560" },
+            { team: "CricIT Super Kings", played: 3, won: 2, lost: 1, points: 4, nrr: "+1.710" },
+            { team: "Og titans", played: 3, won: 2, lost: 1, points: 4, nrr: "-0.437" },
+            { team: "TopGun Falcons", played: 3, won: 0, lost: 3, points: 0, nrr: "-4.602" },
+          ] satisfies TableRow[],
+        },
+        {
+          name: "Group B",
+          rows: [
+            { team: "Chengalpattu Street CRICKETERS", played: 3, won: 2, lost: 1, points: 4, nrr: "+6.444" },
+            { team: "Tornadoz", played: 3, won: 2, lost: 1, points: 4, nrr: "+4.909" },
+            { team: "Black Knights", played: 3, won: 2, lost: 1, points: 4, nrr: "+3.091" },
+            { team: "KVI Maindans", played: 3, won: 0, lost: 3, points: 0, nrr: "-13.667" },
+          ] satisfies TableRow[],
+        },
+      ],
+      /** The 12 group matches, in the order they were played. */
+      league: [
+        { stage: "Group A", first: { team: "TopGun Falcons", score: "47/4", overs: "6.0" }, second: { team: "CricIT Super Kings", score: "51/3", overs: "4.5" }, margin: "won by 3 wickets", winner: "second" },
+        { stage: "Group A", first: { team: "Og titans", score: "44/2", overs: "6.0" }, second: { team: "RETIRED VI", score: "45/0", overs: "3.3" }, margin: "won by 7 wickets", winner: "second" },
+        { stage: "Group A", first: { team: "RETIRED VI", score: "78/0", overs: "6.0" }, second: { team: "TopGun Falcons", score: "30/4", overs: "6.0" }, margin: "won by 48 runs", winner: "first" },
+        { stage: "Group A", first: { team: "Og titans", score: "71/1", overs: "6.0" }, second: { team: "CricIT Super Kings", score: "65/4", overs: "6.0" }, margin: "won by 6 runs", winner: "first" },
+        { stage: "Group A", first: { team: "RETIRED VI", score: "59/3", overs: "6.0" }, second: { team: "CricIT Super Kings", score: "61/2", overs: "4.3" }, margin: "won by 4 wickets", winner: "second" },
+        { stage: "Group A", first: { team: "Og titans", score: "85/2", overs: "6.0" }, second: { team: "TopGun Falcons", score: "69/1", overs: "6.0" }, margin: "won by 16 runs", winner: "first" },
+        { stage: "Group B", first: { team: "Black Knights", score: "107/1", overs: "6.0" }, second: { team: "KVI Maindans", score: "35/5", overs: "5.2" }, margin: "won by 72 runs", winner: "first" },
+        { stage: "Group B", first: { team: "Chengalpattu Street CRICKETERS", score: "71/1", overs: "6.0" }, second: { team: "Tornadoz", score: "63/3", overs: "6.0" }, margin: "won by 8 runs", winner: "first" },
+        { stage: "Group B", first: { team: "Black Knights", score: "54/2", overs: "6.0" }, second: { team: "Chengalpattu Street CRICKETERS", score: "50/4", overs: "6.0" }, margin: "won by 4 runs", winner: "first" },
+        { stage: "Group B", first: { team: "Tornadoz", score: "116/4", overs: "6.0" }, second: { team: "KVI Maindans", score: "54/1", overs: "6.0" }, margin: "won by 62 runs", winner: "first" },
+        { stage: "Group B", first: { team: "Black Knights", score: "44/3", overs: "6.0" }, second: { team: "Tornadoz", score: "45/1", overs: "3.4" }, margin: "won by 8 wickets", winner: "second" },
+        { stage: "Group B", first: { team: "Chengalpattu Street CRICKETERS", score: "144/2", overs: "6.0" }, second: { team: "KVI Maindans", score: "32/4", overs: "6.0" }, margin: "won by 112 runs", winner: "first" },
+      ] satisfies Result[],
+    },
   },
 
   /** What's next. Update as dates are fixed. */

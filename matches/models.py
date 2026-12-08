@@ -104,6 +104,13 @@ class Match(TimeStampedModel):
     player_of_match = models.ForeignKey(
         "accounts.PlayerProfile", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    imported_scores = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="Final scores of a match scored somewhere else and imported, with no ball "
+        'log: {"a": {"runs", "wickets", "balls", "all_out"}, "b": {...}, "source": url}. '
+        "Team A batted first.",
+    )
     #: Bumped on every change to the ball log or result: drives polling ETags and the
     #: offline client's conflict checks.
     version = models.PositiveIntegerField(default=0, editable=False)
@@ -125,6 +132,26 @@ class Match(TimeStampedModel):
         b = self.team_b.name if self.team_b else (self.team_b_source or "TBD")
         label = f"{a} v {b}"
         return f"Match {self.number}: {label}" if self.number else label
+
+    @property
+    def imported_innings(self) -> list[dict]:
+        """The imported scores as display rows, batting order first; [] if not imported."""
+        if not self.imported_scores:
+            return []
+        bpo = 6
+        rows = []
+        for key, team in (("a", self.team_a), ("b", self.team_b)):
+            inn = self.imported_scores[key]
+            balls = inn["balls"]
+            rows.append(
+                {
+                    "team": team.name if team else "",
+                    "score": f"{inn['runs']}/{inn['wickets']}",
+                    "overs": f"{balls // bpo}.{balls % bpo}",
+                    "winner": bool(team) and team.pk == self.winner_id,
+                }
+            )
+        return rows
 
     @property
     def batting_first(self):

@@ -181,6 +181,16 @@ def table_record(match: Match) -> MatchRecord | None:
         # Points for the winner; zero runs and balls so NRR is untouched.
         empty = InningsFigure(0, 0, False)
         return MatchRecord(a, b, Outcome.WIN, match.winner_id, empty, empty)
+    if match.imported_scores and match.result_type == Match.ResultType.WIN:
+        # Scored elsewhere and imported: no ball log, just the two final scores.
+        rules = match.tournament.rules_or_default if match.tournament_id else None
+        quota = (rules.overs_per_innings * rules.balls_per_over) if rules else 36
+        figures = {
+            key: InningsFigure(inn["runs"], inn["balls"], bool(inn.get("all_out")))
+            for key, inn in match.imported_scores.items()
+            if key in ("a", "b")
+        }
+        return MatchRecord(a, b, Outcome.WIN, match.winner_id, figures["a"], figures["b"], quota)
     if match.rules_snapshot is None:  # abandoned before the toss
         return MatchRecord(a, b, Outcome.NO_RESULT)
     state = match_state(match)

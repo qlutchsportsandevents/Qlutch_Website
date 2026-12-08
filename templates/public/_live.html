@@ -3,7 +3,22 @@
 {# Shown on the match page and as the featured match on the home page. #}
 <div id="live" class="relative flex flex-1 flex-col" data-version="{{ match.version }}" data-announce="{{ announce }}"
      {% if polling %}hx-get="{% url 'public:live_fragment' match.pk %}" hx-trigger="every 4s [document.visibilityState === 'visible']" hx-swap="outerHTML"{% endif %}>
-  {% if s.stage == "scheduled" %}
+  {% if match.imported_scores %}
+    {# Scored elsewhere and imported: final scores only, no ball log or scorecard. #}
+    <section class="relative py-8 lg:py-12">
+      <h2 class="result-in display max-w-4xl text-5xl lg:text-7xl"><span class="sr-only">Result: </span>{{ match.result_text }}</h2>
+      <ol class="tower panel mt-8 max-w-3xl overflow-hidden">
+        {% for i in match.imported_innings %}
+          <li class="tower-row {% if forloop.first %}border-t-0{% endif %}">
+            <span class="pos{% if i.winner %} is-lead{% endif %}">{{ forloop.counter }}</span>
+            <span class="min-w-0"><span class="block truncate text-lg font-semibold">{{ i.team }}</span></span>
+            <span class="figure"><span class="text-2xl {% if i.winner %}text-steel{% else %}text-steel/70{% endif %}">{{ i.score }}</span> <span class="text-sm text-steel/50">{{ i.overs }} ov</span></span>
+          </li>
+        {% endfor %}
+      </ol>
+      <p class="mt-4 text-sm text-steel/55">Final scores only: this match was scored on CricHeroes, so there is no ball-by-ball scorecard here.</p>
+    </section>
+  {% elif s.stage == "scheduled" %}
     <section class="relative py-8 lg:py-12">
       <p class="display text-5xl lg:text-8xl">{{ match.team_a.name }} <span class="text-steel/30">v</span> {{ match.team_b.name }}</p>
       <p class="mt-3 text-sm font-semibold tracking-[0.14em] text-steel/60 uppercase">{% if match.status == "abandoned" %}Abandoned{% else %}Not started{% endif %}</p>

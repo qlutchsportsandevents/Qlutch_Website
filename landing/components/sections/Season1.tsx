@@ -8,6 +8,7 @@ import { useReveal } from "@/components/ui/useReveal";
 import VideoTile from "@/components/ui/VideoTile";
 import Lightbox, { type LightboxMedia } from "@/components/ui/Lightbox";
 import SectionHead from "./SectionHead";
+import Season1Results from "./Season1Results";
 
 const fmtDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -113,6 +114,8 @@ export default function Season1() {
             </li>
           ))}
         </ul>
+
+        <Season1Results />
 
         {/* Clips */}
         <div className="mt-20">
