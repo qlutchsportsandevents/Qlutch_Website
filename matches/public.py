@@ -48,7 +48,7 @@ def release() -> str:
     an old ETag get the new HTML instead of a 304 that pairs old markup with new styles.
     """
     base = Path(settings.BASE_DIR)
-    files = sorted((base / "templates" / "public").glob("*.html"))
+    files = sorted((base / "templates" / "spectator").glob("*.html"))
     files += [base / "static" / "css" / "tailwind.css"]
     digest = hashlib.sha1(usedforsecurity=False)
     for f in files:

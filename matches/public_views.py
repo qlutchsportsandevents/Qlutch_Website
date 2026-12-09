@@ -50,7 +50,7 @@ def _live_fragment(match) -> str:
     key = f"public:live:{match.pk}:{match.version}:{release()}"
     html = cache.get(key)
     if html is None:
-        html = render_to_string("public/_live.html", _live_context(match))
+        html = render_to_string("spectator/_live.html", _live_context(match))
         cache.set(key, html, LIVE_FRAGMENT_TTL)
     return html
 
@@ -60,7 +60,7 @@ def live(request, pk: int):
     match = _match(pk)
     return render(
         request,
-        "public/live.html",
+        "spectator/live.html",
         {"match": match, "live_html": _live_fragment(match), "current": "live"},
     )
 
@@ -77,7 +77,7 @@ def scorecard_page(request, pk: int):
         raise Http404("The scorecard starts at the toss.")
     return render(
         request,
-        "public/scorecard.html",
+        "spectator/scorecard.html",
         {"match": match, "cards": scorecard(match), "current": "scorecard"},
     )
 
@@ -89,6 +89,6 @@ def overs_page(request, pk: int):
         raise Http404("Over by over starts at the toss.")
     return render(
         request,
-        "public/overs.html",
+        "spectator/overs.html",
         {"match": match, "cards": scorecard(match), "current": "overs"},
     )

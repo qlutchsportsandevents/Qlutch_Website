@@ -2,7 +2,7 @@
 version: 1
 slug: "templates-core-home-html"
 primary_target: "templates/core/home.html"
-related_targets: ["templates/public/live.html","templates/tournaments/layout.html"]
+related_targets: ["templates/spectator/live.html","templates/tournaments/layout.html"]
 ---
 
 # Qlutch public site (home, match, tournament, team, player)

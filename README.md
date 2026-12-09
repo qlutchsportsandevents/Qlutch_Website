@@ -101,7 +101,7 @@ Anyone can open `/` (live, upcoming and recent matches) and, for each match, `/m
 - The rendered live fragment is also cached per match version (default local-memory
   cache). The cache key and the ETag also carry a release fingerprint of the public
   templates and built CSS (`matches.public.release()`), so a deploy never serves old markup.
-  Restart `runserver` after editing `templates/public/_live.html`.
+  Restart `runserver` after editing `templates/spectator/_live.html`.
 
 ### Running a tournament
 
