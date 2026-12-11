@@ -68,15 +68,16 @@ html.lenis body {
 .display {
   font-family: var(--font-display);
   text-transform: uppercase;
-  line-height: 0.88;
+  /* 0.92 keeps descenders off the caps below on multi-line headings */
+  line-height: 0.92;
   letter-spacing: 0.005em;
   font-weight: 400;
 }
 
 .label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -365,4 +366,155 @@ html.has-cursor [role="tab"] {
   from {
     opacity: 0;
   }
+}
+
+/* ---------- Marquee sport pictograms ----------
+   Each figure's moving part pivots on a joint (--ox/--oy, viewBox units).
+   Loops are 1.8–2.4s and offset so the figures never move in step. */
+.pg-move {
+  transform-box: view-box;
+  transform-origin: var(--ox) var(--oy);
+}
+.pg-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pg-bat {
+  animation: pg-bat 2s cubic-bezier(0.55, 0, 0.2, 1) infinite;
+}
+@keyframes pg-bat {
+  0%, 18% { transform: rotate(-95deg); }   /* backlift */
+  42% { transform: rotate(12deg); }        /* contact */
+  58% { transform: rotate(48deg); }        /* follow-through */
+  100% { transform: rotate(-95deg); }
+}
+.pg-ball-bat {
+  animation: pg-ball-bat 2s linear infinite;
+}
+@keyframes pg-ball-bat {
+  0%, 30% { transform: translate(14px, 6px); opacity: 0; }
+  36% { opacity: 1; }
+  42% { transform: translate(0, 0); opacity: 1; }
+  62% { transform: translate(30px, -34px); opacity: 0; }
+  100% { opacity: 0; }
+}
+.pg-bowl {
+  animation: pg-bowl 2.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  animation-delay: -0.6s;
+}
+@keyframes pg-bowl {
+  0%, 15% { transform: rotate(-150deg); }  /* arm back */
+  48% { transform: rotate(110deg); }       /* release */
+  70%, 100% { transform: rotate(210deg); } /* round and back to the start */
+}
+.pg-smash {
+  animation: pg-smash 1.8s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+  animation-delay: -0.3s;
+}
+@keyframes pg-smash {
+  0%, 25% { transform: rotate(-35deg); }
+  45% { transform: rotate(115deg); }
+  100% { transform: rotate(-35deg); }
+}
+.pg-shuttle {
+  animation: pg-shuttle 1.8s linear infinite;
+  animation-delay: -0.3s;
+}
+@keyframes pg-shuttle {
+  0%, 40% { transform: translate(-46px, 4px); opacity: 0; }
+  45% { transform: translate(-46px, 4px); opacity: 1; }
+  70% { transform: translate(10px, 70px); opacity: 0; }
+  100% { opacity: 0; }
+}
+.pg-kick {
+  animation: pg-kick 2.4s cubic-bezier(0.6, 0, 0.25, 1) infinite;
+  animation-delay: -1s;
+}
+@keyframes pg-kick {
+  0%, 20% { transform: rotate(35deg); }    /* leg back */
+  45% { transform: rotate(-62deg); }       /* strike */
+  60% { transform: rotate(-75deg); }
+  100% { transform: rotate(35deg); }
+}
+.pg-ball-kick {
+  animation: pg-ball-kick 2.4s linear infinite;
+  animation-delay: -1s;
+}
+@keyframes pg-ball-kick {
+  0%, 40% { transform: translate(0, 0); opacity: 1; }
+  65% { transform: translate(34px, -46px); opacity: 0; }
+  85% { transform: translate(0, 0); opacity: 0; }
+  100% { opacity: 1; }
+}
+.pg-spike {
+  animation: pg-spike 2s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+  animation-delay: -1.4s;
+}
+@keyframes pg-spike {
+  0%, 30% { transform: rotate(-20deg); }
+  48% { transform: rotate(140deg); }
+  100% { transform: rotate(-20deg); }
+}
+.pg-ball-spike {
+  animation: pg-ball-spike 2s linear infinite;
+  animation-delay: -1.4s;
+}
+@keyframes pg-ball-spike {
+  0%, 44% { transform: translate(0, 0); opacity: 1; }
+  70% { transform: translate(50px, 80px); opacity: 0; }
+  90% { transform: translate(0, 0); opacity: 0; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-move,
+  .pg-ball {
+    animation: none;
+  }
+}
+
+/* ---------- Team flip cards ---------- */
+.flip {
+  perspective: 1100px;
+}
+.flip-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+@media (hover: hover) {
+  .flip:hover .flip-inner {
+    transform: rotateY(180deg);
+  }
+}
+.flip[data-flipped="true"] .flip-inner {
+  transform: rotateY(180deg);
+}
+/* Reduced motion: no turn, the back simply fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner,
+  .flip:hover .flip-inner,
+  .flip[data-flipped="true"] .flip-inner {
+    transform: none;
+    transition: none;
+  }
+  .flip-back {
+    transform: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .flip:hover .flip-back,
+  .flip[data-flipped="true"] .flip-back {
+    opacity: 1;
+  }
+}
+/* Pause the figures while the strip is off screen (the class comes from Marquee.tsx). */
+.marquee:not(.is-live) .pg-move,
+.marquee:not(.is-live) .pg-ball {
+  animation-play-state: paused;
 }

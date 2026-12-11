@@ -53,7 +53,6 @@ export default function Season1() {
         <div className="mb-12 grid gap-8 lg:grid-cols-12 lg:items-end">
           <SectionHead
             id="season-1"
-            index="04"
             title={
               <>
                 Season 1<span className="block text-papaya">{season1.name}</span>
@@ -117,12 +116,12 @@ export default function Season1() {
 
         <Season1Results />
 
-        {/* Clips */}
+        {/* Clips: left off the page until there are real ones */}
+        {sortedClips.length > 0 && (
         <div className="mt-20">
-          <h3 data-reveal className="display text-4xl md:text-5xl">
+          <h3 data-reveal className="text-2xl font-bold tracking-tight md:text-[1.75rem]">
             Clips
           </h3>
-          {sortedClips.length ? (
             <ul className="mt-8 grid auto-rows-[220px] grid-cols-2 gap-3 md:auto-rows-[260px] md:grid-cols-4 md:gap-4">
               {sortedClips.map((c, i) => {
                 const big = i === 0;
@@ -143,7 +142,7 @@ export default function Season1() {
                     >
                       <span className="absolute inset-x-0 bottom-0 p-4 md:p-5">
                         <span className={`block font-bold ${big ? "text-2xl md:text-3xl" : "text-base"}`}>{c.title}</span>
-                        <span className="mt-1 block text-sm text-muted">
+                        <span className="mt-1 block text-[0.9375rem] text-muted">
                           {c.venue} · {fmtDate(c.date)}
                         </span>
                       </span>
@@ -152,23 +151,8 @@ export default function Season1() {
                 );
               })}
             </ul>
-          ) : (
-            <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-              {[0, 1, 2, 3].map((i) => (
-                <li
-                  key={i}
-                  data-reveal
-                  className={`placeholder flex aspect-[9/16] items-end rounded-sm p-5 ${i > 1 ? "hidden md:flex" : ""}`}
-                >
-                  <p className="text-sm text-muted">
-                    <span className="label mb-1 block text-papaya">Placeholder</span>
-                    {i === 0 ? "Clip slot. Add clips in content/site.ts → clips (see README)" : "Clip slot"}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
+        )}
       </div>
       <Lightbox media={open} onClose={() => setOpen(null)} />
     </section>

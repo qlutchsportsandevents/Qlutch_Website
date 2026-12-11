@@ -2,7 +2,9 @@ import Intro from "@/components/chrome/Intro";
 import Nav from "@/components/chrome/Nav";
 import ScrollProgress from "@/components/chrome/ScrollProgress";
 import Cursor from "@/components/chrome/Cursor";
+import MobileBar from "@/components/chrome/MobileBar";
 import Footer from "@/components/chrome/Footer";
+import { HAS_REVIEWS } from "@/components/chrome/sections";
 import Hero from "@/components/sections/Hero";
 import Marquee from "@/components/sections/Marquee";
 import About from "@/components/sections/About";
@@ -30,12 +32,13 @@ export default function Home() {
         <Goal />
         <Season1 />
         <ComingUp />
-        <Reviews />
+        {HAS_REVIEWS && <Reviews />}
         <Sports />
         <Vision />
         <FinalCta />
       </main>
       <Footer />
+      <MobileBar />
     </>
   );
 }

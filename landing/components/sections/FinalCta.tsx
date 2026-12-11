@@ -49,7 +49,7 @@ export default function FinalCta() {
             {brand.phone && (
               <p className="mt-4 text-muted">
                 Or call / WhatsApp{" "}
-                <a href={brand.whatsappUrl ?? `tel:${brand.phone.replace(/[^\d+]/g, "")}`} target="_blank" rel="noopener noreferrer" className="link-sweep font-semibold text-steel">
+                <a href={brand.whatsappRegisterUrl ?? `tel:${brand.phone.replace(/[^\d+]/g, "")}`} target="_blank" rel="noopener noreferrer" className="link-sweep font-semibold text-steel">
                   {brand.phone}
                 </a>
               </p>
@@ -65,7 +65,7 @@ export default function FinalCta() {
 
         {sponsors.length > 0 && (
           <div data-reveal className="mt-24 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-center sm:gap-12">
-            <h3 className="label text-dim">Sponsored by</h3>
+            <h3 className="label text-muted">Sponsored by</h3>
             <ul className="flex flex-wrap items-center gap-x-12 gap-y-4">
               {sponsors.map((s) => {
                 const inner = s.logo ? (

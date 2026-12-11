@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { site } from "@/content/site";
 import { gsap, MQ, useGSAP } from "@/lib/gsap";
 import { useReveal } from "@/components/ui/useReveal";
+import { sectionIndex } from "@/components/chrome/sections";
 
 /**
  * Desktop: the section pins and the three pillars come in one at a time as you scroll.
@@ -62,12 +63,15 @@ export default function Goal() {
     <section id="goal" ref={root} aria-labelledby="goal-title" className="relative overflow-hidden lg:h-[100svh]">
       <div className="wrap grid h-full gap-14 py-28 md:py-40 lg:grid-cols-12 lg:items-center lg:py-0">
         <div className="lg:col-span-6">
-          <h2 id="goal-title" data-reveal className="display text-[clamp(3rem,6vw,6rem)]">
+          <h2 id="goal-title" data-reveal className="display text-[clamp(2.5rem,min(5vw,8svh),4.75rem)]">
             {goal.statement}
           </h2>
           <p data-reveal className="mt-6 flex items-baseline gap-3 text-lg text-muted">
-            <span className="font-semibold text-papaya tabular-nums">03</span>
+            <span className="font-semibold text-papaya tabular-nums">{sectionIndex("goal")}</span>
             Our goal
+          </p>
+          <p data-reveal className="mt-8 max-w-xl text-lg leading-relaxed text-muted">
+            {goal.text}
           </p>
         </div>
 
@@ -78,7 +82,7 @@ export default function Goal() {
           <ol className="flex flex-col gap-10 lg:pl-10">
             {goal.pillars.map((p, i) => (
               <li key={p.title} className="pillar border-t border-line pt-6 lg:border-0 lg:pt-0">
-                <span className="pillar-num display text-5xl text-papaya lg:text-dim">0{i + 1}</span>
+                <span className="pillar-num display text-4xl text-papaya lg:text-dim">0{i + 1}</span>
                 <h3 className="mt-3 text-2xl font-bold tracking-tight md:text-3xl">{p.title}</h3>
                 <p className="mt-2 text-lg text-muted">{p.text}</p>
               </li>

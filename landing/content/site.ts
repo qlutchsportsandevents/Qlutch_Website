@@ -73,13 +73,6 @@ export interface VideoTestimonial {
   poster: string;
 }
 
-export interface Stat {
-  value: number;
-  /** Text right after the number, e.g. "-a-side" */
-  suffix?: string;
-  label: string;
-}
-
 export interface VisionStep {
   phase: "Now" | "Next" | "Then";
   title: string;
@@ -95,9 +88,14 @@ export interface Photo {
   height: number;
 }
 
+/** The moving sport figures in the marquee (components/ui/Pictograms.tsx). */
+export type FigureName = "batsman" | "bowler" | "smash" | "kick" | "spike";
+
 export interface TeamMember {
   name: string;
   role: string;
+  /** Square photo, e.g. "/images/team/shreyas.webp". Leave out to show their initials. */
+  photo?: string;
 }
 
 export interface Fixture {
@@ -164,13 +162,17 @@ export const site = {
     instagramUrl: `https://www.instagram.com/${instagram}/`,
     /** Opens a DM to Qlutch on Instagram. Used by every "Register a team" button. */
     registerUrl: `https://ig.me/m/${instagram}`,
-    /** Your Google Business "write a review" link. null hides nothing: the button shows as "coming soon". */
+    /** Your Google Business "write a review" link. null hides the button. */
     googleReviewUrl: null as string | null,
     /** Footer contact. null shows a placeholder. */
     phone: "+91 89399 15512" as string | null,
     email: "qlutchsportsandevents@gmail.com" as string | null,
     /** WhatsApp chat link for the same number (country code, no + or spaces). */
     whatsappUrl: "https://wa.me/918939915512" as string | null,
+    /** Same chat, with a registration message already typed in for the visitor. */
+    whatsappRegisterUrl: `https://wa.me/918939915512?text=${encodeURIComponent(
+      "Hi Qlutch, I'd like to register my team for your next tournament.\nTeam name: \nCaptain: ",
+    )}` as string | null,
     /**
      * The live address, used for share previews. On Vercel this is filled in
      * automatically from the domain Vercel gives the project; set it here once you
@@ -183,9 +185,9 @@ export const site = {
 
   hero: {
     /** Each string is one line of the big headline. */
-    headline: ["Play like", "it's the", "final."],
+    headline: ["UNLEASH", "YOUR", "INNER ATHLETE."],
     pitch:
-      "Cricket tournaments for teams and sports events for companies, run start to finish by Qlutch in Chennai. You bring the team. We handle the rest.",
+      "Driven by sport, built on experience. We organise competitive tournaments and corporate sporting events, bringing athletes' insights and professional execution to every game.",
     badge: "Chennai · Est. 2026",
     /**
      * Optional looping background clip (muted). null shows the animated ball instead.
@@ -194,36 +196,28 @@ export const site = {
     video: null as { mp4: string; webm?: string; poster: string } | null,
   },
 
-  /** Only real numbers. These count up when scrolled into view. */
-  stats: [
-    { value: 8, label: "Teams in Season 1" },
-    { value: 15, label: "Matches in one day" },
-    { value: 6, label: "Overs a side" },
-    { value: 7, suffix: "-a-side", label: "Players a team" },
-  ] satisfies Stat[],
-
+  /**
+   * The orange strip under the hero. Each word is followed by a moving sport figure:
+   * batsman, bowler, smash (badminton), kick (football) or spike (volleyball).
+   */
   marquee: [
-    "Tennis-ball cricket",
-    "7-a-side",
-    "6 overs",
-    "Play like it's the final",
-    "Chennai",
-    "Turn up and play",
-    "Unleash your inner athlete",
-    "Corporate sports events",
-    "Play. Compete. Qlutch it.",
-  ],
+    { text: "Cricket", figure: "batsman" },
+    { text: "Football", figure: "kick" },
+    { text: "Play like it's the final", figure: "bowler" },
+    { text: "Badminton", figure: "smash" },
+    { text: "Volleyball", figure: "spike" },
+    { text: "Unleash your inner athlete", figure: "batsman" },
+    { text: "Corporate sports events", figure: "kick" },
+    { text: "Play. Compete. Qlutch it.", figure: "smash" },
+  ] satisfies { text: string; figure: FigureName }[],
 
   about: {
-    heading: "We run the tournament. You play it.",
+    heading: "The Qlutch Way",
     /** Each string reveals as its own line. */
     lines: [
-      "Qlutch is a sports and event management company from Chennai.",
-      "We organise tournaments for teams and players, and sports events for companies.",
-      "We play competitive sport ourselves, so we care about fair rules, good umpiring and a well-run match day.",
-      "Teams just turn up and play.",
+      "Qlutch is a Chennai-based sports and event management company specialising in competitive tournaments and corporate sporting events. Founded by active competitive athletes, we bring firsthand game knowledge to ensure strict rules, certified umpiring and seamless match-day execution.",
+      "From open and league tournaments for local and community teams to corporate sports days, inter-company competitions and in-house leagues, we deliver engaging sporting experiences across multiple disciplines, including cricket, football, badminton, pickleball and volleyball. From planning and coordination to flawless event execution, we bring every game to life.",
     ],
-    handles: ["Venue", "Fixtures", "Umpiring", "Scoring", "Prizes"],
     /** The two kinds of work, shown as cards. */
     offers: [
       {
@@ -242,8 +236,8 @@ export const site = {
     fullName: "B. Aaditya",
     role: "Founder, Qlutch",
     bio: [
-      "Aaditya founded Qlutch and runs it with a small team of people who play the game themselves.",
-      "He is a left-arm spinner who plays 1st Division league cricket in Chennai, so he knows what a well-run tournament feels like from the middle.",
+      "Qlutch was founded by Aaditya, a competitive cricketer who brings firsthand experience of the game to sports and event management. A left-arm spin bowler competing in Chennai's 1st Division league cricket and a member of the Tamil Nadu Ranji Trophy probables, he understands the game from the player's perspective.",
+      "With experience across state-level and TNCA league cricket, Aaditya is driven by a vision to create professionally managed tournaments built on sporting integrity, fair competition and high standards of execution.",
     ],
     /** Short facts shown under the bio. */
     facts: [
@@ -254,15 +248,15 @@ export const site = {
     /** Portrait photo path, e.g. "/images/aaditya.webp". null shows a placeholder slot. */
     photo: "/images/aaditya.webp" as string | null,
     /** Aaditya's own words only. null shows a placeholder slot. Never invent one. */
-    quote: "Unleash your inner athlete." as string | null,
+    quote: "Play forever. Age never." as string | null,
   },
 
   /** The people behind Qlutch, shown under the founder. */
   team: [
-    { name: "Aditya Nathan", role: "Plays 2nd Division cricket for MCC" },
-    { name: "Shreyas", role: "Works at EY and plays for the Eccentrics league team" },
-    { name: "Anirudh", role: "Advocate; plays 2nd Division cricket for Egmore" },
-    { name: "Siva", role: "Works at Santan" },
+    { name: "Adityanathan", role: "Represents MCC in TNCA 2nd Division cricket" },
+    { name: "Shreyas", role: "Consultant at EY; has represented multiple teams in TNCA 3rd Division cricket" },
+    { name: "Anirudh", role: "Advocate; represents Egmore CC in TNCA 2nd Division cricket" },
+    { name: "Siva", role: "Works at Santan; recreational cricketer and badminton player" },
     { name: "Aadarsh", role: "Editor; first-year B.Tech (AI) student at Newton School of Technology" },
     { name: "Taher Hamid", role: "Official photographer; owner of Hamid Traders" },
   ] satisfies TeamMember[],
@@ -344,19 +338,20 @@ export const site = {
   ] satisfies Fixture[],
 
   goal: {
-    statement: "Every tournament run properly. Then a lot more of them.",
+    statement: "Promoting fitness. Building teams. Creating experiences.",
+    text: "Our goal is to inspire people to take up fitness while making it an enjoyable experience by encouraging active participation and team building through sport. As a sports and event management company, we strive to create professionally organised tournaments, engaging corporates and competitive platforms that bring people together. Through every event, we aim to promote healthier lifestyles, strengthen team spirit and deliver memorable sporting experiences built on passion, fair play and excellence.",
     pillars: [
       {
-        title: "Run every tournament properly",
-        text: "Fixtures on time, honest scoring, prizes paid on the day.",
+        title: "Promoting fitness",
+        text: "Inspiring people to take up fitness and making it an enjoyable experience.",
       },
       {
-        title: "Grow a regular circuit in Chennai",
-        text: "Not one-off events: a season of tournaments teams can plan around.",
+        title: "Building teams",
+        text: "Active participation and team spirit, built through sport.",
       },
       {
-        title: "Take that standard to inter-corporate leagues",
-        text: "The same match-day quality, built for company teams.",
+        title: "Creating experiences",
+        text: "Memorable sporting experiences built on passion, fair play and excellence.",
       },
     ],
   },

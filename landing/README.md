@@ -22,11 +22,10 @@ Everything the page says is in **`content/site.ts`**. You never need to touch th
 | What | Where in `content/site.ts` | Empty / `null` shows |
 | --- | --- | --- |
 | Hero headline, pitch, badge, background clip | `hero` | animated ball instead of a clip |
-| Stats strip (real numbers only) | `stats` | — |
-| Marquee words | `marquee` | — |
 | About text | `about` | — |
 | Founder photo, quote, bio and facts | `founder` | a labelled placeholder slot for photo/quote |
-| The team | `team` | — |
+| The team (name, role, square photo) | `team` (`photo` per person, e.g. `/images/team/shreyas.webp`) | their initials on the card |
+| Marquee words and figures | `marquee` (figure: batsman, bowler, smash, kick, spike) | — |
 | What we do (tournaments, corporate events) | `about.offers` | — |
 | Season 1 facts and photo mosaic | `season1` (first photo gets the big tile) | — |
 | Season 1 results (champion, knockouts, group tables, every match) | `season1.results` | — |
@@ -100,7 +99,7 @@ Its source is `scripts/og/og.html`; after editing it run `./scripts/make-og.sh` 
 ## Motion and accessibility notes
 
 - Reduced motion (`prefers-reduced-motion`): no intro, no smooth scroll, no pinning,
-  no sideways timeline, no parallax or tilt; the marquee stops.
+  no sideways timeline, no tilt.
 - Touch devices: no custom cursor, native scrolling, Goal and Vision stack vertically.
 - The intro plays once per browser session and any click, key or scroll skips it.
 - Only `transform` and `opacity` are animated (plus one text colour fade in About).

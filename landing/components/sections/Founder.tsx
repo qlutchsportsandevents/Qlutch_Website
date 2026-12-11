@@ -1,11 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { m, useMotionValue, useSpring, useTransform } from "motion/react";
-import { Quote } from "lucide-react";
-import { site } from "@/content/site";
-import { gsap, MQ, useGSAP } from "@/lib/gsap";
+import { site, type TeamMember } from "@/content/site";
 import { useReveal } from "@/components/ui/useReveal";
 import SectionHead from "./SectionHead";
 
@@ -27,30 +25,11 @@ export default function Founder() {
     py.set((e.clientY - r.top) / r.height - 0.5);
   };
 
-  // Scroll parallax on the picture inside the frame.
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MQ.motion, () => {
-        gsap.fromTo(
-          ".founder-img",
-          { yPercent: -8 },
-          {
-            yPercent: 8,
-            ease: "none",
-            scrollTrigger: { trigger: frame.current, start: "top bottom", end: "bottom top", scrub: true },
-          },
-        );
-      });
-    },
-    { scope: root },
-  );
-
   const { founder } = site;
   return (
     <section id="founder" ref={root} aria-labelledby="founder-title" className="bg-panel py-28 md:py-40">
       <div className="wrap grid items-center gap-14 lg:grid-cols-12 lg:gap-16">
-        <div data-reveal className="lg:col-span-5" style={{ perspective: 1000 }}>
+        <div data-reveal className="lg:col-span-5 lg:self-start" style={{ perspective: 1000 }}>
           <m.div
             ref={frame}
             onPointerMove={onMove}
@@ -59,28 +38,27 @@ export default function Founder() {
               py.set(0);
             }}
             style={{ rotateX: rotX, rotateY: rotY }}
-            className="relative aspect-[4/5] overflow-hidden rounded-sm bg-panel-2 panel-edge"
+            className="relative overflow-hidden rounded-sm bg-panel-2 panel-edge"
           >
+            {/* The frame takes the photo's own shape, so none of it is cropped. */}
             {founder.photo ? (
-              <div className="founder-img absolute -inset-y-[10%] inset-x-0">
-                <Image
-                  src={founder.photo}
-                  alt={`${founder.fullName}, founder of Qlutch, in his playing kit`}
-                  fill
-                  sizes="(min-width: 1024px) 40vw, 92vw"
-                  className="object-cover object-top"
-                />
-              </div>
+              <Image
+                src={founder.photo}
+                alt={`${founder.fullName}, founder of Qlutch, in his playing kit`}
+                width={900}
+                height={1353}
+                sizes="(min-width: 1024px) 40vw, 92vw"
+                className="block h-auto w-full"
+              />
             ) : (
-              <div className="founder-img placeholder absolute -inset-y-[10%] inset-x-0 grid place-items-center">
+              <div className="placeholder grid aspect-[4/5] place-items-center">
                 <p className="max-w-[16rem] px-6 text-center text-sm text-muted">
-                  <span className="label mb-2 block text-papaya">Placeholder</span>
-                  Photo of {founder.name}. Add it in content/site.ts → founder.photo
+                  Photo of {founder.name} coming soon
                 </p>
               </div>
             )}
-            {/* name plate */}
-            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-ground/70 px-5 py-4 backdrop-blur-md">
+            {/* name plate, under the photo rather than over it */}
+            <div className="flex items-end justify-between gap-4 bg-ground px-5 py-4">
               <span className="display text-3xl">{founder.fullName}</span>
               <span className="text-sm text-muted">{founder.role}</span>
             </div>
@@ -90,7 +68,6 @@ export default function Founder() {
         <div className="lg:col-span-7">
           <SectionHead
             id="founder"
-            index="02"
             title={
               <>
                 Run by a <span className="text-papaya">cricketer</span>
@@ -109,7 +86,7 @@ export default function Founder() {
           <dl className="mt-10 grid grid-cols-1 border-t border-line sm:grid-cols-3">
             {founder.facts.map((f, i) => (
               <div key={f.k} data-reveal className={`border-b border-line py-5 sm:border-b-0 ${i ? "sm:border-l sm:pl-6" : ""}`}>
-                <dt className="label text-dim">{f.k}</dt>
+                <dt className="label text-muted">{f.k}</dt>
                 <dd className="mt-2 font-semibold">{f.v}</dd>
               </div>
             ))}
@@ -118,44 +95,81 @@ export default function Founder() {
           <figure data-reveal className="mt-10">
             {founder.quote ? (
               <>
-                <blockquote className="display border-l-[3px] border-papaya pl-6 text-[clamp(2.75rem,5.5vw,4.75rem)]">
+                <blockquote className="display border-l-[3px] border-papaya pl-6 text-[clamp(2.5rem,5vw,4rem)]">
                   <span aria-hidden="true" className="text-papaya">“</span>
                   {founder.quote}
                   <span aria-hidden="true" className="text-papaya">”</span>
                 </blockquote>
                 <figcaption className="mt-4 pl-7 text-base text-muted">{founder.fullName}, founder</figcaption>
               </>
-            ) : (
-              <div className="placeholder flex items-start gap-4 rounded-sm p-6">
-                <Quote size={22} className="mt-0.5 shrink-0 text-papaya" aria-hidden />
-                <p className="text-muted">
-                  <span className="label mb-1 block text-papaya">Placeholder</span>
-                  Founder quote to be provided. Add {founder.name}&rsquo;s own words in content/site.ts → founder.quote
-                </p>
-              </div>
-            )}
+            ) : null}
           </figure>
         </div>
 
         {/* The team */}
         <div className="lg:col-span-12">
-          <h3 data-reveal className="display text-4xl md:text-5xl">
+          <h3 data-reveal className="text-2xl font-bold tracking-tight md:text-[1.75rem]">
             The team
           </h3>
-          <ul className="mt-8 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
-            {site.team.map((m) => (
-              <li
-                key={m.name}
-                data-reveal
-                className="group border-b border-line py-5 sm:pr-8"
-              >
-                <p className="text-lg font-semibold transition-colors group-hover:text-papaya">{m.name}</p>
-                <p className="mt-1 text-muted">{m.role}</p>
+          <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 md:gap-x-4 lg:grid-cols-6">
+            {site.team.map((p) => (
+              <li key={p.name} data-reveal>
+                <TeamCard person={p} />
               </li>
             ))}
           </ul>
         </div>
       </div>
     </section>
+  );
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+/**
+ * Square photo that turns over on hover (or a tap on touch screens) to show what the person does.
+ * Name and role also sit in small type under the card, so nothing is hidden behind the flip.
+ */
+function TeamCard({ person }: { person: TeamMember }) {
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <figure className="group">
+      <div
+        className="flip aspect-square cursor-pointer"
+        data-flipped={flipped}
+        data-cursor
+        onClick={() => setFlipped((f) => !f)}
+        onMouseLeave={() => setFlipped(false)}
+        aria-hidden="true"
+      >
+        <div className="flip-inner relative h-full w-full">
+          {/* front: photo, or initials until one is added */}
+          <div className="flip-face absolute inset-0 overflow-hidden rounded-sm bg-panel-2 panel-edge">
+            {person.photo ? (
+              <Image src={person.photo} alt="" fill sizes="(min-width: 1024px) 16vw, (min-width: 640px) 31vw, 46vw" className="object-cover" />
+            ) : (
+              <div className="stripes grid h-full place-items-center">
+                <span className="display text-6xl text-steel/25 md:text-7xl">{initials(person.name)}</span>
+              </div>
+            )}
+          </div>
+          {/* back: what they do */}
+          <div className="flip-face flip-back absolute inset-0 flex flex-col justify-between rounded-sm bg-papaya p-4 text-papaya-ink md:p-5">
+            <span className="display text-2xl leading-none md:text-3xl">{person.name}</span>
+            <span className="text-sm leading-snug font-semibold md:text-[0.95rem]">{person.role}</span>
+          </div>
+        </div>
+      </div>
+      <figcaption className="mt-3">
+        <span className="block text-[0.9375rem] font-semibold transition-colors group-hover:text-papaya">{person.name}</span>
+        <span className="mt-1 block text-[0.8125rem] leading-snug text-muted">{person.role}</span>
+      </figcaption>
+    </figure>
   );
 }

@@ -21,7 +21,6 @@ export default function Sports() {
       <div className="wrap">
         <SectionHead
           id="sports"
-          index="07"
           title="Sports we organise"
           meta="Cricket today. More sports on the way."
           className="mb-14"
@@ -83,7 +82,7 @@ function SoonCard({ sport }: { sport: Sport }) {
       {/* ribbon */}
       <span
         aria-hidden="true"
-        className="absolute top-5 -right-10 w-40 rotate-45 bg-steel py-1 text-center text-[0.65rem] font-bold tracking-[0.16em] text-ground uppercase"
+        className="absolute top-5 -right-10 w-40 rotate-45 bg-steel py-1 text-center text-[0.6875rem] font-bold tracking-[0.12em] text-ground uppercase"
       >
         Coming soon
       </span>

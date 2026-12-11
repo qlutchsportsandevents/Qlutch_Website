@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { site } from "@/content/site";
 import { gsap, MQ, useGSAP } from "@/lib/gsap";
 import { useReveal } from "@/components/ui/useReveal";
+import { sectionIndex } from "@/components/chrome/sections";
 
 /**
  * Desktop with a mouse: the section pins and the timeline slides sideways as you scroll.
@@ -63,11 +64,11 @@ export default function Vision() {
       className="relative overflow-hidden bg-panel py-28 md:py-40 hjack:flex hjack:h-[100svh] hjack:flex-col hjack:justify-center hjack:py-0"
     >
       <div className="wrap mb-14 flex flex-col gap-5 lg:mb-16">
-        <h2 id="vision-title" data-reveal className="display text-[clamp(3rem,8vw,7.5rem)]">
+        <h2 id="vision-title" data-reveal className="display text-[clamp(2.5rem,5.5vw,4.75rem)]">
           Where Qlutch goes next
         </h2>
         <p data-reveal className="flex items-baseline gap-3 text-lg text-muted">
-          <span className="font-semibold text-papaya tabular-nums">08</span>
+          <span className="font-semibold text-papaya tabular-nums">{sectionIndex("vision")}</span>
           Future vision
         </p>
       </div>
@@ -86,7 +87,7 @@ export default function Vision() {
               aria-hidden="true"
               className="absolute top-1 -left-[5px] h-[9px] w-[9px] rounded-full bg-papaya hjack:-top-[5px] hjack:left-0"
             />
-            <p className="vision-phase display text-[clamp(4rem,9vw,9rem)] text-papaya">{step.phase}</p>
+            <p className="vision-phase display text-[clamp(3.5rem,7vw,7rem)] text-papaya">{step.phase}</p>
             <h3 className="mt-4 text-2xl font-bold tracking-tight md:text-4xl">{step.title}</h3>
             <ul className="mt-5 space-y-2 text-lg text-muted">
               {step.points.map((p) => (

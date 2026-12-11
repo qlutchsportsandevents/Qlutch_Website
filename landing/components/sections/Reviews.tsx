@@ -5,24 +5,26 @@ import { animate, m, useMotionValue } from "motion/react";
 import { ChevronLeft, ChevronRight, Heart, Star, ArrowUpRight } from "lucide-react";
 import { site } from "@/content/site";
 import { useReveal } from "@/components/ui/useReveal";
-import { GoogleG, InstagramIcon } from "@/components/ui/Icons";
+import { GoogleG } from "@/components/ui/Icons";
 import VideoTile from "@/components/ui/VideoTile";
 import Lightbox, { type LightboxMedia } from "@/components/ui/Lightbox";
 import SectionHead from "./SectionHead";
 
 type TabId = "google" | "instagram" | "video";
-const TABS: { id: TabId; label: string }[] = [
+const ALL_TABS: { id: TabId; label: string }[] = [
   { id: "google", label: "Google reviews" },
   { id: "instagram", label: "Instagram" },
   { id: "video", label: "Video" },
 ];
+/** Tabs with at least one real entry. Empty sources are never shown to visitors. */
+const TABS = ALL_TABS.filter((t) => site.reviews[t.id].length > 0);
 
 const fmtDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export default function Reviews() {
   const root = useRef<HTMLElement>(null);
-  const [tab, setTab] = useState<TabId>("google");
+  const [tab, setTab] = useState<TabId>(TABS[0]?.id ?? "google");
   const [media, setMedia] = useState<LightboxMedia | null>(null);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ google: null, instagram: null, video: null });
   const uid = useId();
@@ -48,22 +50,17 @@ export default function Reviews() {
     <section id="reviews" ref={root} aria-labelledby="reviews-title" className="overflow-hidden bg-panel py-28 md:py-40">
       <div className="wrap">
         <div className="mb-12 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <SectionHead id="reviews" index="06" title="What players say" meta="Reviews from Google, Instagram and the teams themselves." />
+          <SectionHead id="reviews" title="What players say" meta="Reviews from Google, Instagram and the teams themselves." />
           {brand.googleReviewUrl ? (
             <a data-reveal href={brand.googleReviewUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost shrink-0">
               <GoogleG size={18} />
               Review us on Google
               <ArrowUpRight size={16} className="btn-icon" aria-hidden />
             </a>
-          ) : (
-            <span data-reveal className="btn btn-ghost shrink-0 cursor-not-allowed opacity-60" aria-disabled="true">
-              <GoogleG size={18} />
-              Review us on Google
-              <span className="rounded-full bg-panel-3 px-2 py-0.5 text-xs font-semibold">Soon</span>
-            </span>
-          )}
+          ) : null}
         </div>
 
+        {TABS.length > 1 && (
         <div data-reveal role="tablist" aria-label="Review sources" onKeyDown={onKey} className="relative mb-10 flex w-full gap-1 border-b border-line sm:w-fit">
           {TABS.map((t) => {
             const selected = t.id === tab;
@@ -96,6 +93,7 @@ export default function Reviews() {
             );
           })}
         </div>
+        )}
 
         <div role="tabpanel" id={`${uid}-panel-${tab}`} aria-labelledby={`${uid}-tab-${tab}`} tabIndex={0}>
           <Carousel key={tab}>
@@ -111,13 +109,7 @@ export default function Reviews() {
                       </footer>
                     </Card>
                   ))
-                : [0, 1, 2].map((i) => (
-                    <Card key={i} placeholder>
-                      <Stars rating={0} />
-                      <Bars />
-                      <Note>Paste a real Google review into content/site.ts → reviews.google</Note>
-                    </Card>
-                  )))}
+                : null)}
 
             {tab === "instagram" &&
               (reviews.instagram.length
@@ -144,18 +136,7 @@ export default function Reviews() {
                       </footer>
                     </Card>
                   ))
-                : [0, 1, 2].map((i) => (
-                    <Card key={i} placeholder>
-                      <div className="flex gap-3">
-                        <span className="h-10 w-10 shrink-0 rounded-full bg-panel-3" aria-hidden="true" />
-                        <div className="flex-1">
-                          <InstagramIcon size={18} className="text-dim" />
-                          <Bars count={2} />
-                        </div>
-                      </div>
-                      <Note>Paste a real Instagram comment into content/site.ts → reviews.instagram</Note>
-                    </Card>
-                  )))}
+                : null)}
 
             {tab === "video" &&
               (reviews.video.length
@@ -178,11 +159,7 @@ export default function Reviews() {
                       </VideoTile>
                     </div>
                   ))
-                : [0, 1, 2, 3].map((i) => (
-                    <div key={i} className="placeholder flex aspect-[9/16] w-[68vw] shrink-0 items-end rounded-sm p-5 sm:w-[260px]">
-                      <Note>Video testimonial slot. Add to content/site.ts → reviews.video</Note>
-                    </div>
-                  )))}
+                : null)}
           </Carousel>
         </div>
       </div>
@@ -193,12 +170,10 @@ export default function Reviews() {
 
 /* ------------------------------------------------------------ pieces */
 
-function Card({ children, placeholder }: { children: React.ReactNode; placeholder?: boolean }) {
+function Card({ children }: { children: React.ReactNode }) {
   return (
     <article
-      className={`flex min-h-[280px] w-[84vw] shrink-0 flex-col rounded-sm p-6 transition-transform duration-300 sm:w-[380px] md:p-7 ${
-        placeholder ? "placeholder" : "bg-panel-2 panel-edge hover:-translate-y-1"
-      }`}
+      className="flex min-h-[280px] w-[84vw] shrink-0 flex-col rounded-sm bg-panel-2 p-6 transition-transform duration-300 panel-edge hover:-translate-y-1 sm:w-[380px] md:p-7"
     >
       {children}
     </article>
@@ -212,25 +187,6 @@ function Stars({ rating }: { rating: number }) {
         <Star key={n} size={18} aria-hidden className={n <= rating ? "fill-papaya text-papaya" : "text-dim"} />
       ))}
     </div>
-  );
-}
-
-function Bars({ count = 3 }: { count?: number }) {
-  return (
-    <div className="mt-5 space-y-2.5" aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="block h-2.5 rounded-full bg-steel/10" style={{ width: `${92 - i * 18}%` }} />
-      ))}
-    </div>
-  );
-}
-
-function Note({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-auto pt-6 text-sm text-muted">
-      <span className="label mb-1 block text-papaya">Placeholder</span>
-      {children}
-    </p>
   );
 }
 

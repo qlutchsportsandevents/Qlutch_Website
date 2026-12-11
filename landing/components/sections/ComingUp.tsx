@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { site } from "@/content/site";
 import { useReveal } from "@/components/ui/useReveal";
 import SectionHead from "./SectionHead";
@@ -17,7 +17,6 @@ export default function ComingUp() {
       <div className="wrap">
         <SectionHead
           id="coming-up"
-          index="05"
           title="Coming up"
           meta="Open tournaments and corporate events on the calendar."
           className="mb-14"
@@ -52,6 +51,12 @@ export default function ComingUp() {
             Message us on Instagram
             <ArrowUpRight size={18} className="btn-icon" aria-hidden />
           </a>
+          {brand.whatsappRegisterUrl && (
+            <a href={brand.whatsappRegisterUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-fit">
+              <MessageCircle size={18} aria-hidden />
+              WhatsApp us
+            </a>
+          )}
         </p>
       </div>
     </section>

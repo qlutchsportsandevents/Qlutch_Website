@@ -21,12 +21,12 @@ function winnerOf(r: Result) {
 function ResultCard({ r, big = false, reveal = true }: { r: Result; big?: boolean; reveal?: boolean }) {
   return (
     <li data-reveal={reveal || undefined} className={`rounded-sm border border-line bg-panel p-5 ${big ? "md:p-6" : ""}`}>
-      <p className={`label mb-3 ${big ? "text-papaya" : "text-dim"}`}>{r.stage}</p>
+      <p className={`label mb-3 ${big ? "text-papaya" : "text-muted"}`}>{r.stage}</p>
       <div className="flex flex-col gap-1.5">
         <Side inn={r.first} won={r.winner === "first"} />
         <Side inn={r.second} won={r.winner === "second"} />
       </div>
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 text-[0.9375rem] text-muted">
         {winnerOf(r)} {r.margin}
       </p>
     </li>
@@ -41,7 +41,7 @@ export default function Season1Results() {
   return (
     <div className="mt-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h3 data-reveal className="display text-4xl md:text-5xl">
+        <h3 data-reveal className="text-2xl font-bold tracking-tight md:text-[1.75rem]">
           Results
         </h3>
         <a
@@ -85,7 +85,7 @@ export default function Season1Results() {
         {results.tables.map((t) => (
           <div key={t.name} data-reveal className="overflow-x-auto rounded-sm border border-line bg-panel">
             <table className="w-full text-left text-sm">
-              <caption className="label px-4 pt-5 pb-3 sm:px-5 text-left text-dim">{t.name}</caption>
+              <caption className="label px-4 pt-5 pb-3 sm:px-5 text-left text-muted">{t.name}</caption>
               <thead className="text-dim">
                 <tr className="border-b border-line">
                   <th scope="col" className="px-4 py-2 font-normal sm:px-5">Team</th>
@@ -119,7 +119,7 @@ export default function Season1Results() {
           </div>
         ))}
       </div>
-      <p data-reveal className="mt-3 text-sm text-dim">
+      <p data-reveal className="mt-3 text-[0.9375rem] text-muted">
         Top two in each group went through. Teams level on points are split by net run rate.
       </p>
 

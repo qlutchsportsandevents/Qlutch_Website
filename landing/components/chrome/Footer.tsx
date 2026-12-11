@@ -19,7 +19,7 @@ export default function Footer() {
         </div>
 
         <nav aria-label="Footer" className="md:col-span-3">
-          <h2 className="label mb-4 text-dim">Sections</h2>
+          <h2 className="label mb-4 text-muted">Sections</h2>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
             {SECTIONS.map((s) => (
               <li key={s.id}>
@@ -32,7 +32,7 @@ export default function Footer() {
         </nav>
 
         <div className="md:col-span-4">
-          <h2 className="label mb-4 text-dim">Contact</h2>
+          <h2 className="label mb-4 text-muted">Contact</h2>
           <ul className="space-y-1">
             <li>
               <a href={brand.instagramUrl} target="_blank" rel="noopener noreferrer" className="group inline-flex min-h-11 items-center gap-3">

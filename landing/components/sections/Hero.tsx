@@ -1,6 +1,5 @@
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { site } from "@/content/site";
-import CountUp from "@/components/ui/CountUp";
 import HeroStage from "./HeroStage";
 
 /**
@@ -8,7 +7,7 @@ import HeroStage from "./HeroStage";
  * so it paints before any JavaScript runs.
  */
 export default function Hero() {
-  const { hero, brand, stats } = site;
+  const { hero, brand } = site;
   return (
     <section id="top" aria-labelledby="hero-title" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-24">
       {hero.video ? (
@@ -35,7 +34,7 @@ export default function Hero() {
           {hero.badge}
         </p>
 
-        <h1 id="hero-title" className="display text-[clamp(4.25rem,min(18vw,15.5svh),12rem)]">
+        <h1 id="hero-title" className="display text-[clamp(4.25rem,min(18vw,15.5svh),12rem)] leading-[0.88]">
           {hero.headline.map((line, i) => (
             <span key={line} className="hero-line">
               <span style={{ ["--i" as string]: i }} className={i === hero.headline.length - 1 ? "text-papaya" : undefined}>
@@ -59,30 +58,18 @@ export default function Hero() {
             <ArrowDown size={18} aria-hidden />
           </a>
         </div>
+        {brand.whatsappRegisterUrl && (
+          <p className="hero-fade mt-4 text-[0.9375rem] text-muted" style={{ ["--i" as string]: 2 }}>
+            Opens an Instagram DM. No Instagram?{" "}
+            <a href={brand.whatsappRegisterUrl} target="_blank" rel="noopener noreferrer" className="link-sweep inline-flex min-h-11 items-center font-semibold text-steel">
+              WhatsApp us
+            </a>
+          </p>
+        )}
 
         <HeroStage slot="inline" />
       </div>
 
-      {/* Stats strip: real numbers only */}
-      <div className="hero-fade border-t border-line bg-ground/60 backdrop-blur" style={{ ["--i" as string]: 3 }}>
-        <dl className="wrap grid grid-cols-2 md:grid-cols-4">
-          {stats.map((s, i) => (
-            <div
-              key={s.label}
-              className={`flex flex-col-reverse gap-1 py-5 md:py-6 ${i % 2 ? "pl-5 md:pl-8" : ""} ${
-                i > 0 ? "md:border-l md:border-line md:pl-8" : ""
-              } ${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line md:border-t-0" : ""}`}
-            >
-              <dt className="text-sm text-muted">{s.label}</dt>
-              <dd className="display text-4xl tabular-nums sm:text-5xl md:text-[3.5rem]">
-                <span className="sr-only">{`${s.value}${s.suffix ?? ""}`}</span>
-                <CountUp to={s.value} />
-                {s.suffix && <span aria-hidden="true" className="text-papaya">{s.suffix}</span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
     </section>
   );
 }
