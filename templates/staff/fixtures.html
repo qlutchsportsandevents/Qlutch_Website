@@ -24,7 +24,7 @@
       <li class="flex min-w-0 items-stretch gap-1">
         <a href="{% url 'staff:match' m.pk %}" class="row-btn w-auto min-w-0 flex-1 flex-col items-stretch gap-1 py-3">
           {% include "tournaments/_fixture.html" %}
-          <span class="label {% if not m.scorer_count and m.status == 'scheduled' %}text-leather{% elif m.status == 'live' or m.status == 'innings_break' %}text-papaya{% endif %}">{% if m.status == 'scheduled' %}{% if m.scorer_count %}{{ m.scorer_count }} scorer{{ m.scorer_count|pluralize }}{% else %}No scorer{% endif %}{% else %}{{ m.get_status_display }}{% endif %}</span>
+          {% with n=m.scorer_count|add:whole_scorers %}<span class="label {% if not n and m.status == 'scheduled' %}text-leather{% elif m.status == 'live' or m.status == 'innings_break' %}text-papaya{% endif %}">{% if m.status == 'scheduled' %}{% if n %}{{ n }} scorer{{ n|pluralize }}{% else %}No scorer{% endif %}{% else %}{{ m.get_status_display }}{% endif %}</span>{% endwith %}
         </a>
         {% if m.status == 'scheduled' %}
         <form method="post" action="{% url 'staff:match_action' m.pk %}" class="grid w-11 shrink-0 grid-rows-2 gap-1">

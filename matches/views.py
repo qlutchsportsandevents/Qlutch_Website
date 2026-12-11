@@ -12,7 +12,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET, require_POST
 
-from core.permissions import can_score, is_admin
+from core.permissions import can_score, is_admin, scorer_matches
 from scoring import ScoringError, apply
 
 from . import services
@@ -40,7 +40,7 @@ def my_matches(request):
         Q(team_a=None) | Q(team_b=None)
     )
     if not is_admin(request.user):
-        matches = matches.filter(scorers__user=request.user, scorers__active=True)
+        matches = matches.filter(scorer_matches(request.user)).distinct()
     live = [m for m in matches if m.status not in (Match.Status.COMPLETED, Match.Status.ABANDONED)]
     done = [m for m in matches if m not in live][-10:]
     return render(request, "scorer/my_matches.html", {"live": live, "done": done})

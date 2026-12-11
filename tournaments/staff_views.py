@@ -30,7 +30,7 @@ from .forms import (
     ScorerForm,
     TournamentForm,
 )
-from .models import Award, Registration, Tournament
+from .models import Award, Registration, Tournament, TournamentScorer
 
 
 def staff_required(view):
@@ -88,6 +88,7 @@ def tournament_edit(request, slug: str):
 def tournament(request, slug: str):
     t = _tournament(slug)
     regs = t.registrations.all()
+    scorers = t.scorers.filter(active=True).select_related("user")
     context = {
         "tournament": t,
         "counts": {
@@ -98,8 +99,9 @@ def tournament(request, slug: str):
             ).count(),
             "matches": t.matches.count(),
             "done": t.matches.filter(status=Match.Status.COMPLETED).count(),
-            "no_scorer": t.matches.exclude(scorers__active=True).count(),
+            "no_scorer": 0 if scorers else t.matches.exclude(scorers__active=True).count(),
         },
+        "scorers": scorers,
         "statuses": Tournament.Status.choices,
     }
     return render(request, "staff/tournament.html", context)
@@ -115,6 +117,31 @@ def tournament_status(request, slug: str):
         messages.error(request, "Pick a status.")
     else:
         messages.success(request, f"{t.name} is now: {t.get_status_display().lower()}.")
+    return redirect("staff:tournament", slug=t.slug)
+
+
+@staff_required
+@require_POST
+def tournament_scorers(request, slug: str):
+    """Add or remove someone who scores every match in this tournament."""
+    t = _tournament(slug)
+    action = request.POST.get("action")
+    try:
+        if action == "add":
+            form = ScorerForm(request.POST)
+            if not form.is_valid():
+                messages.error(request, "Enter the scorer's email.")
+            else:
+                s = services.assign_tournament_scorer(
+                    t, form.cleaned_data["email"], by=request.user
+                )
+                messages.success(request, f"{s.user.email} can score every match in {t.name}.")
+        elif action == "remove":
+            s = get_object_or_404(TournamentScorer, pk=request.POST.get("scorer"), tournament=t)
+            services.remove_tournament_scorer(s, by=request.user)
+            messages.success(request, f"{s.user.email} no longer scores the whole tournament.")
+    except services.TournamentServiceError as exc:
+        messages.error(request, exc.message)
     return redirect("staff:tournament", slug=t.slug)
 
 
@@ -216,7 +243,13 @@ def fixtures(request, slug: str):
     return render(
         request,
         "staff/fixtures.html",
-        {"tournament": t, "form": form, "matches": matches, "started": started},
+        {
+            "tournament": t,
+            "form": form,
+            "matches": matches,
+            "started": started,
+            "whole_scorers": t.scorers.filter(active=True).count(),
+        },
     )
 
 
@@ -259,6 +292,11 @@ def match_edit(request, pk: int):
             messages.success(request, "Match saved.")
             return redirect("staff:match", pk=match.pk)
     scorers = match.scorers.filter(active=True).select_related("user")
+    whole = (
+        match.tournament.scorers.filter(active=True).select_related("user")
+        if match.tournament_id
+        else TournamentScorer.objects.none()
+    )
     return render(
         request,
         "staff/match.html",
@@ -267,6 +305,7 @@ def match_edit(request, pk: int):
             "form": form,
             "scorer_form": ScorerForm(),
             "scorers": scorers,
+            "whole_scorers": whole,
             "editable": match.status == Match.Status.SCHEDULED and not match.balls.exists(),
         },
     )

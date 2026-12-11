@@ -10,6 +10,7 @@ urlpatterns = [
     path("t/<slug:slug>/", views.tournament, name="tournament"),
     path("t/<slug:slug>/edit/", views.tournament_edit, name="tournament_edit"),
     path("t/<slug:slug>/status/", views.tournament_status, name="tournament_status"),
+    path("t/<slug:slug>/scorers/", views.tournament_scorers, name="tournament_scorers"),
     path("t/<slug:slug>/teams/", views.teams, name="teams"),
     path("t/<slug:slug>/teams/<int:pk>/", views.registration_action, name="registration"),
     path("t/<slug:slug>/teams/<int:pk>/squad/", views.squad, name="squad"),

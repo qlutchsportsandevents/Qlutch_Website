@@ -13,7 +13,13 @@
           <form method="post" action="{% url 'staff:match_action' match.pk %}">{% csrf_token %}<input type="hidden" name="assignment" value="{{ a.pk }}"><button name="action" value="remove_scorer" class="h-11 px-2 text-sm font-semibold text-leather">Remove</button></form>
         </li>
       {% empty %}
-        <li class="text-sm text-leather">Nobody can score this match yet.</li>
+        {% if not whole_scorers %}<li class="text-sm text-leather">Nobody can score this match yet.</li>{% endif %}
+      {% endfor %}
+      {% for s in whole_scorers %}
+        <li class="flex items-center justify-between gap-3 rounded-[3px] bg-panel px-4 py-2">
+          <span class="truncate text-sm">{{ s.user.email }}</span>
+          <a href="{% url 'staff:tournament' match.tournament.slug %}" class="flex h-11 items-center px-2 text-xs text-steel/60">Whole tournament</a>
+        </li>
       {% endfor %}
     </ul>
     <form method="post" action="{% url 'staff:match_action' match.pk %}" class="mt-3 flex gap-2">

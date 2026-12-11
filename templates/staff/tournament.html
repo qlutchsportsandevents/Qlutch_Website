@@ -23,6 +23,27 @@
     <a href="{% url 'tournaments:overview' tournament.slug %}" class="row-btn py-3"><span><span class="block font-semibold">Public page</span>{% if not tournament.is_public or tournament.status == "draft" %}<span class="block text-xs text-steel/60">Hidden until public and out of draft</span>{% endif %}</span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a>
   </nav>
 
+  <section class="mt-8" aria-labelledby="scorers-h">
+    <h2 id="scorers-h" class="label">Scorers for every match</h2>
+    <p class="mt-1 text-xs text-steel/60">They can score any match in this tournament, matches made later included. To give someone a single match, add them on that match instead.</p>
+    <ul class="mt-2 grid gap-2">
+      {% for s in scorers %}
+        <li class="flex items-center justify-between gap-3 rounded-[3px] bg-panel px-4 py-2">
+          <span class="truncate text-sm">{{ s.user.email }}</span>
+          <form method="post" action="{% url 'staff:tournament_scorers' tournament.slug %}">{% csrf_token %}<input type="hidden" name="scorer" value="{{ s.pk }}"><button name="action" value="remove" class="h-11 px-2 text-sm font-semibold text-leather">Remove</button></form>
+        </li>
+      {% empty %}
+        <li class="text-sm text-steel/70">Nobody yet.</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'staff:tournament_scorers' tournament.slug %}" class="mt-3 flex gap-2">
+      {% csrf_token %}
+      <label for="tournament-scorer-email" class="sr-only">Scorer's email</label>
+      <input id="tournament-scorer-email" type="email" name="email" required autocomplete="off" placeholder="scorer@email.com" class="input min-w-0 flex-1">
+      <button name="action" value="add" class="btn btn-secondary h-12 w-auto shrink-0 px-5">Add</button>
+    </form>
+  </section>
+
   <form method="post" action="{% url 'staff:tournament_status' tournament.slug %}" class="mt-8">
     {% csrf_token %}
     <fieldset>

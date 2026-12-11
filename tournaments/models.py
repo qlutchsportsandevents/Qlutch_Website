@@ -277,3 +277,26 @@ class Award(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.get_kind_display()}: {self.player}"
+
+
+class TournamentScorer(TimeStampedModel):
+    """Someone who may score every match in a tournament, including matches made later."""
+
+    tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name="scorers")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tournament_scoring"
+    )
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tournament", "user"], name="one_tournament_scorer_per_user"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} scores {self.tournament}"

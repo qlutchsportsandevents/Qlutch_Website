@@ -8,8 +8,9 @@ from django.urls import reverse
 from matches.models import Ball, Match, ScorerAssignment
 from matches.scorer import BallForm, build_screen, resolve_crease
 from scoring import EventKind, Extra, PenaltyTo, WicketType, next_ball
+from tournaments.models import TournamentScorer
 
-from .factories import Scorer, make_match, make_user, start
+from .factories import Scorer, make_match, make_tournament, make_user, start
 
 pytestmark = pytest.mark.django_db
 
@@ -90,6 +91,32 @@ class TestAccess:
         Match.objects.create(team_a=teams[1][0], team_b=teams[2][0], tournament=tournament)
         client.force_login(make_user(is_staff=True))
         assert len(client.get(reverse("scorer:matches")).context["live"]) == 2
+
+    def test_tournament_scorer_scores_every_match_in_it(self, client, league):
+        tournament, group, teams = league
+        first = Match.objects.create(
+            team_a=teams[0][0], team_b=teams[1][0], tournament=tournament, group=group, number=1
+        )
+        other = make_tournament("Another Cup")
+        elsewhere = Match.objects.create(team_a=teams[0][0], team_b=teams[1][0], tournament=other)
+        user = make_user()
+        scorer = TournamentScorer.objects.create(tournament=tournament, user=user)
+        client.force_login(user)
+        # A match made after the role was given is covered too.
+        later = Match.objects.create(
+            team_a=teams[1][0], team_b=teams[2][0], tournament=tournament, number=2
+        )
+        ScorerAssignment.objects.create(match=later, user=user)  # both ways: listed once
+        assert client.get(url("screen", first)).status_code == 200
+        assert client.get(url("screen", later)).status_code == 200
+        assert client.get(url("screen", elsewhere)).status_code == 403
+        live = client.get(reverse("scorer:matches")).context["live"]
+        assert sorted(m.pk for m in live) == [first.pk, later.pk]
+
+        scorer.active = False
+        scorer.save()
+        assert client.get(url("screen", first)).status_code == 403
+        assert client.get(url("screen", later)).status_code == 200
 
     def test_get_only_and_post_only(self, client_as, fixture_match):
         assert client_as.post(url("screen", fixture_match)).status_code == 405

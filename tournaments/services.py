@@ -34,7 +34,7 @@ from scoring.fixtures import (
 from stats.models import TeamStanding
 from teams.models import Team, TeamMembership
 
-from .models import Group, GroupTeam, Registration, Stage, Tournament
+from .models import Group, GroupTeam, Registration, Stage, Tournament, TournamentScorer
 
 FINAL = (Match.Status.COMPLETED, Match.Status.ABANDONED)
 
@@ -522,14 +522,20 @@ def move_fixture(match: Match, direction: int, *, by) -> Match:
 # --- Scorers ---------------------------------------------------------------------------------
 
 
-@transaction.atomic
-def assign_scorer(match: Match, email: str, *, by) -> ScorerAssignment:
-    """Let someone score this match. They need an account (sign in once first)."""
+def _account(email: str) -> User:
+    """The account a scorer is given by email. They need one (sign in once first)."""
     user = User.objects.filter(email__iexact=email.strip()).first()
     if user is None:
         raise TournamentServiceError(
             UNKNOWN_USER, "No account with that email. Ask them to sign in to Qlutch once."
         )
+    return user
+
+
+@transaction.atomic
+def assign_scorer(match: Match, email: str, *, by) -> ScorerAssignment:
+    """Let someone score this match. They need an account (sign in once first)."""
+    user = _account(email)
     assignment, _ = ScorerAssignment.objects.update_or_create(
         match=match, user=user, defaults={"active": True, "assigned_by": by}
     )
@@ -542,3 +548,22 @@ def remove_scorer(assignment: ScorerAssignment, *, by) -> None:
     assignment.active = False
     assignment.save()
     audit(by, "remove_scorer", assignment.match, after={"user": assignment.user_id})
+
+
+@transaction.atomic
+def assign_tournament_scorer(tournament: Tournament, email: str, *, by) -> TournamentScorer:
+    """Let someone score every match in this tournament, matches made later included."""
+    user = _account(email)
+    scorer, _ = TournamentScorer.objects.update_or_create(
+        tournament=tournament, user=user, defaults={"active": True, "assigned_by": by}
+    )
+    audit(by, "assign_tournament_scorer", tournament, after={"user": user.pk})
+    return scorer
+
+
+@transaction.atomic
+def remove_tournament_scorer(scorer: TournamentScorer, *, by) -> None:
+    """Take away the whole-tournament role. Matches they were added to one by one stay."""
+    scorer.active = False
+    scorer.save()
+    audit(by, "remove_tournament_scorer", scorer.tournament, after={"user": scorer.user_id})

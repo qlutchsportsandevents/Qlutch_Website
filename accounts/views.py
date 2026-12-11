@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET
 
 from core.models import audit
-from core.permissions import can_see_phone, is_admin
+from core.permissions import can_see_phone, is_admin, scorer_matches
 from matches.models import Match
 from stats.leaderboards import career
 from teams.models import TeamMembership
@@ -40,7 +40,7 @@ def me(request):
         messages.success(request, "Profile saved.")
         return redirect("accounts:me")
     scoring = (
-        Match.objects.filter(scorers__user=request.user, scorers__active=True)
+        Match.objects.filter(scorer_matches(request.user))
         .exclude(status__in=(Match.Status.COMPLETED, Match.Status.ABANDONED))
         .exists()
     )

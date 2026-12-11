@@ -10,7 +10,7 @@ from core.models import AuditLog
 from matches.models import Match, ScorerAssignment
 from matches.tests.factories import make_team, make_tournament, make_user
 from tournaments import services as ts
-from tournaments.models import Registration, Tournament
+from tournaments.models import Registration, Tournament, TournamentScorer
 
 pytestmark = pytest.mark.django_db
 
@@ -225,6 +225,44 @@ class TestFixtures:
         assert "No account" in response.content.decode()
         client.post(act, {"action": "remove_scorer", "assignment": assignment.pk})
         assert not ScorerAssignment.objects.get(pk=assignment.pk).active
+
+    def test_scorers_for_the_whole_tournament(self, client, staff, cup):
+        approved(cup, 3, staff)
+        ts.generate_fixtures(cup, ts.FixturePlan(), by=staff)
+        act = reverse("staff:tournament_scorers", args=[cup.slug])
+        home = reverse("staff:tournament", args=[cup.slug])
+        assert "without a scorer" in client.get(home).content.decode()
+
+        scorer = make_user("all@example.com")
+        response = client.post(act, {"action": "add", "email": "ALL@example.com"})
+        assert response["Location"] == home
+        role = TournamentScorer.objects.get(tournament=cup, user=scorer, active=True)
+        assert AuditLog.objects.filter(action="assign_tournament_scorer").exists()
+        page = client.get(home).content.decode()
+        assert "all@example.com" in page
+        assert "without a scorer" not in page
+        fixtures = client.get(reverse("staff:fixtures", args=[cup.slug])).content.decode()
+        assert "No scorer" not in fixtures
+        m = cup.matches.first()
+        match_page = client.get(reverse("staff:match", args=[m.pk])).content.decode()
+        assert "all@example.com" in match_page
+        assert "Whole tournament" in match_page
+
+        response = client.post(act, {"action": "add", "email": "nope"}, follow=True)
+        assert "Enter the scorer" in response.content.decode()
+        response = client.post(act, {"action": "add", "email": "ghost@example.com"}, follow=True)
+        assert "No account" in response.content.decode()
+
+        client.post(act, {"action": "remove", "scorer": role.pk})
+        role.refresh_from_db()
+        assert not role.active
+        assert "without a scorer" in client.get(home).content.decode()
+
+    def test_only_staff_give_tournament_scorers(self, client, cup):
+        client.force_login(make_user())
+        act = reverse("staff:tournament_scorers", args=[cup.slug])
+        assert client.post(act, {"action": "add", "email": "x@example.com"}).status_code == 403
+        assert client.get(act).status_code in (403, 405)
 
     def test_started_match_shows_no_edit_form(self, client, staff, cup):
         approved(cup, 2, staff)

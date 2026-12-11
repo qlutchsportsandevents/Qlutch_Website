@@ -2,12 +2,15 @@
 
 Roles (plan section 6.1):
 * Admin: staff, or in the "Qlutch admin" group. Full control.
-* Scorer: an active ScorerAssignment for the match.
+* Scorer: an active ScorerAssignment for the match, or an active TournamentScorer for
+  the match's tournament (scores every match in it).
 * Captain: an active captain membership of the team.
 * Player: owns their profile. Viewer: anyone, read-only.
 """
 
 from __future__ import annotations
+
+from django.db.models import Q
 
 ADMIN_GROUP = "Qlutch admin"
 
@@ -22,7 +25,23 @@ def can_score(user, match) -> bool:
     """Record the toss, pick XIs (as the scorer), score, and undo in this match."""
     if not user.is_authenticated:
         return False
-    return is_admin(user) or match.scorers.filter(user=user, active=True).exists()
+    if is_admin(user):
+        return True
+    if match.scorers.filter(user=user, active=True).exists():
+        return True
+    return bool(
+        match.tournament_id and match.tournament.scorers.filter(user=user, active=True).exists()
+    )
+
+
+def scorer_matches(user) -> Q:
+    """Filter for the matches this user was given to score, one by one or by tournament.
+
+    Spans two relations, so use it with `.distinct()`.
+    """
+    return Q(scorers__user=user, scorers__active=True) | Q(
+        tournament__scorers__user=user, tournament__scorers__active=True
+    )
 
 
 def is_captain(user, team) -> bool:
