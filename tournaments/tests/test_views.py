@@ -114,6 +114,14 @@ class TestTournament:
         assert client.get(reverse("staff:index")).status_code == 200
 
 
+def test_index_counts_each_team_once(client, staff, cup):
+    """Teams and matches are joined in one query: each team must count once, not per match."""
+    approved(cup, 3, staff)
+    ts.generate_fixtures(cup, ts.FixturePlan(), by=staff)
+    t = client.get(reverse("staff:index")).context["tournaments"].get(pk=cup.pk)
+    assert (t.teams, t.games) == (3, cup.matches.count())
+
+
 class TestTeams:
     def test_enter_approve_pay_and_squad(self, client, staff, cup):
         team, squad = make_team("Vipers", players=4)
@@ -230,8 +238,8 @@ class TestFixtures:
         approved(cup, 3, staff)
         ts.generate_fixtures(cup, ts.FixturePlan(), by=staff)
         act = reverse("staff:tournament_scorers", args=[cup.slug])
-        home = reverse("staff:tournament", args=[cup.slug])
-        assert "without a scorer" in client.get(home).content.decode()
+        home = reverse("staff:crew", args=[cup.slug])
+        assert "Matches without a scorer" in client.get(home).content.decode()
 
         scorer = make_user("all@example.com")
         response = client.post(act, {"action": "add", "email": "ALL@example.com"})
@@ -240,7 +248,7 @@ class TestFixtures:
         assert AuditLog.objects.filter(action="assign_tournament_scorer").exists()
         page = client.get(home).content.decode()
         assert "all@example.com" in page
-        assert "without a scorer" not in page
+        assert "Matches without a scorer" not in page
         fixtures = client.get(reverse("staff:fixtures", args=[cup.slug])).content.decode()
         assert "No scorer" not in fixtures
         m = cup.matches.first()
@@ -256,7 +264,7 @@ class TestFixtures:
         client.post(act, {"action": "remove", "scorer": role.pk})
         role.refresh_from_db()
         assert not role.active
-        assert "without a scorer" in client.get(home).content.decode()
+        assert "Matches without a scorer" in client.get(home).content.decode()
 
     def test_only_staff_give_tournament_scorers(self, client, cup):
         client.force_login(make_user())

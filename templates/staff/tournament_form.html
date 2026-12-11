@@ -1,19 +1,45 @@
-{% extends "staff/layout.html" %}
+{% extends base %}
 {% block title %}{% if tournament %}Edit {{ tournament.name }}{% else %}New tournament{% endif %} · Qlutch staff{% endblock %}
-{% block kicker %}{% if tournament %}{{ tournament.name }}{% else %}Staff{% endif %}{% endblock %}
-{% block heading %}{% if tournament %}Details and rules{% else %}New tournament{% endif %}{% endblock %}
-{% block main %}
-  <form method="post" class="grid gap-6">
+{% block kicker %}{% if tournament %}{{ block.super }}{% else %}Staff{% endif %}{% endblock %}
+{% block heading %}{% if tournament %}{{ block.super }}{% else %}New tournament{% endif %}{% endblock %}
+{% block page %}
+  <form method="post" class="grid max-w-2xl gap-8">
     {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="toast bg-leather/15 text-leather">{{ e }}</p>{% endfor %}
     {% for e in rules.non_field_errors %}<p class="toast bg-leather/15 text-leather">{{ e }}</p>{% endfor %}
     <fieldset class="grid gap-4">
-      <legend class="label mb-3">Tournament</legend>
-      {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+      <legend class="label mb-3">The tournament</legend>
+      {% with field=form.name %}{% include "staff/_field.html" %}{% endwith %}
+      {% with field=form.format %}{% include "staff/_field.html" %}{% endwith %}
+      {% with field=form.venue %}{% include "staff/_field.html" %}{% endwith %}
+      <div class="grid grid-cols-2 gap-3">
+        {% with field=form.starts_on %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
+        {% with field=form.ends_on %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
+      </div>
     </fieldset>
     <fieldset class="grid gap-4">
-      <legend class="label mb-3">Rules</legend>
-      {% for field in rules %}{% include "staff/_field.html" %}{% endfor %}
+      <legend class="label mb-3">How it's played</legend>
+      <div class="grid grid-cols-2 gap-3">
+        {% with field=rules.overs_per_innings %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
+        {% with field=rules.players_per_side %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
+      </div>
+      {% with field=rules.ball_type %}{% include "staff/_field.html" %}{% endwith %}
     </fieldset>
+    <fieldset class="grid gap-4">
+      <legend class="label mb-3">Entries</legend>
+      <div class="grid grid-cols-2 gap-3">
+        {% with field=form.max_teams %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
+        {% with field=form.entry_fee %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
+      </div>
+    </fieldset>
+    <details class="rounded-[3px] bg-panel p-4"{% if rules.errors or form.is_public.errors %} open{% endif %}>
+      <summary class="cursor-pointer font-semibold">Advanced rules <span class="text-sm font-normal text-steel/55">· extras, ties, points, retiring</span></summary>
+      <p class="mt-2 text-sm text-steel/60">Qlutch's usual box-cricket rules are filled in. Change them only if this tournament plays differently.</p>
+      <div class="mt-4 grid gap-4">
+        {% for field in rules %}{% if field.name != "overs_per_innings" and field.name != "players_per_side" and field.name != "ball_type" %}{% include "staff/_field.html" %}{% endif %}{% endfor %}
+        {% with field=form.is_public %}{% include "staff/_field.html" %}{% endwith %}
+      </div>
+    </details>
     <button class="btn btn-primary sticky bottom-3">{% if tournament %}Save{% else %}Create tournament{% endif %}</button>
   </form>
 {% endblock %}

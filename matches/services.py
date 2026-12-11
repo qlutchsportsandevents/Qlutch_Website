@@ -25,7 +25,7 @@ from core.models import audit
 from scoring import BallEvent, MatchState, ResultKind, apply, replay, result_text
 from stats.services import rebuild_match_stats, rebuild_standings
 from tournaments.models import Registration
-from tournaments.services import fill_placeholders
+from tournaments.services import fill_placeholders, mark_live
 
 from .engine_io import (
     ball_snapshot,
@@ -204,6 +204,8 @@ def start_match(match: Match, *, toss_winner_id: int, decision: str, by=None) ->
     match.toss_decision = decision
     match.status = Match.Status.LIVE
     match.save()
+    if match.tournament_id:
+        mark_live(match.tournament, by=by)
     audit(by, "toss", match, after={"winner": toss_winner_id, "decision": decision})
     return recompute_match(match)
 

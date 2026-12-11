@@ -44,7 +44,12 @@ class TournamentForm(Styled, forms.ModelForm):
             "starts_on": forms.DateInput(attrs={"type": "date"}),
             "ends_on": forms.DateInput(attrs={"type": "date"}),
         }
-        labels = {"is_public": "Show on the public site"}
+        labels = {
+            "is_public": "List on the public site once published",
+            "max_teams": "Teams",
+            "entry_fee": "Entry fee per team (₹)",
+        }
+        help_texts = {"max_teams": "Empty means no limit."}
 
 
 class RulesForm(Styled, forms.ModelForm):

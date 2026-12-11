@@ -1,9 +1,6 @@
-{% extends "staff/layout.html" %}
+{% extends "staff/tournament_layout.html" %}
 {% block title %}Fixtures · {{ tournament.name }} · Qlutch staff{% endblock %}
-{% block back %}<a href="{% url 'staff:tournament' tournament.slug %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel sm:mt-1 lg:mt-2" aria-label="Back to {{ tournament.name }}"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
-{% block kicker %}{{ tournament.name }} · {{ tournament.get_format_display }}{% endblock %}
-{% block heading %}Fixtures{% endblock %}
-{% block main %}
+{% block page %}
   {% if not started %}
   <details class="rounded-[3px] bg-panel p-4"{% if not matches or form.errors %} open{% endif %}>
     <summary class="flex min-h-11 cursor-pointer items-center font-semibold">{% if matches %}Make the fixtures again{% else %}Make the fixtures{% endif %}</summary>

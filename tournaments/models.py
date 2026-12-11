@@ -50,6 +50,16 @@ class Tournament(SluggedModel):
         return self.name
 
     @property
+    def status_words(self) -> str:
+        """The status in staff's words: "Registration open" reads like a form."""
+        return {
+            self.Status.DRAFT: "Not published",
+            self.Status.REGISTRATION: "Entries open",
+            self.Status.LIVE: "Live",
+            self.Status.COMPLETED: "Finished",
+        }[self.status]
+
+    @property
     def rules_or_default(self) -> "TournamentRules":
         try:
             return self.rules

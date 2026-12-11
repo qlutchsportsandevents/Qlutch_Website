@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from accounts.models import PlayerProfile, User
@@ -89,6 +89,34 @@ def set_status(tournament: Tournament, status: str, *, by) -> Tournament:
     tournament.save(update_fields=["status", "updated_at"])
     audit(by, "tournament_status", tournament, before={"status": before}, after={"status": status})
     return tournament
+
+
+@transaction.atomic
+def publish(tournament: Tournament, *, by) -> Tournament:
+    """Show the tournament and open entries. From here the status moves by itself."""
+    before = {"status": tournament.status, "is_public": tournament.is_public}
+    if tournament.status == Tournament.Status.DRAFT:
+        tournament.status = Tournament.Status.REGISTRATION
+    tournament.is_public = True
+    tournament.save(update_fields=["status", "is_public", "updated_at"])
+    audit(by, "publish_tournament", tournament, before=before, after={"status": tournament.status})
+    return tournament
+
+
+@transaction.atomic
+def unpublish(tournament: Tournament, *, by) -> Tournament:
+    """Back to a draft, hidden from fans. Only before any match has started."""
+    if tournament.matches.exclude(status=Match.Status.SCHEDULED).exists():
+        raise TournamentServiceError(
+            MATCH_STARTED, "A match has started, so this tournament stays published."
+        )
+    return set_status(tournament, Tournament.Status.DRAFT, by=by)
+
+
+def mark_live(tournament: Tournament, *, by) -> None:
+    """The first toss of a tournament takes it live, if staff haven't already."""
+    if tournament.status in (Tournament.Status.DRAFT, Tournament.Status.REGISTRATION):
+        set_status(tournament, Tournament.Status.LIVE, by=by)
 
 
 # --- Registrations ---------------------------------------------------------------------------
@@ -517,6 +545,67 @@ def move_fixture(match: Match, direction: int, *, by) -> Match:
         m.refresh_from_db()
     audit(by, "move_fixture", match, after={"number": match.number})
     return match
+
+
+@transaction.atomic
+def create_team_for(tournament: Tournament, name: str, captain_email: str, *, by) -> Registration:
+    """A new team, entered and approved at once. Staff use it when a captain hasn't
+    made their team on Qlutch. With a captain's email (an account), they lead it;
+    without one, the team starts empty and staff send its invite link."""
+    from teams.services import TeamServiceError, create_team  # teams imports tournaments
+
+    captain = _account(captain_email) if captain_email.strip() else None
+    try:
+        if captain:
+            team = create_team(captain, name)
+        else:
+            name = " ".join(name.split())
+            if not name:
+                raise TeamServiceError("bad_name", "Give the team a name.")
+            if Team.objects.filter(name__iexact=name).exists():
+                raise TeamServiceError("bad_name", f"There's already a team called {name}.")
+            team = Team.objects.create(name=name, created_by=by)
+            audit(by, "create_team", team)
+    except TeamServiceError as exc:
+        raise TournamentServiceError(BAD_TEAMS, exc.message) from exc
+    reg = add_registration(tournament, team, by=by)
+    return set_registration_status(reg, Registration.Status.APPROVED, by=by)
+
+
+def _admin_group():
+    from django.contrib.auth.models import Group as AuthGroup
+
+    from core.permissions import ADMIN_GROUP
+
+    return AuthGroup.objects.get_or_create(name=ADMIN_GROUP)[0]
+
+
+def admins() -> list[User]:
+    from core.permissions import ADMIN_GROUP
+
+    return list(
+        User.objects.filter(Q(is_staff=True) | Q(groups__name=ADMIN_GROUP), is_active=True)
+        .distinct()
+        .order_by("email")
+    )
+
+
+@transaction.atomic
+def add_admin(email: str, *, by) -> User:
+    """Make someone a Qlutch admin: every tournament, every match."""
+    user = _account(email)
+    user.groups.add(_admin_group())
+    audit(by, "add_admin", user)
+    return user
+
+
+@transaction.atomic
+def remove_admin(user: User, *, by) -> None:
+    """Take away the admin group. Django staff status stays with the Django admin."""
+    if user == by:
+        raise TournamentServiceError(UNKNOWN_USER, "You can't remove yourself.")
+    user.groups.remove(_admin_group())
+    audit(by, "remove_admin", user)
 
 
 # --- Scorers ---------------------------------------------------------------------------------

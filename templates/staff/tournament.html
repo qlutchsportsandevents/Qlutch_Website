@@ -1,58 +1,91 @@
-{% extends "staff/layout.html" %}
+{% extends "staff/tournament_layout.html" %}
 {% block title %}{{ tournament.name }} · Qlutch staff{% endblock %}
-{% block kicker %}{{ tournament.get_format_display }}{% endblock %}
-{% block heading %}{{ tournament.name }}{% endblock %}
-{% block main %}
-  <nav class="grid gap-2" aria-label="Run this tournament">
-    <a href="{% url 'staff:teams' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Teams</span><span class="block text-xs text-steel/60">{{ counts.approved }} approved{% if counts.pending %} · {{ counts.pending }} waiting{% endif %}{% if counts.unpaid %} · {{ counts.unpaid }} unpaid{% endif %}</span></span>
-      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
-    </a>
-    <a href="{% url 'staff:fixtures' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Fixtures and scorers</span><span class="block text-xs text-steel/60">{% if counts.matches %}{{ counts.done }} of {{ counts.matches }} played{% if counts.no_scorer %} · {{ counts.no_scorer }} without a scorer{% endif %}{% else %}Not made yet{% endif %}</span></span>
-      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
-    </a>
-    <a href="{% url 'staff:awards' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Awards and close</span><span class="block text-xs text-steel/60">{% if tournament.status == "completed" %}Closed · awards published{% else %}Close the tournament when the final is done{% endif %}</span></span>
-      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
-    </a>
-    <a href="{% url 'staff:tournament_edit' tournament.slug %}" class="row-btn py-3">
-      <span><span class="block font-semibold">Details and rules</span><span class="block text-xs text-steel/60">{{ tournament.rules_or_default.overs_per_innings }} overs · {{ tournament.rules_or_default.players_per_side }} a side{% if tournament.venue %} · {{ tournament.venue }}{% endif %}</span></span>
-      <svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
-    </a>
-    <a href="{% url 'tournaments:overview' tournament.slug %}" class="row-btn py-3"><span><span class="block font-semibold">Public page</span>{% if not tournament.is_public or tournament.status == "draft" %}<span class="block text-xs text-steel/60">Hidden until public and out of draft</span>{% endif %}</span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a>
-  </nav>
-
-  <section class="mt-8" aria-labelledby="scorers-h">
-    <h2 id="scorers-h" class="label">Scorers for every match</h2>
-    <p class="mt-1 text-xs text-steel/60">They can score any match in this tournament, matches made later included. To give someone a single match, add them on that match instead.</p>
-    <ul class="mt-2 grid gap-2">
-      {% for s in scorers %}
-        <li class="flex items-center justify-between gap-3 rounded-[3px] bg-panel px-4 py-2">
-          <span class="truncate text-sm">{{ s.user.email }}</span>
-          <form method="post" action="{% url 'staff:tournament_scorers' tournament.slug %}">{% csrf_token %}<input type="hidden" name="scorer" value="{{ s.pk }}"><button name="action" value="remove" class="h-11 px-2 text-sm font-semibold text-leather">Remove</button></form>
+{% block page %}
+{% if ctl.mode == "setup" %}
+  {# Setup: six sectors, and one card for the next one. #}
+  <section aria-labelledby="sectors-h">
+    <h2 id="sectors-h" class="sr-only">Setup progress</h2>
+    <ol class="grid grid-cols-6 gap-[3px]">
+      {% for s in ctl.sectors %}
+        <li>
+          <span class="block h-2 rounded-[1px] {% if s == ctl.next %}bg-papaya{% elif s.done %}bg-steel{% else %}bg-panel-3{% endif %}" aria-hidden="true"></span>
+          <span class="mt-1.5 block truncate text-[10px] font-semibold tracking-[0.06em] uppercase {% if s == ctl.next %}text-papaya{% elif s.done %}text-steel/60{% else %}text-steel/40{% endif %}">{{ s.name }}<span class="sr-only">: {% if s.done %}done{% elif s == ctl.next %}next{% else %}to do{% endif %}</span></span>
         </li>
-      {% empty %}
-        <li class="text-sm text-steel/70">Nobody yet.</li>
       {% endfor %}
-    </ul>
-    <form method="post" action="{% url 'staff:tournament_scorers' tournament.slug %}" class="mt-3 flex gap-2">
-      {% csrf_token %}
-      <label for="tournament-scorer-email" class="sr-only">Scorer's email</label>
-      <input id="tournament-scorer-email" type="email" name="email" required autocomplete="off" placeholder="scorer@email.com" class="input min-w-0 flex-1">
-      <button name="action" value="add" class="btn btn-secondary h-12 w-auto shrink-0 px-5">Add</button>
-    </form>
+    </ol>
   </section>
 
-  <form method="post" action="{% url 'staff:tournament_status' tournament.slug %}" class="mt-8">
-    {% csrf_token %}
-    <fieldset>
-      <legend class="label mb-2">Status</legend>
-      <div class="grid grid-cols-2 gap-2">
-        {% for value, label in statuses %}
-          <button name="status" value="{{ value }}" class="chip h-12 {% if value == tournament.status %}bg-steel text-carbon{% endif %}"{% if value == tournament.status %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ label }}</button>
+  <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
+    {% with n=ctl.next %}
+    <section class="rounded-[3px] bg-panel p-5 shadow-[inset_3px_0_0_var(--color-papaya)] lg:p-8" aria-labelledby="next-h">
+      <p class="label text-papaya">Next · sector {{ ctl.position }} of {{ ctl.sectors|length }}</p>
+      <h2 id="next-h" class="display mt-2 text-4xl lg:text-6xl">{{ n.headline }}</h2>
+      <p class="mt-3 max-w-xl text-steel/70">{{ n.detail }}</p>
+      {% if n.key == "publish" %}
+        <form method="post" action="{% url 'staff:tournament_publish' tournament.slug %}" class="mt-6">{% csrf_token %}<button name="action" value="publish" class="btn btn-primary lg:w-auto lg:px-10">Publish</button></form>
+      {% else %}
+        <a href="{{ n.url }}" class="btn btn-primary mt-6 lg:w-auto lg:px-10">{{ n.action }}</a>
+        <form method="post" action="{% url 'staff:tournament_publish' tournament.slug %}" class="mt-3">{% csrf_token %}<button name="action" value="publish" class="text-sm font-semibold text-steel/70 underline underline-offset-4 hover:text-steel">Publish now and let captains enter themselves</button></form>
+      {% endif %}
+    </section>
+    {% endwith %}
+
+    <section aria-labelledby="steps-h">
+      <h2 id="steps-h" class="label mb-2">All sectors</h2>
+      <ol class="grid gap-[2px] overflow-hidden rounded-[3px]">
+        {% for s in ctl.sectors %}
+          <li><a href="{{ s.url }}" class="flex min-h-13 items-center gap-3 px-4 py-2 transition-colors {% if s == ctl.next %}bg-panel-2{% else %}bg-panel hover:bg-panel-2{% endif %}">
+            <span class="display w-5 text-lg {% if s == ctl.next %}text-papaya{% elif s.done %}text-steel{% else %}text-steel/35{% endif %}">{{ forloop.counter }}</span>
+            <span class="font-semibold {% if not s.done and s != ctl.next %}text-steel/60{% endif %}">{{ s.name }}</span>
+            <span class="ml-auto text-right text-xs {% if s == ctl.next %}text-papaya{% else %}text-steel/55{% endif %}">{% if s.done %}<span aria-hidden="true">✓ </span>{% endif %}{{ s.summary }}</span>
+          </a></li>
         {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+{% else %}
+  {# Race control: flags to clear, worst first, then today's matches. #}
+  <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
+    <section aria-labelledby="flags-h">
+      <div class="mb-2 flex items-baseline justify-between">
+        <h2 id="flags-h" class="label">{% if ctl.flags.0.level == "done" %}Flags{% else %}Flags · {{ ctl.flags|length }}{% endif %}</h2>
+        {% if ctl.flags.0.level != "done" %}<p class="label">Clear these</p>{% endif %}
       </div>
-    </fieldset>
-  </form>
+      <ul class="grid gap-[2px] overflow-hidden rounded-[3px]">
+        {% for f in ctl.flags %}
+          <li class="grid min-h-16 grid-cols-[4px_minmax(0,1fr)_auto] items-center gap-3 bg-panel py-3 pr-3">
+            <span class="h-full min-h-9 {% if f.level == 'red' %}bg-leather{% elif f.level == 'yellow' %}bg-papaya{% else %}bg-steel/20{% endif %}" aria-hidden="true"></span>
+            <span class="min-w-0">
+              <span class="block font-semibold">{% if f.level == "red" %}<span class="sr-only">Urgent: </span>{% endif %}{{ f.title }}</span>
+              <span class="block text-xs text-steel/55">{{ f.detail }}</span>
+            </span>
+            {% if f.url %}<a href="{{ f.url }}" class="btn btn-secondary h-10 w-auto px-4 text-xs">{{ f.action }}<span class="sr-only">: {{ f.title }}</span></a>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section aria-labelledby="today-h">
+      <h2 id="today-h" class="label mb-2">{% if ctl.today %}Today · {% now "D j M" %}{% else %}Today{% endif %}</h2>
+      {% if ctl.today %}
+        <ul class="grid gap-2">
+          {% for m in ctl.today %}{% include "staff/_today_match.html" %}{% endfor %}
+        </ul>
+      {% else %}
+        <p class="rounded-[3px] bg-panel px-4 py-4 text-sm text-steel/60">No matches today.{% if ctl.next_match %} Next up:{% endif %}</p>
+      {% endif %}
+      {% if ctl.next_match %}
+        <ul class="mt-2 grid gap-2">{% with m=ctl.next_match %}{% include "staff/_today_match.html" %}{% endwith %}</ul>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-steel/10 pt-5 text-sm">
+    <a href="{% url 'tournaments:overview' tournament.slug %}" class="font-semibold text-steel/70 underline underline-offset-4 hover:text-steel">Public page</a>
+    {% if tournament.status == "registration" %}
+      <form method="post" action="{% url 'staff:tournament_publish' tournament.slug %}">{% csrf_token %}<button name="action" value="unpublish" class="font-semibold text-steel/70 underline underline-offset-4 hover:text-steel">Unpublish (back to a hidden draft)</button></form>
+    {% endif %}
+  </div>
+{% endif %}
 {% endblock %}

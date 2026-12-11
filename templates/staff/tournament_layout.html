@@ -1,0 +1,16 @@
+{% extends "staff/layout.html" %}
+{# Every page of one tournament: its name, its status in plain words, and the tabs. #}
+{% block back %}<a href="{% url 'staff:index' %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel sm:mt-1 lg:mt-2" aria-label="All tournaments"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block heading %}{{ tournament.name }}{% endblock %}
+{% block kicker %}<span class="{% if tournament.status == 'live' %}font-semibold text-papaya{% elif tournament.status == 'draft' %}text-steel/70{% endif %}">{{ tournament.status_words }}</span> · {{ tournament.get_format_display }}{% if tournament.starts_on %} · {{ tournament.starts_on|date:"D j M" }}{% endif %}{% endblock %}
+{% block main %}
+  <nav class="-mx-4 mb-6 flex overflow-x-auto border-b border-steel/10 px-2 [scrollbar-width:none] lg:mx-0 lg:mb-8 lg:px-0" aria-label="{{ tournament.name }}">
+    {% url 'staff:tournament' tournament.slug as u %}<a href="{{ u }}" class="tab"{% if tab == "overview" %} aria-current="page"{% endif %}>Overview</a>
+    {% url 'staff:teams' tournament.slug as u %}<a href="{{ u }}" class="tab"{% if tab == "teams" %} aria-current="page"{% endif %}>Teams</a>
+    {% url 'staff:fixtures' tournament.slug as u %}<a href="{{ u }}" class="tab"{% if tab == "fixtures" %} aria-current="page"{% endif %}>Fixtures</a>
+    {% url 'staff:crew' tournament.slug as u %}<a href="{{ u }}" class="tab"{% if tab == "crew" %} aria-current="page"{% endif %}>Crew</a>
+    {% url 'staff:awards' tournament.slug as u %}<a href="{{ u }}" class="tab"{% if tab == "finish" %} aria-current="page"{% endif %}>Finish</a>
+    {% url 'staff:tournament_edit' tournament.slug as u %}<a href="{{ u }}" class="tab"{% if tab == "settings" %} aria-current="page"{% endif %}>Settings</a>
+  </nav>
+  {% block page %}{% endblock %}
+{% endblock %}

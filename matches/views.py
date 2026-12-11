@@ -36,8 +36,9 @@ def _render(request, match: Match, screen, status: int = 200):
 @login_required
 @require_GET
 def my_matches(request):
+    # Imported results (scored elsewhere, final scores only) can never be scored here.
     matches = Match.objects.select_related("team_a", "team_b", "tournament").exclude(
-        Q(team_a=None) | Q(team_b=None)
+        Q(team_a=None) | Q(team_b=None) | Q(imported_scores__isnull=False)
     )
     if not is_admin(request.user):
         matches = matches.filter(scorer_matches(request.user)).distinct()

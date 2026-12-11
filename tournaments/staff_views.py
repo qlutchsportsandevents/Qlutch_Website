@@ -11,15 +11,17 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from core.permissions import is_admin
+from accounts.models import User
+from core.permissions import ADMIN_GROUP, is_admin
 from matches.models import Match, ScorerAssignment
 
 from . import awards as award_services
 from . import services
+from .control import UNFINISHED, control, counts
 from .forms import (
     AddTeamForm,
     AwardOverrideForm,
@@ -51,7 +53,11 @@ def _tournament(slug: str) -> Tournament:
 @staff_required
 def index(request):
     tournaments = Tournament.objects.annotate(
-        teams=Count("registrations", filter=Q(registrations__status=Registration.Status.APPROVED)),
+        teams=Count(
+            "registrations",
+            filter=Q(registrations__status=Registration.Status.APPROVED),
+            distinct=True,
+        ),
         games=Count("matches", distinct=True),
     )
     return render(request, "staff/index.html", {"tournaments": tournaments})
@@ -65,9 +71,13 @@ def tournament_new(request):
         t = services.save_tournament(
             form.save(commit=False), rules.save(commit=False), by=request.user
         )
-        messages.success(request, f"{t.name} created. Add teams next.")
+        messages.success(request, f"{t.name} created. It's hidden until you publish it.")
         return redirect("staff:tournament", slug=t.slug)
-    return render(request, "staff/tournament_form.html", {"form": form, "rules": rules})
+    return render(
+        request,
+        "staff/tournament_form.html",
+        {"form": form, "rules": rules, "base": "staff/layout.html"},
+    )
 
 
 @staff_required
@@ -80,31 +90,41 @@ def tournament_edit(request, slug: str):
         messages.success(request, "Saved. Matches that have had their toss keep their rules.")
         return redirect("staff:tournament", slug=t.slug)
     return render(
-        request, "staff/tournament_form.html", {"form": form, "rules": rules, "tournament": t}
+        request,
+        "staff/tournament_form.html",
+        {
+            "form": form,
+            "rules": rules,
+            "tournament": t,
+            "tab": "settings",
+            "base": "staff/tournament_layout.html",
+        },
     )
 
 
 @staff_required
 def tournament(request, slug: str):
+    """Sectors until published, then race control. See `control.py`."""
     t = _tournament(slug)
-    regs = t.registrations.all()
-    scorers = t.scorers.filter(active=True).select_related("user")
-    context = {
-        "tournament": t,
-        "counts": {
-            "approved": regs.filter(status=Registration.Status.APPROVED).count(),
-            "pending": regs.filter(status=Registration.Status.PENDING).count(),
-            "unpaid": regs.filter(
-                status=Registration.Status.APPROVED, payment_status=Registration.Payment.UNPAID
-            ).count(),
-            "matches": t.matches.count(),
-            "done": t.matches.filter(status=Match.Status.COMPLETED).count(),
-            "no_scorer": 0 if scorers else t.matches.exclude(scorers__active=True).count(),
-        },
-        "scorers": scorers,
-        "statuses": Tournament.Status.choices,
-    }
-    return render(request, "staff/tournament.html", context)
+    return render(
+        request, "staff/tournament.html", {"tournament": t, "ctl": control(t), "tab": "overview"}
+    )
+
+
+@staff_required
+@require_POST
+def tournament_publish(request, slug: str):
+    t = _tournament(slug)
+    try:
+        if request.POST.get("action") == "unpublish":
+            services.unpublish(t, by=request.user)
+            messages.success(request, f"{t.name} is hidden again.")
+        else:
+            services.publish(t, by=request.user)
+            messages.success(request, f"{t.name} is published. Entries are open.")
+    except services.TournamentServiceError as exc:
+        messages.error(request, exc.message)
+    return redirect("staff:tournament", slug=t.slug)
 
 
 @staff_required
@@ -142,7 +162,58 @@ def tournament_scorers(request, slug: str):
             messages.success(request, f"{s.user.email} no longer scores the whole tournament.")
     except services.TournamentServiceError as exc:
         messages.error(request, exc.message)
-    return redirect("staff:tournament", slug=t.slug)
+    return redirect("staff:crew", slug=t.slug)
+
+
+@staff_required
+def crew(request, slug: str):
+    """Who works this tournament: scorers for every match, matches still without one,
+    and the Qlutch admins (they run every tournament)."""
+    t = _tournament(slug)
+    c = counts(t)
+    has_scorer = Exists(ScorerAssignment.objects.filter(match=OuterRef("pk"), active=True))
+    uncovered = (
+        []
+        if c.whole_scorers
+        else t.matches.filter(status__in=UNFINISHED)
+        .filter(~Q(has_scorer))
+        .select_related("team_a", "team_b")
+        .order_by("number", "id")
+    )
+    return render(
+        request,
+        "staff/crew.html",
+        {
+            "tournament": t,
+            "tab": "crew",
+            "scorers": t.scorers.filter(active=True).select_related("user"),
+            "uncovered": uncovered,
+            "covered": t.matches.filter(scorers__active=True).distinct().count(),
+            "admins": services.admins(),
+            "admin_group": ADMIN_GROUP,
+        },
+    )
+
+
+@staff_required
+@require_POST
+def admin_action(request, slug: str):
+    t = _tournament(slug)
+    try:
+        if request.POST.get("action") == "add":
+            form = ScorerForm(request.POST)
+            if not form.is_valid():
+                messages.error(request, "Enter their email.")
+            else:
+                user = services.add_admin(form.cleaned_data["email"], by=request.user)
+                messages.success(request, f"{user.email} is now a Qlutch admin.")
+        elif request.POST.get("action") == "remove":
+            user = get_object_or_404(User, pk=request.POST.get("user"))
+            services.remove_admin(user, by=request.user)
+            messages.success(request, f"{user.email} is no longer an admin.")
+    except services.TournamentServiceError as exc:
+        messages.error(request, exc.message)
+    return redirect("staff:crew", slug=t.slug)
 
 
 # --- Teams -----------------------------------------------------------------------------------
@@ -151,6 +222,19 @@ def tournament_scorers(request, slug: str):
 @staff_required
 def teams(request, slug: str):
     t = _tournament(slug)
+    if request.method == "POST" and request.POST.get("action") == "create":
+        try:
+            reg = services.create_team_for(
+                t,
+                request.POST.get("name", ""),
+                request.POST.get("captain_email", ""),
+                by=request.user,
+            )
+        except services.TournamentServiceError as exc:
+            messages.error(request, exc.message)
+        else:
+            messages.success(request, f"{reg.team.name} made and entered.")
+        return redirect("staff:teams", slug=t.slug)
     add = AddTeamForm(request.POST or None, tournament=t)
     if request.method == "POST" and add.is_valid():
         try:
@@ -170,6 +254,7 @@ def teams(request, slug: str):
         "staff/teams.html",
         {
             "tournament": t,
+            "tab": "teams",
             "regs": regs,
             "add": add,
             "Status": Registration.Status,
@@ -245,6 +330,7 @@ def fixtures(request, slug: str):
         "staff/fixtures.html",
         {
             "tournament": t,
+            "tab": "fixtures",
             "form": form,
             "matches": matches,
             "started": started,
@@ -365,6 +451,7 @@ def awards(request, slug: str):
         "staff/awards.html",
         {
             "tournament": t,
+            "tab": "finish",
             "rows": rows,
             "closed": t.status == Tournament.Status.COMPLETED,
             "unplayed": t.matches.exclude(status__in=services.FINAL).count(),
