@@ -7,7 +7,7 @@ import { useReveal } from "@/components/ui/useReveal";
 import MagneticButton from "@/components/ui/MagneticButton";
 import { InstagramIcon } from "@/components/ui/Icons";
 
-/** The ending: huge type that slides together as it arrives, magnetic buttons, sponsor strip. */
+/** The ending: huge type that slides together as it arrives, magnetic buttons. */
 export default function FinalCta() {
   const root = useRef<HTMLElement>(null);
   useReveal(root, "top 70%");
@@ -32,7 +32,7 @@ export default function FinalCta() {
     { scope: root },
   );
 
-  const { cta, brand, sponsors } = site;
+  const { cta, brand } = site;
   return (
     <section id="register" ref={root} aria-labelledby="cta-title" className="overflow-hidden py-28 md:py-44">
       <div className="wrap">
@@ -62,34 +62,6 @@ export default function FinalCta() {
             </MagneticButton>
           </div>
         </div>
-
-        {sponsors.length > 0 && (
-          <div data-reveal className="mt-24 flex flex-col gap-6 border-t border-line pt-8 sm:flex-row sm:items-center sm:gap-12">
-            <h3 className="label text-muted">Sponsored by</h3>
-            <ul className="flex flex-wrap items-center gap-x-12 gap-y-4">
-              {sponsors.map((s) => {
-                const inner = s.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={s.logo} alt={s.name} className="h-8 w-auto opacity-80 transition-opacity hover:opacity-100" loading="lazy" />
-                ) : (
-                  <span className="display text-4xl tracking-wide text-steel/80 transition-colors hover:text-steel">{s.name}</span>
-                );
-                return (
-                  <li key={s.name} className="flex flex-col">
-                    {s.url ? (
-                      <a href={s.url} target="_blank" rel="noopener noreferrer">
-                        {inner}
-                      </a>
-                    ) : (
-                      inner
-                    )}
-                    {s.note && <span className="mt-1 text-sm text-dim">{s.note}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
       </div>
     </section>
   );

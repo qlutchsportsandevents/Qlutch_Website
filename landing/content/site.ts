@@ -190,10 +190,14 @@ export const site = {
       "Driven by sport, built on experience. We organise competitive tournaments and corporate sporting events, bringing athletes' insights and professional execution to every game.",
     badge: "Chennai · Est. 2026",
     /**
-     * Optional looping background clip (muted). null shows the animated ball instead.
-     * e.g. { mp4: "/videos/hero.mp4", webm: "/videos/hero.webm", poster: "/videos/hero.jpg" }
+     * Looping, muted background clip behind the headline (null shows none).
+     * Stand-in: 18s of Season 1 match action cut from the highlights reel. Swap in the better
+     * footage when it arrives: 1280px wide H.264 MP4, no audio, ~3–4 MB, plus a poster frame.
      */
-    video: null as { mp4: string; webm?: string; poster: string } | null,
+    video: {
+      mp4: "/videos/hero-season1.mp4",
+      poster: "/images/hero-season1-poster.webp",
+    } as { mp4: string; webm?: string; poster: string } | null,
   },
 
   /**
@@ -370,13 +374,12 @@ export const site = {
       id: "cricket",
       name: "Cricket",
       status: "organised",
-      format: "Tennis-ball · 7-a-side · 6 overs",
       icon: "cricket",
     },
-    { id: "football", name: "Football", status: "coming_soon", icon: "football" },
-    { id: "badminton", name: "Badminton", status: "coming_soon", icon: "badminton" },
-    { id: "pickleball", name: "Pickleball", status: "coming_soon", icon: "pickleball" },
-    { id: "volleyball", name: "Volleyball", status: "coming_soon", icon: "volleyball" },
+    { id: "football", name: "Football", status: "organised", icon: "football" },
+    { id: "badminton", name: "Badminton", status: "organised", icon: "badminton" },
+    { id: "pickleball", name: "Pickleball", status: "organised", icon: "pickleball" },
+    { id: "volleyball", name: "Volleyball", status: "organised", icon: "volleyball" },
   ] satisfies Sport[],
 
   vision: [

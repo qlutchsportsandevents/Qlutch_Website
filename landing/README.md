@@ -21,7 +21,7 @@ Everything the page says is in **`content/site.ts`**. You never need to touch th
 
 | What | Where in `content/site.ts` | Empty / `null` shows |
 | --- | --- | --- |
-| Hero headline, pitch, badge, background clip | `hero` | animated ball instead of a clip |
+| Hero headline, pitch, badge, background clip | `hero` (`hero.video`: muted loop, ~18s, H.264 MP4 + poster) | no background |
 | About text | `about` | — |
 | Founder photo, quote, bio and facts | `founder` | a labelled placeholder slot for photo/quote |
 | The team (name, role, square photo) | `team` (`photo` per person, e.g. `/images/team/shreyas.webp`) | their initials on the card |

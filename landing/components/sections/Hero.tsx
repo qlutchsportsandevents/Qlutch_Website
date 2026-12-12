@@ -10,23 +10,30 @@ export default function Hero() {
   const { hero, brand } = site;
   return (
     <section id="top" aria-labelledby="hero-title" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-24">
-      {hero.video ? (
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster={hero.video.poster}
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40 motion-reduce:hidden"
-        >
-          {hero.video.webm && <source src={hero.video.webm} type="video/webm" />}
-          <source src={hero.video.mp4} type="video/mp4" />
-        </video>
-      ) : (
-        <HeroStage slot="aside" />
+      {hero.video && (
+        <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
+          {/* Reduced motion: the still frame only. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={hero.video.poster} alt="" className="absolute inset-0 hidden h-full w-full object-cover motion-reduce:block" />
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            poster={hero.video.poster}
+            className="hero-video absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
+          >
+            {hero.video.webm && <source src={hero.video.webm} type="video/webm" />}
+            <source src={hero.video.mp4} type="video/mp4" />
+          </video>
+          {/* Shade: dark behind the words (left on laptops, everywhere on phones), clear on the right. */}
+          <div className="absolute inset-0 bg-ground/70 lg:bg-transparent lg:bg-[linear-gradient(90deg,var(--color-ground)_18%,rgb(6_6_6/0.6)_45%,rgb(6_6_6/0.05)_78%)]" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ground/80 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-ground to-transparent" />
+        </div>
       )}
+      <HeroStage slot="aside" />
 
       <div className="wrap flex flex-1 flex-col justify-center pb-10">
         <p className="hero-fade mb-6 inline-flex w-fit items-center gap-3 rounded-full bg-panel-2/80 px-4 py-2 text-sm font-medium text-steel shadow-[inset_0_0_0_1px_rgb(236_237_239/0.1)] backdrop-blur" style={{ ["--i" as string]: 0 }}>

@@ -7,7 +7,8 @@ import { Pictogram } from "@/components/ui/Pictograms";
 
 /**
  * Infinite orange strip of words and moving sport figures (batsman, bowler, smash, kick, spike).
- * Scrolling down runs it left, scrolling up runs it right, and a fast scroll gives it a kick.
+ * It drifts left at a calm, fixed reading speed (px per second, so wide and narrow screens
+ * feel the same); scrolling eases it a little faster, then it settles back. It never reverses.
  * Reduced motion: the strip and the figures stand still.
  */
 export default function Marquee() {
@@ -19,18 +20,23 @@ export default function Marquee() {
       const mm = gsap.matchMedia();
       mm.add(MQ.motion, () => {
         // Track holds two identical halves; moving -50% then wrapping is seamless.
-        const loop = gsap.to(track.current, { xPercent: -50, duration: 40, ease: "none", repeat: -1 });
-        // Start deep into the repeats so playing backwards (scrolling up) never hits time 0.
-        loop.totalTime(loop.duration() * 500);
+        const half = (track.current?.scrollWidth ?? 0) / 2;
+        const speed = window.innerWidth < 768 ? 50 : 70; // px per second
+        const loop = gsap.to(track.current, {
+          xPercent: -50,
+          duration: Math.max(20, half / speed),
+          ease: "none",
+          repeat: -1,
+        });
+        // Scrolling nudges it faster (at most 1.6x), eased in and out so it never jerks.
         const st = ScrollTrigger.create({
           trigger: root.current,
           start: "top bottom",
           end: "bottom top",
           onUpdate(self) {
-            const dir = self.direction;
-            const boost = Math.min(4, 1 + Math.abs(self.getVelocity()) / 600);
-            gsap.to(loop, { timeScale: dir * boost, duration: 0.2, overwrite: true });
-            gsap.to(loop, { timeScale: dir, duration: 1, delay: 0.2, ease: "power2.out" });
+            const boost = Math.min(1.6, 1 + Math.abs(self.getVelocity()) / 3000);
+            gsap.to(loop, { timeScale: boost, duration: 0.6, ease: "sine.out", overwrite: true });
+            gsap.to(loop, { timeScale: 1, duration: 1.6, delay: 0.6, ease: "sine.inOut" });
           },
         });
         // Figures only animate while the strip is on screen.
