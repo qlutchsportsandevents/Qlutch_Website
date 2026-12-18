@@ -87,11 +87,10 @@ def update_team(team: Team, *, name: str, home_area: str, by: User) -> Team:
 
 
 def _open_entries(team: Team):
-    """The team's entries in tournaments still taking entries, where the squad can grow."""
+    """The team's entries in tournaments that aren't over: their squads follow the team."""
     return team.registrations.filter(
         status__in=(Registration.Status.PENDING, Registration.Status.APPROVED),
-        tournament__status=Tournament.Status.REGISTRATION,
-    )
+    ).exclude(tournament__status=Tournament.Status.COMPLETED)
 
 
 def unclaimed_players(team: Team) -> list[PlayerProfile]:

@@ -60,9 +60,10 @@ def new(request):
         except services.TeamServiceError as exc:
             form.add_error("name", exc.message)
         else:
-            messages.success(request, f"{team.name} is yours. Add your players next.")
             if url := _next(request):
+                messages.success(request, f"{team.name} is yours.")
                 return redirect(url)
+            messages.success(request, f"{team.name} is yours. Add your players next.")
             return redirect("teams:manage", slug=team.slug)
     return render(request, "teams/new.html", {"form": form, "next": _next(request)})
 
@@ -81,9 +82,11 @@ def _entries(team: Team) -> list[dict]:
         for r in team.registrations.select_related("tournament")
         .filter(tournament__is_public=True)
         .exclude(tournament__status__in=(Tournament.Status.DRAFT, Tournament.Status.COMPLETED))
+        # Not in yet, and the captain can still take the place themselves.
+        if not (r.status == Registration.Status.PENDING and r.tournament.takes_entries)
     }
     open_now = Tournament.objects.filter(
-        status=Tournament.Status.REGISTRATION, is_public=True
+        status=Tournament.Status.REGISTRATION, is_public=True, matches=None
     ).exclude(pk__in=entered)
     spins = {r.pk for r in to_spin([team])}
     return [

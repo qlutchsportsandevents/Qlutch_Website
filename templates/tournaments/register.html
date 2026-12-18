@@ -2,46 +2,29 @@
 {% block title %}Enter {{ tournament.name }} · Qlutch{% endblock %}
 {% block back %}<a href="{% url 'tournaments:overview' tournament.slug %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel sm:mt-1 lg:mt-2" aria-label="Back to the tournament"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
 {% block kicker %}{{ tournament.name }}{% endblock %}
-{% block heading %}Enter your team{% endblock %}
+{% block heading %}{{ journey.title }}{% endblock %}
 {% block main %}
+  <div class="max-w-xl">
   {% if not open %}
     <p class="rounded-[3px] bg-panel px-4 py-6 text-center text-sm text-steel/70">{{ tournament.name }} isn't taking entries right now.</p>
-  {% elif not teams %}
-    <p class="rounded-[3px] bg-panel px-4 py-6 text-center text-sm text-steel/70">Only a team's captain can enter it, so ask yours. Or <a href="{{ new_team }}" class="font-semibold text-papaya underline underline-offset-4">start your own team</a> and come straight back here.</p>
+  {% elif full %}
+    <p class="text-steel/75">All {{ tournament.max_teams }} places are taken. Message us: one may open up, and we'll tell you about the next tournament.</p>
+    <a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener" class="btn btn-secondary mt-5">WhatsApp Qlutch</a>
   {% else %}
+    {% if in_a_team %}<p class="mb-5 rounded-[3px] bg-panel px-4 py-4 text-sm text-steel/75">Already in a team? Only its captain can enter it, so ask yours. Name a team here only if you're starting your own.</p>{% endif %}
+    <p class="text-steel/75">{{ journey.text }}</p>
     {% if teams|length > 1 %}
-    <form method="get" class="grid grid-cols-2 gap-2" aria-label="Which team">
-      {% for t in teams %}<button name="team" value="{{ t.pk }}" class="chip h-12 {% if t == team %}bg-steel text-carbon{% endif %}" aria-pressed="{% if t == team %}true{% else %}false{% endif %}">{{ t.name }}</button>{% endfor %}
+    <form method="post" class="mt-5 grid gap-2">
+      {% csrf_token %}
+      <fieldset class="grid gap-2">
+        <legend class="mb-2 text-sm font-medium text-steel/80">Which team?</legend>
+        {% for t in teams %}<label class="row-btn"><span class="min-w-0 truncate">{{ t.name }}</span><input type="radio" name="team" value="{{ t.pk }}" class="check rounded-full" required{% if t == journey.action.team %} checked{% endif %}></label>{% endfor %}
+      </fieldset>
+      <button class="btn btn-primary mt-3">{% if tournament.uses_spin %}Enter and spin{% else %}Enter{% endif %}</button>
     </form>
-    {% endif %}
-    {% if team %}
-      {% if entry %}
-        <p class="mt-4 rounded-[3px] bg-panel px-4 py-4 text-sm">{{ team.name }} is entered: <span class="font-semibold">{% if entry == Status.APPROVED %}confirmed{% elif entry == Status.PENDING %}waiting for Qlutch to confirm{% else %}{{ entry }}{% endif %}</span>.</p>
-        <a href="{% url 'captain' %}" class="btn btn-secondary mt-3 lg:max-w-sm">See what's next</a>
-      {% else %}
-      {% if full %}<p class="mt-4 rounded-[3px] bg-panel px-4 py-4 text-sm">All {{ tournament.max_teams }} places are taken right now. You can still enter, but don't pay until Qlutch tells you a place has opened.</p>{% endif %}
-      {# One form: names typed but not yet added go in with either button. #}
-      <form method="post" class="mt-4 grid gap-2">
-        {% csrf_token %}<input type="hidden" name="team" value="{{ team.pk }}"><input type="hidden" name="next" value="{{ here }}">
-        <details class="mb-4 rounded-[3px] bg-panel p-4"{% if players|length < 2 or names %} open{% endif %}>
-          <summary class="flex min-h-6 cursor-pointer items-center font-semibold">Add your players</summary>
-          <div class="mt-2 grid gap-3">
-            <label for="names" class="text-sm text-steel/70">Type their names, one per line. They don't need accounts.</label>
-            <textarea id="names" name="names" rows="4" autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Arun Kumar&#10;Vignesh S" class="input h-auto min-h-28 py-3 leading-relaxed">{{ names }}</textarea>
-            <button name="action" value="add" formaction="{% url 'teams:action' team.slug %}" class="btn btn-secondary">Add players</button>
-          </div>
-        </details>
-        <fieldset class="grid gap-2">
-          <legend class="label mb-1">{{ team.name }} squad for this tournament</legend>
-          {% for p in players %}
-            <label class="row-btn"><span>{{ p.display_name }}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check" checked></label>
-          {% endfor %}
-        </fieldset>
-        <p class="text-sm text-steel/70">Someone missing? You can add them later too, until entries close.</p>
-        {% if tournament.entry_fee and not full %}<p class="mt-2 text-sm text-steel/70">Entry fee ₹{{ tournament.entry_fee|floatformat:"0g" }}, paid to Qlutch. Your place is confirmed once it's in.</p>{% endif %}
-        <button class="btn btn-primary sticky bottom-3 mt-4">Enter {{ team.name }}</button>
-      </form>
-      {% endif %}
+    {% else %}
+    {% include "tournaments/_next_step.html" with action=journey.action class="mt-5" %}
     {% endif %}
   {% endif %}
+  </div>
 {% endblock %}

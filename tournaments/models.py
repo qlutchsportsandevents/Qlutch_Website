@@ -63,6 +63,11 @@ class Tournament(SluggedModel):
         }[self.status]
 
     @property
+    def takes_entries(self) -> bool:
+        """Captains can enter: published, and the fixtures aren't made yet."""
+        return self.status == self.Status.REGISTRATION and not self.matches.exists()
+
+    @property
     def uses_spin(self) -> bool:
         return self.captains_spin and self.format == self.Format.GROUPS_KNOCKOUT
 

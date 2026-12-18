@@ -40,7 +40,7 @@ def home(request):
     shown = Tournament.objects.filter(is_public=True).exclude(status=Tournament.Status.DRAFT)
     tournaments = list(shown[:6])
     next_up = (
-        shown.filter(status=Tournament.Status.REGISTRATION)
+        shown.filter(status=Tournament.Status.REGISTRATION, matches=None)
         .order_by(F("starts_on").asc(nulls_last=True), "pk")
         .first()
     )

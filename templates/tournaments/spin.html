@@ -1,7 +1,7 @@
 {% extends "app/layout.html" %}
 {% load static %}
 {% block title %}Spin for your group · {{ tournament.name }} · Qlutch{% endblock %}
-{% block back %}<a href="{% url 'teams:manage' reg.team.slug %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel lg:mt-2" aria-label="Back to your team"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block back %}<a href="{% url 'captain' %}?entry={{ reg.pk }}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel lg:mt-2" aria-label="Back to your steps"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
 {% block heading %}Spin for your group{% endblock %}
 {% block kicker %}{{ reg.team.name }} · {{ tournament.name }}{% endblock %}
 {% block main %}
@@ -32,13 +32,16 @@
       <p class="mt-2 min-h-10 text-sm text-steel/70" data-turn-text>{% if result %}{% include "tournaments/_spin_result.html" %}{% else %}{% for g in draw.groups %}{{ g.left }} place{{ g.left|pluralize }} left in {{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Every open place has the same chance, and you bowl once.{% endif %}</p>
     </div>
     {% if not result %}<button class="btn btn-primary mt-4" data-turn-go>Bowl it</button>{% endif %}
-    <a href="{% url 'tournaments:overview' tournament.slug %}" class="btn btn-secondary mt-4" data-turn-done{% if not result %} hidden{% endif %}>See the tournament</a>
+    <div class="mt-4 grid gap-3 [&[hidden]]:hidden" data-turn-done{% if not result %} hidden{% endif %}>
+      <a href="{% url 'teams:manage' reg.team.slug %}" class="btn btn-secondary">Add your players</a>
+      <a href="{% url 'tournaments:overview' tournament.slug %}" class="btn btn-secondary">See the tournament</a>
+    </div>
   </form>
 
   <section class="lg:pt-4" aria-labelledby="groups-h">
     <h2 id="groups-h" class="display text-3xl">The groups</h2>
     <div class="mt-4" data-turn-groups>{% include "tournaments/_groups.html" %}</div>
-    {% if draw.open %}<p class="mt-5 max-w-prose text-sm text-steel/60">Qlutch makes the fixtures once every captain has spun.</p>{% endif %}
+    {% if draw.open %}<p class="mt-5 max-w-prose text-sm text-steel/60">Qlutch makes the fixtures once every captain has spun. They show up on the tournament page.</p>{% endif %}
   </section>
 </div>
 {% endblock %}

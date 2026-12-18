@@ -12,7 +12,7 @@
     <h2 id="next-h" class="display text-3xl text-balance lg:text-4xl">{{ journey.title }}</h2>
     <p class="mt-2 text-sm text-steel/75 lg:text-base">{{ journey.text }}</p>
     {% if journey.action %}{% include "tournaments/_next_step.html" with action=journey.action class="mt-4" %}{% endif %}
-    {% for j in journey.others %}{% if j.action.primary %}<a href="{{ j.action.url }}" class="row-btn mt-2 py-3"><span class="min-w-0 truncate font-semibold">{{ j.reg.team.name }} · {{ j.reg.tournament.name }}</span><span class="shrink-0 text-sm font-semibold">Spin</span></a>{% endif %}{% endfor %}
+    {% for j in journey.others %}{% if j.action.primary %}<a href="{{ j.action.url }}{% if j.action.team %}?team={{ j.action.team.pk }}{% endif %}" class="row-btn mt-2 py-3"><span class="min-w-0 truncate font-semibold">{{ j.reg.team.name }} · {{ j.reg.tournament.name }}</span><span class="shrink-0 text-sm font-semibold">Spin</span></a>{% endif %}{% endfor %}
     <a href="{% url 'captain' %}" class="mt-2 inline-flex h-11 items-center text-sm font-semibold text-steel/75 underline underline-offset-4">See all the steps</a>
   </section>
   {% endif %}

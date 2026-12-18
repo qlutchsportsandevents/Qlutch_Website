@@ -10,7 +10,7 @@ export const API_BASE =
 
 export const appUrl = (path: string) => `${API_BASE}${path}`;
 
-/** The captain's way in: sign in, make a team, enter, get approved, spin. */
+/** The captain's way in: sign in, name your team, spin. */
 export const REGISTER_URL = appUrl("/captain/");
 /** Your own page; it asks you to sign in first if you haven't. */
 export const SIGN_IN_URL = appUrl("/me/");

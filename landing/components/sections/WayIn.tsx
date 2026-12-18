@@ -1,13 +1,13 @@
 import { REGISTER_URL } from "@/lib/app";
 
-const STEPS = ["Sign in", "Make your team", "Enter", "Get approved", "Spin"];
+const STEPS = ["Sign in", "Name your team", "Spin"];
 
 /** How a captain gets in, as marks along a pitch with the ball on the first. Same steps as /captain/. */
 export default function WayIn() {
   return (
     <div className="border-t border-line bg-panel">
-      <a href={REGISTER_URL} className="wrap group relative block py-7 lg:py-6" aria-label="How to bring your team: sign in, make your team, enter, get approved, spin for your group">
-        <ol aria-hidden="true" className="relative grid gap-5 pl-12 lg:grid-cols-5 lg:gap-6 lg:pl-0">
+      <a href={REGISTER_URL} className="wrap group relative block py-7 lg:py-6" aria-label="How to bring your team: sign in, name your team, spin for your group">
+        <ol aria-hidden="true" className="relative grid gap-5 pl-12 lg:grid-cols-3 lg:gap-6 lg:pl-0">
           {/* the crease line the marks stand on: down the phone, across the laptop */}
           <li className="absolute inset-y-2 left-4 w-px bg-steel/30 lg:inset-x-0 lg:inset-y-auto lg:top-4 lg:left-0 lg:h-px lg:w-full" />
           {STEPS.map((s, i) => (

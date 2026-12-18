@@ -1,2 +1,13 @@
-{# The one button for a captain's next step. Needs `action`. #}
+{# A captain's next step: a link, or a form that names a team or takes a place. Needs `action`. #}
+{% if action.form %}
+<form method="post" action="{{ action.url }}" class="grid gap-3{% if class %} {{ class }}{% endif %}">
+  {% csrf_token %}{% if action.next %}<input type="hidden" name="next" value="{{ action.next }}">{% endif %}
+  {% if action.form == "name" %}
+  <label for="team-name" class="text-sm font-medium text-steel/80">Team name</label>
+  <input id="team-name" name="name" value="{{ name|default:"" }}" required maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" class="input -mt-1.5">
+  {% else %}<input type="hidden" name="team" value="{{ action.team.pk }}">{% endif %}
+  <button class="btn btn-primary">{{ action.label }}</button>
+</form>
+{% else %}
 <a href="{{ action.url }}" class="btn {% if action.primary %}btn-primary{% else %}btn-secondary{% endif %}{% if class %} {{ class }}{% endif %}"{% if action.external %} target="_blank" rel="noopener"{% endif %}>{{ action.label }}</a>
+{% endif %}

@@ -158,11 +158,11 @@ class TestPlayersWithoutAccounts:
             ts.add_players(team, names, by=captain)
         assert ts.unclaimed_players(team) == []
 
-    def test_late_players_join_the_squad_while_entries_are_open(self, team, captain):
+    def test_the_squad_follows_the_team_until_the_tournament_closes(self, team, captain):
         cup = make_tournament()
         cup.status = Tournament.Status.REGISTRATION
         cup.save()
-        reg = tour.captain_register(cup, team, [captain.player.pk], by=captain)
+        reg = tour.captain_register(cup, team, by=captain)
         (arun,) = ts.add_players(team, "Arun", by=captain)
         ravi = make_user("ravi@example.com")
         ts.join_team(ts.new_invite(team, by=captain), ravi)
@@ -171,6 +171,13 @@ class TestPlayersWithoutAccounts:
         assert ravi.player not in reg.squad.all()
 
         cup.status = Tournament.Status.LIVE
+        cup.save()
+        (sub,) = ts.add_players(team, "Sub", by=captain)
+        assert sub in reg.squad.all()
+        ts.remove_member(team, arun, by=captain)
+        assert set(reg.squad.all()) == {captain.player, sub}
+
+        cup.status = Tournament.Status.COMPLETED
         cup.save()
         (late,) = ts.add_players(team, "Late", by=captain)
         assert late not in reg.squad.all()

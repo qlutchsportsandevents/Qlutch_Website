@@ -110,7 +110,7 @@ staff login is in `core/management/commands/seed_demo.py`; `seed_demo` also adds
 nobody has entered, so there are four to play with.
 
 1. **New tournament**: details, format and rules.
-2. **Teams**: enter teams, approve or reject them, mark the fee paid or waived, and trim
+2. **Teams**: enter teams, withdraw them, mark the fee paid or waived, and trim
    each tournament squad.
 3. **Fixtures**: round robin (optionally with a final, semis or quarters), groups +
    knockouts, or a seeded straight knockout. Set a first start time and a gap to schedule
@@ -156,8 +156,15 @@ the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
   `/teams/<slug>/manage/` (captain: invite link with a WhatsApp share button, roles,
   hand over captaincy, remove players). A new link turns the old one off. Joining is
   `/join/<token>/`, after signing in.
-- **Tournament entry**: captains enter at `/t/<slug>/register/` while it takes entries;
-  staff then approve as before.
+- **Tournament entry** (`/captain/`, `tournaments/journey.py`): sign in, name the team, spin.
+  A captain takes a place at once (`services.captain_register`) while entries are open and
+  the fixtures aren't made: one team each, up to the tournament's limit. Staff mark the fee
+  paid and can withdraw a team, which frees its place. Players can be added and removed
+  until the tournament is closed; its squad follows the team.
+- **Emails** (`tournaments/alerts.py`): Qlutch hears about each new team, and a captain
+  hears that they are in and which group they start in. Set `QLUTCH_EMAIL` and
+  `QLUTCH_EMAIL_PASSWORD` (a Gmail app password); `QLUTCH_ALERT_EMAILS` names who hears.
+  Without them nothing is sent.
 - **Captain's XI**: `/m/<id>/squad/` until the toss. Players who haven't signed in are
   listed and can't be picked (`select_squad` refuses them too).
 - **API**: `POST /api/v1/auth/google/` with `{"id_token": ...}` from Sign in with Google

@@ -38,10 +38,10 @@
       <a href="{% url 'tournaments:spin' tournament.slug %}?team={{ r.team_id }}" class="btn btn-primary mt-4">Spin</a>
     </div>
     {% endfor %}
-    {% if tournament.status == "registration" %}
+    {% if tournament.takes_entries %}
     <div class="panel p-5">
       <p class="display text-2xl">Entries are open</p>
-      <p class="mt-1 text-sm text-steel/65">Captains can enter their team and pick the squad.</p>
+      <p class="mt-1 text-sm text-steel/65">{% if tournament.uses_spin %}Name your team, then spin for your group. Your players can come later.{% else %}Name your team and take a place. Your players can come later.{% endif %}</p>
       <a href="{% url 'tournaments:register' tournament.slug %}" class="btn {% if my_spins %}btn-secondary{% else %}btn-primary{% endif %} mt-4">Enter your team</a>
     </div>
     {% endif %}

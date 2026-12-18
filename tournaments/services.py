@@ -35,6 +35,7 @@ from scoring.fixtures import (
 from stats.models import TeamStanding
 from teams.models import Team, TeamMembership
 
+from . import alerts
 from .models import Group, GroupTeam, Registration, Stage, Tournament, TournamentScorer
 
 FINAL = (Match.Status.COMPLETED, Match.Status.ABANDONED)
@@ -50,6 +51,7 @@ BAD_TEAMS = "bad_teams"
 UNKNOWN_USER = "unknown_user"
 BAD_SQUAD = "bad_squad"
 REGISTRATION_CLOSED = "registration_closed"
+ONE_TEAM_EACH = "one_team_each"
 SPIN_CLOSED = "spin_closed"
 GROUPS_UNEVEN = "groups_uneven"
 
@@ -144,16 +146,57 @@ def add_registration(tournament: Tournament, team: Team, *, by) -> Registration:
 
 
 @transaction.atomic
-def captain_register(
-    tournament: Tournament, team: Team, player_ids: list[int], *, by
-) -> Registration:
-    """A captain enters their team (pending approval) with a tournament squad."""
-    if tournament.status != Tournament.Status.REGISTRATION:
+def captain_register(tournament: Tournament, team: Team, *, by) -> Registration:
+    """A captain enters their team and has a place at once, with everyone in the team as its
+    squad. Entering again gives the same entry back, so a double tap does no harm.
+
+    Nobody checks entries first, so a captain gets one team per tournament and a full
+    tournament takes no more. Staff can still withdraw a team, or enter one themselves.
+    """
+    t = Tournament.objects.select_for_update().get(pk=tournament.pk)
+    reg = t.registrations.filter(team=team).first()
+    if reg is not None and reg.status == Registration.Status.APPROVED:
+        return reg
+    if reg is not None and reg.status != Registration.Status.PENDING:
         raise TournamentServiceError(
-            REGISTRATION_CLOSED, f"{tournament.name} isn't taking entries right now."
+            ALREADY_REGISTERED, f"{team.name} isn't in {t.name} any more. Ask Qlutch."
         )
-    reg = add_registration(tournament, team, by=by)
-    return set_squad(reg, player_ids, by=by)
+    if not t.takes_entries:
+        raise TournamentServiceError(
+            REGISTRATION_CLOSED, f"{t.name} isn't taking entries right now."
+        )
+    if entries_of(t, by).exclude(team=team).exists():
+        raise TournamentServiceError(
+            ONE_TEAM_EACH, f"You already have a team in {t.name}. Ask Qlutch to enter another."
+        )
+    if places_left(t) == 0:
+        raise TournamentServiceError(
+            TOURNAMENT_FULL, f"All {t.max_teams} places in {t.name} are taken."
+        )
+    if reg is None:
+        reg = add_registration(t, team, by=by)
+    reg = set_registration_status(reg, Registration.Status.APPROVED, by=by)
+    alerts.team_entered(reg)
+    return reg
+
+
+def places_left(tournament: Tournament) -> int | None:
+    """None when there's no limit."""
+    if not tournament.max_teams:
+        return None
+    taken = tournament.registrations.filter(status=Registration.Status.APPROVED).count()
+    return max(tournament.max_teams - taken, 0)
+
+
+def entries_of(tournament: Tournament, user):
+    """Entries of the teams this user captains, whatever became of them."""
+    return tournament.registrations.filter(
+        team__in=Team.objects.filter(
+            memberships__player__user=user,
+            memberships__role=TeamMembership.Role.CAPTAIN,
+            memberships__status=TeamMembership.Status.ACTIVE,
+        )
+    )
 
 
 @transaction.atomic
@@ -175,6 +218,8 @@ def set_registration_status(reg: Registration, status: str, *, by) -> Registrati
         reg.drawn_group = ""  # gives the place in the group back
     reg.save()
     audit(by, "registration_status", reg, before={"status": before}, after={"status": status})
+    if status == Registration.Status.APPROVED and before != status:
+        alerts.team_confirmed(reg, by=by)
     return reg
 
 
@@ -308,7 +353,9 @@ def spin_group(reg: Registration, *, by) -> Registration:
         return reg
     if not spin_open(t):
         raise TournamentServiceError(SPIN_CLOSED, f"{t.name} isn't spinning for groups right now.")
-    return _save_group(reg, _pick_group(group_draw(t)), by=by, action="spin_group")
+    reg = _save_group(reg, _pick_group(group_draw(t)), by=by, action="spin_group")
+    alerts.group_known([reg])
+    return reg
 
 
 @transaction.atomic
@@ -322,7 +369,9 @@ def move_group(reg: Registration, name: str, *, by) -> Registration:
     reg = Registration.objects.select_related("team").get(pk=reg.pk)
     if reg.status != Registration.Status.APPROVED:
         raise TournamentServiceError(SPIN_CLOSED, f"Approve {reg.team.name} first.")
-    return _save_group(reg, name, by=by, action="move_group")
+    reg = _save_group(reg, name, by=by, action="move_group")
+    alerts.group_known([reg])
+    return reg
 
 
 def _spun_groups(tournament: Tournament, seeded: list[int], *, by) -> list[list[int]] | None:
@@ -347,6 +396,7 @@ def _spun_groups(tournament: Tournament, seeded: list[int], *, by) -> list[list[
             f"Group A has {len(a.entries)} and Group B has {len(b.entries)}."
             " Move a team on the Teams page first.",
         )
+    alerts.group_known(waiting)
     return [sorted((r.team_id for r in g.entries), key=seeded.index) for g in draw.groups]
 
 

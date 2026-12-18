@@ -15,6 +15,7 @@
     <h1 class="display mt-3 text-4xl text-balance lg:mt-0 lg:text-6xl">{{ journey.title }}</h1>
     <p class="mt-2 max-w-prose text-steel/75 lg:mt-4 lg:text-lg">{{ journey.text }}</p>
     {% if journey.action %}{% include "tournaments/_next_step.html" with action=journey.action class="mt-5 lg:mt-7 lg:max-w-sm" %}{% endif %}
+    {% if journey.more %}<a href="{{ journey.more.url }}" class="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-steel/75 underline underline-offset-4">{{ journey.more.label }}</a>{% endif %}
 
     {% if journey.open %}
     <section class="mt-9 lg:max-w-xl" aria-labelledby="open-h">

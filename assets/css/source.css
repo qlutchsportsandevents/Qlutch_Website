@@ -334,7 +334,7 @@
 
   /* --- The way in: a captain's five steps on a pitch (tournaments/_pitch.html) ------- */
   .way {
-    @apply mx-auto block h-[min(120vw,54svh)] min-h-72 w-full lg:h-[38rem];
+    @apply mx-auto block h-[min(102vw,42svh)] min-h-60 w-full lg:h-[34rem];
   }
   .way-mark path {
     stroke: var(--color-steel);

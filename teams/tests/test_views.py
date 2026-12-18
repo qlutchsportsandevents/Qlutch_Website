@@ -140,7 +140,9 @@ def test_manage_lists_tournaments_to_enter(client, cap):
     assert "Open Cup" in page
     assert reverse("tournaments:register", args=[cup.slug]) in page
     reg = Registration.objects.create(tournament=cup, team=team)
-    assert "Waiting for Qlutch" in client.get(manage).content.decode()
+    page = client.get(manage).content.decode()
+    assert page.count("Open Cup") == 1
+    assert reverse("tournaments:register", args=[cup.slug]) in page  # they can take the place
     reg.status = Registration.Status.APPROVED
     reg.save()
     assert "You&#x27;re in" in client.get(manage).content.decode() or "You're in" in (
@@ -233,35 +235,18 @@ class TestRegister:
         url = reverse("tournaments:register", args=[cup.slug])
         overview = client.get(reverse("tournaments:overview", args=[cup.slug])).content.decode()
         assert url in overview
-        page = client.get(url).content.decode()
-        assert "Avadi squad for this tournament" in page
-        client.post(url, {"team": team.pk, "players": [squad[0].pk, squad[1].pk]})
+        client.post(url, {"team": team.pk})
         reg = Registration.objects.get(tournament=cup, team=team)
-        assert reg.status == Registration.Status.PENDING
-        assert reg.squad.count() == 2
-        assert "waiting for Qlutch to confirm" in client.get(url).content.decode()
-        response = client.post(url, {"team": team.pk, "players": [squad[0].pk]}, follow=True)
-        assert "already entered" in response.content.decode()
-
-    def test_bad_squad_and_choosing_a_team(self, client, cup):
-        team, squad = make_team("Avadi", players=2)
-        other, _ = make_team("Besant", players=2)
-        TeamMembership.objects.filter(team=other, role="captain").delete()
-        TeamMembership.objects.create(team=other, player=squad[0], role="captain")
-        client.force_login(squad[0].user)
-        url = reverse("tournaments:register", args=[cup.slug])
-        page = client.get(url).content.decode()
-        assert "Which team" in page
-        response = client.post(url, {"team": team.pk, "players": ["x"]}, follow=True)
-        assert "Pick the players again" in response.content.decode()
-        response = client.post(url, {"team": team.pk}, follow=True)
-        assert "Pick players who are in the team" in response.content.decode()
+        assert reg.status == Registration.Status.APPROVED
+        assert set(reg.squad.all()) == set(squad)
+        client.post(url, {"team": team.pk})  # again does nothing
+        assert cup.registrations.count() == 1
 
     def test_closed_and_not_a_captain(self, client, cup):
         _, squad = make_team("Avadi", players=2)
         client.force_login(squad[1].user)
         url = reverse("tournaments:register", args=[cup.slug])
-        assert "Only a team" in client.get(url).content.decode()
+        assert "Only its captain" in client.get(url).content.decode()
         cup.status = Tournament.Status.LIVE
         cup.save()
         assert "taking entries right now" in client.get(url).content.decode()

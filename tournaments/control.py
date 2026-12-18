@@ -263,7 +263,7 @@ def _flags(t: Tournament, c: Counts) -> list[Flag]:
             Flag(
                 "yellow",
                 f"{_plural(c.pending, 'team')} waiting for approval",
-                "Entered by their captains.",
+                "Their captains can't spin until you do.",
                 url("teams"),
                 "Review",
             )

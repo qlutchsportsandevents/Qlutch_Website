@@ -11,3 +11,10 @@ STORAGES = {
 
 # WhiteNoise warns when STATIC_ROOT doesn't exist; tests never serve static files.
 MIDDLEWARE = [m for m in MIDDLEWARE if not m.startswith("whitenoise.")]  # noqa: F405
+
+# Emails are collected in django.core.mail.outbox, whatever .env says.
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+SEND_ALERTS = True
+ALERT_EMAILS = ["staff@qlutch.test"]
+DEFAULT_FROM_EMAIL = "Qlutch <hello@qlutch.test>"
+SITE_URL = "https://qlutch.test"

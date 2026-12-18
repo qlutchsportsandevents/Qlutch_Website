@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from html import unescape
-from urllib.parse import quote
 
 import pytest
 from django.urls import reverse
 
+from matches.models import Match
 from matches.tests.factories import make_team, make_tournament, make_user
 from teams.models import Team, TeamMembership
+from teams.services import create_team
 from tournaments.journey import captain_journey
 from tournaments.models import Registration, Tournament
 
@@ -64,85 +65,84 @@ def states(journey):
 
 
 def test_the_whole_way(client, cup):
-    """A stranger gets from the first page to a group without ever losing their place."""
+    """A stranger signs in, names a team and spins, and does nothing else."""
     html = page(client)
     assert "Bring your team to Qlutch" in html
     assert "8 places left" in html
     assert f"{reverse('login')}?next=%2Fcaptain%2F" in html
 
-    user = make_user("new@example.com")
-    client.force_login(user)
+    client.force_login(make_user("new@example.com"))
     register = reverse("tournaments:register", args=[cup.slug])
-    new = f"{reverse('teams:new')}?next={quote(register, safe='')}"
-    assert new in page(client)
-
-    form = page(client, new)
-    assert f'name="next" value="{register}"' in form
-    response = client.post(new, {"name": "Newcomers", "next": register})
-    assert response["Location"] == register
-    team = Team.objects.get(name="Newcomers")
-
     html = page(client)
-    assert "Enter Newcomers" in html
+    assert "Name your team" in html
+    assert f'action="{register}"' in html
     assert "₹2,600 a team, 8 places left" in html
 
-    # Add the players on the entry page itself, and stay there.
-    here = f"{register}?team={team.pk}"
-    assert f'name="next" value="{here}"' in page(client, register)
-    response = client.post(
-        reverse("teams:action", args=[team.slug]),
-        {"action": "add", "names": "Arun\nVignesh", "next": here},
-    )
-    assert response["Location"] == here
-    squad = [m.player_id for m in team.memberships.all()]
-    response = client.post(register, {"team": team.pk, "players": squad}, follow=True)
-    html = unescape(response.content.decode())
+    response = client.post(register, {"name": " New  comers "})
+    team = Team.objects.get(name="New comers")
     reg = Registration.objects.get(team=team)
-    assert response.redirect_chain[-1][0] == f"{CAPTAIN}?entry={reg.pk}"
-    assert "Now it's with Qlutch" in html
-    assert "Your entry fee is ₹2,600" in html
-    assert "https://wa.me/918939915512?text=" in html
-
-    Registration.objects.filter(pk=reg.pk).update(status=S.APPROVED)
-    html = page(client)
+    assert reg.status == S.APPROVED
+    assert [p.user.email for p in reg.squad.all()] == ["new@example.com"]
     spin = reverse("tournaments:spin", args=[cup.slug])
-    assert f"{spin}?team={team.pk}" in html
+    assert response["Location"] == f"{spin}?team={team.pk}"
+    assert "Bowl it" in page(client, response["Location"])
+    assert "Bowl for your group" in page(client)  # left without spinning, came back
+
     client.post(spin, {"team": team.pk})
     reg.refresh_from_db()
-    assert f"Group {reg.drawn_group} it is" in page(client)
+    html = page(client)
+    assert f"Group {reg.drawn_group} it is" in html
+    assert "Your entry fee is ₹2,600" in html
+    assert "https://wa.me/918939915512?text=" in html
 
 
 def test_marks_follow_the_captain(cup, team):
     from django.contrib.auth.models import AnonymousUser
 
-    assert states(captain_journey(AnonymousUser())) == ["on", "", "", "", ""]
-    assert states(captain_journey(make_user())) == ["ok", "on", "", "", ""]
-    assert states(captain_journey(team.captain)) == ["ok", "ok", "on", "", ""]
-    reg = enter(cup, team)
-    assert states(captain_journey(team.captain)) == ["ok", "ok", "ok", "on", ""]
-    Registration.objects.filter(pk=reg.pk).update(status=S.APPROVED)
-    assert states(captain_journey(team.captain)) == ["ok", "ok", "ok", "ok", "on"]
+    assert states(captain_journey(AnonymousUser())) == ["on", "", ""]
+    assert states(captain_journey(make_user())) == ["ok", "on", ""]
+    assert states(captain_journey(team.captain)) == ["ok", "ok", "on"]
+    reg = enter(cup, team, S.APPROVED)
+    assert states(captain_journey(team.captain)) == ["ok", "ok", "on"]
     Registration.objects.filter(pk=reg.pk).update(drawn_group="B")
-    assert states(captain_journey(team.captain)) == ["ok"] * 5
+    assert states(captain_journey(team.captain)) == ["ok"] * 3
 
 
 def test_no_spin_in_a_round_robin(client, cup, team):
     Tournament.objects.update(format=Tournament.Format.ROUND_ROBIN)
-    enter(cup, team, S.APPROVED)
-    journey = captain_journey(team.captain)
-    assert [m["name"] for m in journey.marks][-1] == "Get approved"
-    assert states(journey) == ["ok"] * 4
     client.force_login(team.captain)
     html = page(client)
+    assert "Enter Chargers" in html
+    assert "pin for your group" not in html
+    url = reverse("tournaments:register", args=[cup.slug])
+    html = unescape(client.post(url, {"team": team.pk}, follow=True).content.decode())
     assert "You're in" in html
     assert "pin for your group" not in html
+    journey = captain_journey(team.captain)
+    assert [m["name"] for m in journey.marks][-1] == "Enter"
+    assert states(journey) == ["ok"] * 3
 
 
 def test_fee_already_paid(cup, team):
-    enter(cup, team, payment_status=Registration.Payment.PAID)
-    text = captain_journey(team.captain).text
-    assert "fee" not in text
-    assert "spin opens here" in text
+    enter(cup, team, S.APPROVED, payment_status=Registration.Payment.PAID, drawn_group="A")
+    journey = captain_journey(team.captain)
+    assert "fee" not in journey.text
+    assert journey.action.label == "See the tournament"
+
+
+def test_entered_by_staff_and_not_approved_yet(client, cup, team):
+    """The captain takes the place themselves instead of waiting."""
+    reg = enter(cup, team)
+    client.force_login(team.captain)
+    assert "Enter and spin" in page(client)
+    url = reverse("tournaments:register", args=[cup.slug])
+    assert "Enter and spin" in page(client, url)
+    client.post(url, {"team": team.pk})
+    reg.refresh_from_db()
+    assert reg.status == S.APPROVED
+    Registration.objects.filter(pk=reg.pk).update(status=S.PENDING)
+    Tournament.objects.update(status=Tournament.Status.LIVE)
+    assert "Now it's with Qlutch" in page(client)
 
 
 def test_nothing_open(client, team):
@@ -164,44 +164,65 @@ def test_full_tournament(client, cup, team):
     enter(cup, other, S.APPROVED)
     client.force_login(team.captain)
     assert "Chennai Cup is full" in page(client)
-    assert "All 1 places are taken" in page(
-        client, reverse("tournaments:register", args=[cup.slug])
-    )
-    enter(cup, team)
-    html = page(client)
-    assert "Ask us before you pay" in html
-    assert "Your entry fee is" not in html
+    url = reverse("tournaments:register", args=[cup.slug])
+    assert "All 1 places are taken" in page(client, url)
+    client.post(url, {"team": team.pk})
+    assert not Registration.objects.filter(team=team).exists()
+    # A newcomer isn't left with a team they made for nothing.
+    client.force_login(make_user("new@example.com"))
+    assert "Then pick a tournament" in page(client)
+    html = unescape(client.post(url, {"name": "Too Late"}).content.decode())
+    assert "places in Chennai Cup are taken" in html
+    assert not Team.objects.filter(name="Too Late").exists()
 
 
 def test_choosing_between_tournaments(client, cup, team):
     second = open_cup("Adyar Open")
     client.force_login(team.captain)
     html = page(client)
+    assert "Pick a tournament" in html
     for t in (cup, second):
         assert reverse("tournaments:register", args=[t.slug]) in html
-    enter(cup, team)
+    enter(cup, team, S.APPROVED)
     html = page(client)
-    assert "Now it's with Qlutch" in html
+    assert "Bowl for your group" in html
     assert "Adyar Open" in html
+
+
+def test_naming_a_team_with_several_tournaments_open(client, cup):
+    open_cup("Adyar Open")
+    client.force_login(make_user())
+    html = page(client)
+    assert f'action="{reverse("teams:new")}"' in html
+    assert f'name="next" value="{CAPTAIN}"' in html
+    response = client.post(
+        reverse("teams:new"), {"name": "Newcomers", "next": CAPTAIN}, follow=True
+    )
+    assert response.redirect_chain[-1][0] == CAPTAIN
+    assert "Choose where Newcomers plays" in response.content.decode()
 
 
 def test_the_most_urgent_entry_comes_first(client, cup, team):
     second = open_cup("Adyar Open")
-    waiting = enter(cup, team)
+    done = enter(cup, team, S.APPROVED, drawn_group="A")
     enter(second, team, S.APPROVED)
     client.force_login(team.captain)
     html = page(client)
     assert "Bowl for your group" in html
     assert "Your other entries" in html
-    assert "Now it's with Qlutch" in page(client, f"{CAPTAIN}?entry={waiting.pk}").split("<h1")[1]
+    assert "Group A it is" in page(client, f"{CAPTAIN}?entry={done.pk}").split("<h1")[1]
 
 
 def test_refused_entry(client, cup, team):
     enter(cup, team, S.REJECTED)
     client.force_login(team.captain)
     assert "This entry wasn't accepted" in page(client)
+    url = reverse("tournaments:register", args=[cup.slug])
+    html = unescape(client.post(url, {"team": team.pk}).content.decode())
+    assert "isn't in Chennai Cup any more" in html
+    assert Registration.objects.get().status == S.REJECTED
     open_cup("Adyar Open")
-    assert "Enter Chargers" in page(client)  # something better to do now
+    assert "Enter and spin" in page(client)  # something better to do now
 
 
 def test_other_peoples_entries_stay_theirs(client, cup, team):
@@ -226,7 +247,7 @@ def test_never_cached(client):
 class TestAccountPage:
     def test_captain_sees_the_next_step(self, client, cup, team):
         client.force_login(team.captain)
-        assert "Enter Chargers" in page(client, reverse("accounts:me"))
+        assert "Enter and spin" in page(client, reverse("accounts:me"))
 
     def test_newcomer_is_asked_to_make_a_team(self, client, cup):
         client.force_login(make_user())
@@ -239,45 +260,73 @@ class TestAccountPage:
 
 
 class TestEntryPage:
-    def test_newcomer_makes_a_team_first(self, client, cup):
+    @pytest.fixture
+    def url(self, cup):
+        return reverse("tournaments:register", args=[cup.slug])
+
+    def test_name_is_needed_and_must_be_free(self, client, cup, team, url):
         client.force_login(make_user())
-        url = reverse("tournaments:register", args=[cup.slug])
-        assert client.get(url)["Location"] == f"{reverse('teams:new')}?next={quote(url, safe='')}"
+        for name, problem in (
+            ("  ", "Give your team a name"),
+            ("x" * 61, "Give your team a name"),
+            ("chargers", "already a team called chargers"),
+        ):
+            html = unescape(client.post(url, {"name": name}).content.decode())
+            assert problem in html
+            assert f'value="{name}"' in html  # still there to correct
+        assert not Registration.objects.exists()
+        assert Team.objects.count() == 1
 
-    def test_names_typed_but_not_added_are_not_lost(self, client, cup, team):
+    def test_double_tap_makes_one_team(self, client, cup, url):
+        client.force_login(make_user())
+        for _ in range(2):
+            response = client.post(url, {"name": "Newcomers"})
+            assert "/spin/" in response["Location"]
+        assert Team.objects.count() == Registration.objects.count() == 1
+
+    def test_one_team_each(self, client, cup, team, url):
+        enter(cup, team, S.WITHDRAWN)  # a new name is no way back in
         client.force_login(team.captain)
-        url = reverse("tournaments:register", args=[cup.slug])
-        squad = list(team.memberships.values_list("player_id", flat=True))
-        post = {"team": team.pk, "players": squad, "names": "Arun\nChargers 1, Vignesh"}
-        client.post(url, post)
-        reg = Registration.objects.get(team=team)
-        names = set(reg.squad.values_list("display_name", flat=True))
-        assert {"Arun", "Vignesh"} < names
-        assert len(names) == 5  # Chargers 1 was already there
+        html = unescape(client.post(url, {"name": "Second"}).content.decode())
+        assert "You already have a team in Chennai Cup" in html
+        assert not Team.objects.filter(name="Second").exists()
 
-    def test_a_refused_entry_adds_nobody_and_keeps_the_names(self, client, cup, team):
+    def test_captain_of_two_teams_picks_one(self, client, cup, team, url):
+        second = create_team(team.captain, "Second")
         client.force_login(team.captain)
-        url = reverse("tournaments:register", args=[cup.slug])
-        html = client.post(
-            url, {"team": team.pk, "players": ["999999"], "names": "Arun"}
-        ).content.decode()
-        assert "Pick players who are in the team" in html
-        assert ">Arun</textarea>" in html
-        assert team.memberships.count() == 3
+        assert "Pick your team" in page(client)
+        html = page(client, url)
+        assert "Which team?" in html
+        client.post(url, {"team": second.pk})
+        reg = Registration.objects.get()
+        assert reg.team == second
+        response = client.get(f"{url}?team={team.pk}", follow=True)
+        assert response.redirect_chain[-1][0] == f"{CAPTAIN}?entry={reg.pk}"
+        assert "one team in Chennai Cup" in response.content.decode()
 
-    def test_names_already_in_the_team_do_not_block_the_entry(self, client, cup, team):
+    def test_somebody_elses_team(self, client, cup, team, url):
+        client.force_login(make_user())
+        client.post(url, {"team": team.pk})
+        client.post(url, {"team": "abc"})
+        assert not Registration.objects.exists()
+
+    def test_closed_once_the_fixtures_are_made(self, client, cup, team, url):
         client.force_login(team.captain)
-        url = reverse("tournaments:register", args=[cup.slug])
-        client.post(
-            url, {"team": team.pk, "players": [team.captain.player.pk], "names": "chargers 2"}
-        )
-        assert Registration.objects.filter(team=team).exists()
-        assert client.get(f"{url}?team=abc").status_code == 200
+        Match.objects.create(tournament=cup)
+        assert "isn't taking entries" in page(client, url)
+        client.post(url, {"team": team.pk})
+        assert not Registration.objects.exists()
+        assert "No tournament is open yet" in page(client)
 
-    def test_player_of_a_team_gets_a_way_out(self, client, cup, team):
+    def test_player_of_a_team_is_told_to_ask(self, client, cup, team, url):
         client.force_login(team.mate)
-        html = page(client, reverse("tournaments:register", args=[cup.slug]))
-        assert "start your own team" in html
+        assert "Only its captain can enter it" in page(client, url)
+
+    def test_drafts_stay_hidden(self, client, team):
+        draft = open_cup("Secret", status=Tournament.Status.DRAFT)
+        client.force_login(team.captain)
+        url = reverse("tournaments:register", args=[draft.slug])
+        assert client.get(url).status_code == 404
 
 
 @pytest.mark.parametrize(

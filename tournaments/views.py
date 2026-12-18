@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -9,18 +10,18 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.http import urlencode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from core.permissions import is_admin
 from matches.models import Match
 from stats.leaderboards import leaderboards
+from teams.forms import TeamForm
 from teams.models import TeamMembership
-from teams.services import TeamServiceError, add_players
+from teams.services import TeamServiceError, create_team
 
 from . import services
-from .journey import captain_journey, captained_by
+from .journey import captain_journey, captained_by, name_team, ready
 from .models import Award, Group, Registration, Tournament
 from .tables import points_tables
 
@@ -68,7 +69,7 @@ def _awards(t: Tournament) -> list[Award]:
 @never_cache
 @require_GET
 def captain(request):
-    """The captain's way in: the five steps, and the one thing to do next."""
+    """The captain's way in: the steps, and the one thing to do next."""
     journey = captain_journey(request.user, request.GET.get("entry", ""))
     teams = captained_by(request.user) if request.user.is_authenticated else []
     return render(request, "tournaments/captain.html", {"journey": journey, "teams": teams})
@@ -118,70 +119,68 @@ def leaders(request, slug: str):
     return _page(request, slug, "leaders", "tournaments/leaders.html", boards=leaderboards)
 
 
-def _typed_in(team, names: str, *, by) -> list[int]:
-    """Players typed on the entry form but not added yet: entering adds them too, so nobody
-    is left out by missing the smaller button."""
-    known = {p.display_name.casefold() for p in services.active_players(team)}
-    typed = (" ".join(n.split()).casefold() for n in names.replace(",", "\n").splitlines())
-    if not any(n and n not in known for n in typed):
-        return []
-    return [p.pk for p in add_players(team, names, by=by)]
-
-
 @login_required
 def register(request, slug: str):
-    """A captain enters one of their teams and picks its tournament squad."""
+    """A captain takes a place: name a team, or pick one they have, and go on to the spin."""
     t = get_object_or_404(Tournament, slug=slug, is_public=True)
-    captained = captained_by(request.user)
-    is_open = t.status == Tournament.Status.REGISTRATION
-    here = reverse("tournaments:register", args=[t.slug])
-    new_team = f"{reverse('teams:new')}?{urlencode({'next': here})}"
-    if (
-        is_open
-        and not captained
-        and not TeamMembership.objects.filter(
-            player__user=request.user, status=TeamMembership.Status.ACTIVE
-        ).exists()
-    ):
-        return redirect(new_team)  # nobody's team yet: make one, then come back here
-    entered = dict(t.registrations.filter(team__in=captained).values_list("team_id", "status"))
-    team = None
-    team_id = request.POST.get("team") or request.GET.get("team") or ""
-    if team_id.isdigit():
-        team = captained.filter(pk=team_id).first()
-    if team is None and len(captained) == 1:
-        team = captained[0]
-    names = request.POST.get("names", "")
-    if request.method == "POST" and team is not None:
+    if t.status == Tournament.Status.DRAFT:
+        raise Http404("This tournament isn't public.")
+    captained = list(captained_by(request.user))
+    chosen = request.POST.get("team") or request.GET.get("team") or ""
+    team = next((x for x in captained if str(x.pk) == chosen), None)
+    form = TeamForm(request.POST if "name" in request.POST else None)
+
+    if request.method == "POST":
         try:
-            ids = [int(x) for x in request.POST.getlist("players")]
             with transaction.atomic():
-                ids += _typed_in(team, names, by=request.user)
-                reg = services.captain_register(t, team, ids, by=request.user)
-        except (ValueError, TeamServiceError, services.TournamentServiceError) as exc:
-            messages.error(request, getattr(exc, "message", "Pick the players again."))
+                if team is None and form.is_valid():
+                    team = _named(request.user, captained, form.cleaned_data["name"])
+                if team is not None:
+                    reg = services.captain_register(t, team, by=request.user)
+        except (TeamServiceError, services.TournamentServiceError) as exc:
+            messages.error(request, exc.message)
+            team = team if team in captained else None
         else:
-            messages.success(request, f"{team.name} entered.")
+            if team is None:
+                messages.error(request, "Give your team a name of up to 60 letters.")
+            elif services.spin_open(t) and not reg.drawn_group:
+                return redirect(f"{reverse('tournaments:spin', args=[t.slug])}?team={team.pk}")
+            else:
+                return redirect(f"{reverse('captain')}?entry={reg.pk}")
+    else:
+        # Already in, or turned down: the captain page says where they stand.
+        mine = services.entries_of(t, request.user).exclude(status=Registration.Status.PENDING)
+        if reg := mine.order_by("status", "pk").first():
+            if chosen and str(reg.team_id) != chosen:
+                messages.info(request, f"You can enter one team in {t.name}. Ask Qlutch for more.")
             return redirect(f"{reverse('captain')}?entry={reg.pk}")
-    players = services.active_players(team) if team else []
+
+    t.places_left = services.places_left(t)
+    journey = ready(t, team or captained[0]) if captained else name_team(t)
     return render(
         request,
         "tournaments/register.html",
         {
             "tournament": t,
+            "journey": journey,
             "teams": captained,
-            "team": team,
-            "entry": entered.get(team.pk) if team else None,
-            "players": players,
-            "open": is_open,
-            "full": bool(t.max_teams)
-            and t.registrations.filter(status=Registration.Status.APPROVED).count() >= t.max_teams,
-            "names": names,
-            "new_team": new_team,
-            "here": f"{here}?team={team.pk}" if team else here,
-            "Status": Registration.Status,
+            "open": t.takes_entries,
+            "full": t.places_left == 0,
+            "whatsapp": settings.QLUTCH_WHATSAPP,
+            "name": request.POST.get("name", ""),
+            "in_a_team": not captained
+            and TeamMembership.objects.filter(
+                player__user=request.user, status=TeamMembership.Status.ACTIVE
+            ).exists(),
         },
     )
+
+
+def _named(user, captained, name: str):
+    """The team with this name: theirs if a double tap has just made it, else a new one."""
+    name = " ".join(name.split())
+    mine = next((x for x in captained if x.name.casefold() == name.casefold()), None)
+    return mine or create_team(user, name)
 
 
 def _spin_result(draw, reg) -> dict:
@@ -193,7 +192,7 @@ def _spin_result(draw, reg) -> dict:
 
 @login_required
 def spin(request, slug: str):
-    """An approved team's captain spins for Group A or B. The group is picked and saved
+    """The captain of a team that is in spins for Group A or B. The group is picked and saved
     here; the page's script only acts out the answer it gets back."""
     t = get_object_or_404(Tournament, slug=slug, is_public=True)
     if t.status == Tournament.Status.DRAFT:

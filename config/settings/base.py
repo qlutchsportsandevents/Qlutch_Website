@@ -164,3 +164,19 @@ TAILWIND_CLI_VERSION = "4.3.5"  # pinned for reproducible builds
 LANDING_URL = env("LANDING_URL", default="/")
 # The WhatsApp number captains message (also in landing/content/site.ts): no + or spaces.
 QLUTCH_WHATSAPP = env("QLUTCH_WHATSAPP", default="918939915512")
+
+# Emails about entries (tournaments/alerts.py), sent from a Gmail account with an app password
+# (Google Account > Security > App passwords). Nothing is sent until both are set.
+QLUTCH_EMAIL = env("QLUTCH_EMAIL", default="").strip()
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 6  # a captain may be waiting for the page
+EMAIL_HOST_USER = QLUTCH_EMAIL
+EMAIL_HOST_PASSWORD = env("QLUTCH_EMAIL_PASSWORD", default="").replace(" ", "")
+DEFAULT_FROM_EMAIL = f"Qlutch <{QLUTCH_EMAIL}>"
+SEND_ALERTS = bool(QLUTCH_EMAIL and EMAIL_HOST_PASSWORD)
+# Who hears about a new team: comma-separated, the sending account itself if left out.
+ALERT_EMAILS = env.list("QLUTCH_ALERT_EMAILS", default=[QLUTCH_EMAIL] if QLUTCH_EMAIL else [])
+# Where links in emails point.
+SITE_URL = env("SITE_URL", default="http://localhost:8010")

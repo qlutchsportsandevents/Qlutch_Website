@@ -97,7 +97,7 @@
     const done = $("[data-turn-done]");
     done.hidden = false;
     if (document.activeElement === go || document.activeElement === document.body) {
-      done.focus({ preventScroll: true });
+      $("a", done).focus({ preventScroll: true });
     }
     go.remove();
   });

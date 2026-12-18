@@ -1,10 +1,10 @@
-{# The five steps painted on a pitch, the ball on the captain's. Needs `journey`. #}
-<svg viewBox="0 0 375 470" class="way{% if class %} {{ class }}{% endif %}" aria-hidden="true">
+{# The steps painted on a pitch, the ball on the captain's. Needs `journey`. #}
+<svg viewBox="0 0 375 385" class="way{% if class %} {{ class }}{% endif %}" aria-hidden="true">
   <defs>
     <linearGradient id="way-pitch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-panel-2)"/><stop offset="1" stop-color="var(--color-panel)"/></linearGradient>
     <radialGradient id="way-leather" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#d3d6da"/><stop offset="1" stop-color="#6d7177"/></radialGradient>
   </defs>
-  <path d="M126 62H249L352 470H23Z" fill="url(#way-pitch)"/>
+  <path d="M126 62H249L330.5 385H44.5Z" fill="url(#way-pitch)"/>
   <path d="M178 62V22M187.5 62V22M197 62V22" stroke="var(--color-steel)" stroke-opacity=".7" stroke-width="3"/>
   {% for m in journey.marks %}
   <g class="way-mark{% if m.state %} is-{{ m.state }}{% endif %}">
