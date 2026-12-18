@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Bring your team · Qlutch{% endblock %}
+{% block body %}
+{% include "site/_header.html" with nav="account" viewer=user %}
+<main class="mx-auto w-full max-w-6xl px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:gap-16 lg:px-8 lg:pt-10 lg:pb-16">
+  <div>
+    {% include "tournaments/_pitch.html" %}
+    <ol class="sr-only" aria-label="The way in">
+      {% for m in journey.marks %}<li{% if m.state == "on" %} aria-current="step"{% endif %}>{{ m.name }}{% if m.state == "ok" %}: done{% elif m.state == "on" %}: you're here{% endif %}</li>{% endfor %}
+    </ol>
+  </div>
+
+  <div class="lg:pt-16">
+    {% if messages %}<div class="mt-3 mb-4 grid gap-2" role="status">{% for m in messages %}<p class="toast {% if m.tags == 'error' %}bg-leather/15 text-leather ring-1 ring-leather/40 ring-inset{% else %}bg-panel-2 text-steel{% endif %}">{{ m }}</p>{% endfor %}</div>{% endif %}
+    <h1 class="display mt-3 text-4xl text-balance lg:mt-0 lg:text-6xl">{{ journey.title }}</h1>
+    <p class="mt-2 max-w-prose text-steel/75 lg:mt-4 lg:text-lg">{{ journey.text }}</p>
+    {% if journey.action %}{% include "tournaments/_next_step.html" with action=journey.action class="mt-5 lg:mt-7 lg:max-w-sm" %}{% endif %}
+
+    {% if journey.open %}
+    <section class="mt-9 lg:max-w-xl" aria-labelledby="open-h">
+      <h2 id="open-h" class="display text-2xl">Open now</h2>
+      <ul class="mt-3 grid gap-2">
+        {% for t in journey.open %}
+        <li><a href="{% if teams %}{% url 'tournaments:register' t.slug %}{% else %}{% url 'tournaments:overview' t.slug %}{% endif %}" class="row-btn py-3">
+          <span class="min-w-0"><span class="block truncate font-semibold">{{ t.name }}</span><span class="block text-sm text-steel/65">{% if t.starts_on %}{{ t.starts_on|date:"j M" }}{% endif %}{% if t.venue %}{% if t.starts_on %} · {% endif %}{{ t.venue }}{% endif %}</span></span>
+          <span class="shrink-0 text-right text-sm text-steel/75">{% if t.entry_fee %}₹{{ t.entry_fee|floatformat:"0g" }}{% endif %}{% if t.places_left is not None %}<span class="block">{% if t.places_left %}{{ t.places_left }} place{{ t.places_left|pluralize }} left{% else %}Full{% endif %}</span>{% endif %}</span>
+        </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if journey.others %}
+    <section class="mt-9 lg:max-w-xl" aria-labelledby="others-h">
+      <h2 id="others-h" class="display text-2xl">Your other entries</h2>
+      <ul class="mt-3 grid gap-2">
+        {% for j in journey.others %}
+        <li><a href="{% url 'captain' %}?entry={{ j.reg.pk }}" class="row-btn py-3"><span class="min-w-0"><span class="block truncate font-semibold">{{ j.reg.team.name }}</span><span class="block truncate text-sm text-steel/65">{{ j.reg.tournament.name }}</span></span><span class="shrink-0 text-sm text-steel/75">{{ j.title }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if teams %}
+    <section class="mt-9 lg:max-w-xl" aria-labelledby="teams-h">
+      <h2 id="teams-h" class="display text-2xl">Your team{{ teams|length|pluralize }}</h2>
+      <ul class="mt-3 grid gap-2">
+        {% for t in teams %}<li><a href="{% url 'teams:manage' t.slug %}" class="row-btn py-3"><span class="min-w-0 truncate font-semibold">{{ t.name }}</span><span class="shrink-0 text-sm text-steel/75">Add players</span></a></li>{% endfor %}
+      </ul>
+    </section>
+    {% elif user.is_authenticated %}
+    <p class="mt-6 max-w-prose text-sm text-steel/65">Playing in someone else's team? You don't need to make one. Ask your captain for the invite link.</p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

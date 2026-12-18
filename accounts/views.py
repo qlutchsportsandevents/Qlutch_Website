@@ -15,7 +15,7 @@ from core.permissions import can_see_phone, is_admin, scorer_matches
 from matches.models import Match
 from stats.leaderboards import career
 from teams.models import TeamMembership
-from tournaments.services import to_spin
+from tournaments.journey import captain_journey
 
 from .forms import ProfileForm
 from .models import PlayerProfile
@@ -54,17 +54,22 @@ def me(request):
         .select_related("team_a", "team_b")
         .order_by("scheduled_at", "id")[:5]
     )
+    memberships = _teams(profile)
+    staff = is_admin(request.user)
+    # A captain, or someone with no team yet who isn't here to run matches. A player in
+    # someone else's team has no steps to take.
+    on_the_way = captained.exists() or not (memberships or staff or scoring)
     return render(
         request,
         "accounts/me.html",
         {
-            "to_spin": to_spin(captained),
+            "journey": captain_journey(request.user) if on_the_way else None,
             "profile": profile,
             "form": form,
-            "memberships": _teams(profile),
+            "memberships": memberships,
             "scoring": scoring,
             "to_pick": to_pick,
-            "is_staff": is_admin(request.user),
+            "is_staff": staff,
         },
     )
 
@@ -85,10 +90,23 @@ def player(request, slug: str):
     )
 
 
+#: (what the browser calls itself, the app's name)
+IN_APP_BROWSERS = (("Instagram", "Instagram"), ("FBAN", "Facebook"), ("FBAV", "Facebook"))
+
+
 class SignInView(LoginView):
     """Google for players; a tucked-away email + password form for staff and demo accounts."""
 
     redirect_authenticated_user = True
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(google_ready=bool(settings.GOOGLE_CLIENT_ID), **kwargs)
+        agent = self.request.headers.get("User-Agent", "")
+        url = self.get_redirect_url()
+        return super().get_context_data(
+            google_ready=bool(settings.GOOGLE_CLIENT_ID),
+            # Google refuses to sign anyone in inside another app's own browser.
+            in_app=next((app for mark, app in IN_APP_BROWSERS if mark in agent), ""),
+            joining=url.startswith("/join/"),
+            entering=url.startswith(("/captain/", "/teams/new/", "/t/")),
+            **kwargs,
+        )

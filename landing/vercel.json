@@ -16,6 +16,10 @@
       "destination": "https://qlutch-django.vercel.app/me/"
     },
     {
+      "source": "/captain",
+      "destination": "https://qlutch-django.vercel.app/captain/"
+    },
+    {
       "source": "/live/:path(.*)",
       "destination": "https://qlutch-django.vercel.app/live/:path"
     },
@@ -50,6 +54,10 @@
     {
       "source": "/static/:path(.*)",
       "destination": "https://qlutch-django.vercel.app/static/:path"
+    },
+    {
+      "source": "/captain/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/captain/:path"
     },
     {
       "source": "/me/:path(.*)",

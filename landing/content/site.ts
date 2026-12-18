@@ -160,8 +160,6 @@ export const site = {
     founded: 2026,
     instagram,
     instagramUrl: `https://www.instagram.com/${instagram}/`,
-    /** Opens a DM to Qlutch on Instagram. Used by every "Register a team" button. */
-    registerUrl: `https://ig.me/m/${instagram}`,
     /** Your Google Business "write a review" link. null hides the button. */
     googleReviewUrl: null as string | null,
     /** Footer contact. null shows a placeholder. */
@@ -169,9 +167,9 @@ export const site = {
     email: "qlutchsportsandevents@gmail.com" as string | null,
     /** WhatsApp chat link for the same number (country code, no + or spaces). */
     whatsappUrl: "https://wa.me/918939915512" as string | null,
-    /** Same chat, with a registration message already typed in for the visitor. */
+    /** Same chat, for a captain who needs a hand, with a message already typed in. */
     whatsappRegisterUrl: `https://wa.me/918939915512?text=${encodeURIComponent(
-      "Hi Qlutch, I'd like to register my team for your next tournament.\nTeam name: \nCaptain: ",
+      "Hi Qlutch, I need a hand registering my team for your next tournament.\nTeam name: \nCaptain: ",
     )}` as string | null,
     /**
      * The live address, used for share previews. On Vercel this is filled in

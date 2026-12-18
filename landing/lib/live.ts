@@ -2,16 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
-/**
- * The live board, from Django's GET /api/v1/live/.
- *
- * On Vercel the landing page and Django share one domain, so the API is same-origin ("").
- * In development Django runs on its own port; NEXT_PUBLIC_API_BASE overrides either.
- */
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE ??
-  (process.env.NODE_ENV === "development" ? "http://localhost:8010" : "");
+import { API_BASE } from "./app";
 
+/** The live board, from Django's GET /api/v1/live/. */
 export type Cell = { mark: string; tone: "dot" | "run" | "boundary" | "wicket" | "extra" | "empty" };
 export type LiveMatch = {
   id: number;
@@ -85,5 +78,3 @@ function subscribe(cb: () => void) {
 export function useLiveMatches() {
   return useSyncExternalStore(subscribe, () => matches, () => EMPTY);
 }
-
-export const appUrl = (path: string) => `${API_BASE}${path}`;

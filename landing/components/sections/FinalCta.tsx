@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { site } from "@/content/site";
+import { REGISTER_URL } from "@/lib/app";
 import { gsap, MQ, useGSAP } from "@/lib/gsap";
 import { useReveal } from "@/components/ui/useReveal";
 import MagneticButton from "@/components/ui/MagneticButton";
@@ -56,7 +57,7 @@ export default function FinalCta() {
             )}
           </div>
           <div data-reveal className="flex flex-col gap-3 sm:flex-row">
-            <MagneticButton href={brand.registerUrl}>Register via Instagram</MagneticButton>
+            <MagneticButton href={REGISTER_URL} external={false}>Register a team</MagneticButton>
             <MagneticButton href={brand.instagramUrl} variant="ghost" icon={<InstagramIcon size={18} />}>
               Follow @{brand.instagram}
             </MagneticButton>

@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import PlayerProfile
@@ -41,6 +42,13 @@ def detail(request, slug: str):
     )
 
 
+def _next(request) -> str:
+    """Where the captain was heading, if it's a page of ours."""
+    url = request.POST.get("next") or request.GET.get("next") or ""
+    safe = url.startswith("/") and url_has_allowed_host_and_scheme(url, allowed_hosts=None)
+    return url if safe else ""
+
+
 @login_required
 def new(request):
     form = TeamForm(request.POST or None)
@@ -53,8 +61,10 @@ def new(request):
             form.add_error("name", exc.message)
         else:
             messages.success(request, f"{team.name} is yours. Add your players next.")
+            if url := _next(request):
+                return redirect(url)
             return redirect("teams:manage", slug=team.slug)
-    return render(request, "teams/new.html", {"form": form})
+    return render(request, "teams/new.html", {"form": form, "next": _next(request)})
 
 
 def _managed(request, slug: str) -> Team:
@@ -165,6 +175,8 @@ def action(request, slug: str):
         messages.error(request, "That action isn't available.")
     if act == "leave":
         return redirect("teams:detail", slug=team.slug)
+    if act == "add" and (url := _next(request)):
+        return redirect(url)
     return redirect("teams:manage", slug=team.slug)
 
 

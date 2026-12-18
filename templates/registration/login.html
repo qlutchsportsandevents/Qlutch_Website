@@ -4,8 +4,11 @@
 {% block heading %}Sign in{% endblock %}
 {% block main %}
   <div class="panel max-w-md p-6">
-    <p class="display text-3xl">Play, score, follow.</p>
-    <p class="mt-2 text-sm text-steel/70">Every player in a playing XI signs in once, so the scorecard knows who you are.</p>
+    <p class="display text-3xl">{% if joining %}Join your team{% elif entering %}Bring your team{% else %}Play, score, follow{% endif %}</p>
+    <p class="mt-2 text-sm text-steel/70">{% if joining %}Sign in, then tap your name. Your runs and wickets show on your own page.{% elif entering %}Captains sign in once to make a team and enter a tournament. Your players don't need to.{% else %}Captains run their team here. Players see their own runs and wickets.{% endif %}</p>
+    {% if in_app and google_ready %}
+    <p class="mt-5 rounded-[3px] bg-panel-2 px-4 py-3 text-sm text-steel" role="note"><strong class="font-semibold">Open this page in your browser first.</strong> Google won't sign you in inside {{ in_app }}. Tap the menu at the top right, then "Open in browser".</p>
+    {% endif %}
     {% if google_ready %}
     <form method="post" action="{% provider_login_url 'google' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="mt-5">
       {% csrf_token %}

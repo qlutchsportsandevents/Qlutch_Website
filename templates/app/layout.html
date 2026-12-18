@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# Signed-in pages (profile, teams, staff) and the public player and team pages. #}
 {% block body %}
-{% block site_header %}{% include "site/_header.html" %}{% endblock %}
+{% block site_header %}{% include "site/_header.html" with viewer=user %}{% endblock %}
 <div class="border-b border-steel/10 bg-panel/40">
   <div class="mx-auto flex max-w-6xl items-start gap-2 px-4 pt-6 pb-6 lg:gap-4 lg:px-8 lg:pt-10 lg:pb-8">
     {% block back %}{% endblock %}

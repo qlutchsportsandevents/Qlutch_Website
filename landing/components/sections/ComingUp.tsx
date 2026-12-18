@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { site } from "@/content/site";
+import { REGISTER_URL } from "@/lib/app";
 import { useReveal } from "@/components/ui/useReveal";
 import SectionHead from "./SectionHead";
 
@@ -47,8 +48,8 @@ export default function ComingUp() {
         </ol>
         <p data-reveal className="mt-10 flex flex-col gap-3 text-lg text-muted sm:flex-row sm:items-center sm:gap-6">
           Want your team in, or an event for your company?
-          <a href={brand.registerUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-fit">
-            Message us on Instagram
+          <a href={REGISTER_URL} className="btn btn-primary w-fit">
+            Register a team
             <ArrowUpRight size={18} className="btn-icon" aria-hidden />
           </a>
           {brand.whatsappRegisterUrl && (

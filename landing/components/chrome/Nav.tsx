@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
-import { site } from "@/content/site";
 import { lockScroll, scrollToId } from "@/lib/scroll";
 import Logo from "@/components/ui/Logo";
 import { SECTIONS } from "./sections";
-import { appUrl, useLiveMatches } from "@/lib/live";
+import { appUrl, REGISTER_URL, SIGN_IN_URL } from "@/lib/app";
+import { useLiveMatches } from "@/lib/live";
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
@@ -103,9 +103,13 @@ export default function Nav() {
 
         <div className="flex items-center gap-2">
           <a
-            href={site.brand.registerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={SIGN_IN_URL}
+            className="link-sweep inline-flex min-h-11 items-center px-2 text-sm font-semibold whitespace-nowrap text-steel sm:px-3"
+          >
+            Sign in
+          </a>
+          <a
+            href={REGISTER_URL}
             className="btn btn-primary hidden min-h-11 px-5 text-sm sm:inline-flex"
           >
             Register a team
@@ -163,12 +167,10 @@ export default function Nav() {
             </ul>
             <div className="wrap mt-8">
               <a
-                href={site.brand.registerUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={REGISTER_URL}
                 className="btn btn-primary w-full"
               >
-                Register a team on Instagram
+                Register a team
                 <ArrowUpRight size={18} className="btn-icon" aria-hidden />
               </a>
             </div>

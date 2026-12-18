@@ -332,6 +332,46 @@
     animation: result-in 420ms var(--ease-out-snap);
   }
 
+  /* --- The way in: a captain's five steps on a pitch (tournaments/_pitch.html) ------- */
+  .way {
+    @apply mx-auto block h-[min(120vw,54svh)] min-h-72 w-full lg:h-[38rem];
+  }
+  .way-mark path {
+    stroke: var(--color-steel);
+    stroke-opacity: 0.35;
+    stroke-width: 2;
+  }
+  .way-mark text {
+    fill: var(--color-steel);
+    fill-opacity: 0.5;
+    font-size: 30px;
+    font-style: italic;
+    font-weight: 800;
+    font-stretch: 70%;
+    text-transform: uppercase;
+  }
+  .way-mark.is-ok text {
+    fill-opacity: 0.75;
+  }
+  .way-mark.is-on text,
+  .way-mark.is-on path {
+    fill-opacity: 1;
+    stroke-opacity: 1;
+  }
+  .way-mark .way-tick {
+    fill: none;
+    stroke-opacity: 0.85;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .way-ball {
+    transform: var(--to);
+  }
+  .way-ball.hops {
+    animation: way-hop 620ms 180ms linear backwards;
+  }
+
   /* --- The turn: a captain bowls for Group A or B (tournaments/spin.html) ------------ */
   .turn-letter {
     fill: transparent;
@@ -533,11 +573,31 @@
     transition: none;
   }
   .live-dot,
-  .just-scored {
+  .just-scored,
+  .way-ball.hops {
     animation: none;
   }
   .orbit-trail {
     animation: none;
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes way-hop {
+  from {
+    transform: var(--from);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  36% {
+    transform: var(--mid);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  72% {
+    transform: var(--to);
+    animation-timing-function: ease-out;
+  }
+  86% {
+    transform: translateY(-9px) var(--to);
+    animation-timing-function: ease-in;
   }
 }

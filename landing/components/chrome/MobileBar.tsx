@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { site } from "@/content/site";
+import { REGISTER_URL } from "@/lib/app";
 
 /**
  * Phones only (under 640px, where the nav hides its Register button).
@@ -36,7 +37,7 @@ export default function MobileBar() {
       }`}
     >
       <div className="flex gap-2">
-        <a href={brand.registerUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary min-h-12 flex-1 px-4 text-[0.9375rem]">
+        <a href={REGISTER_URL} className="btn btn-primary min-h-12 flex-1 px-4 text-[0.9375rem]">
           Register team
           <ArrowUpRight size={18} className="btn-icon" aria-hidden />
         </a>

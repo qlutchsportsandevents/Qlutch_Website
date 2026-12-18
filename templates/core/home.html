@@ -3,7 +3,7 @@
 {% block title %}Live · Qlutch{% endblock %}
 {% block hx_headers %}{% endblock %}
 {% block body %}
-{% include "site/_header.html" with nav="matches" %}
+{% include "site/_header.html" with nav="matches" viewer=user %}
 
 <div class="pitwall relative overflow-hidden border-b border-steel/10">
   {# The logo's orbit, as one light trail across the pit wall. #}

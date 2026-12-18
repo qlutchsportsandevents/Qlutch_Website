@@ -162,3 +162,5 @@ TAILWIND_CLI_VERSION = "4.3.5"  # pinned for reproducible builds
 # The public landing page (the Next.js site in landing/). On Vercel it is served at "/" on
 # the same domain; in development it runs on its own port.
 LANDING_URL = env("LANDING_URL", default="/")
+# The WhatsApp number captains message (also in landing/content/site.ts): no + or spaces.
+QLUTCH_WHATSAPP = env("QLUTCH_WHATSAPP", default="918939915512")

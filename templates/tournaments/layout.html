@@ -2,7 +2,7 @@
 {% block title %}{{ tournament.name }} · Qlutch{% endblock %}
 {% block hx_headers %}{% endblock %}
 {% block body %}
-{% include "site/_header.html" %}
+{% include "site/_header.html" with viewer=user %}
 <div class="relative overflow-hidden border-b border-steel/10 bg-panel/40">
   <svg class="pointer-events-none absolute -right-40 -top-24 hidden h-[420px] w-[900px] lg:block" viewBox="0 0 900 420" fill="none" aria-hidden="true">
     <defs><linearGradient id="t-trail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6a13" stop-opacity="0"/><stop offset=".6" stop-color="#ff6a13" stop-opacity=".5"/><stop offset="1" stop-color="#ffb07a"/></linearGradient></defs>

@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import { appUrl, type Cell, type LiveMatch } from "@/lib/live";
+import { appUrl } from "@/lib/app";
+import { type Cell, type LiveMatch } from "@/lib/live";
 
 const TONE: Record<Cell["tone"], string> = {
   dot: "bg-panel-3 text-muted",
@@ -25,7 +26,7 @@ export default function LiveCard({ match, more, className = "" }: { match: LiveM
       className={`live-card rounded-md bg-panel/90 p-5 shadow-[inset_0_0_0_1px_rgb(236_237_239/0.1),0_30px_80px_-20px_rgb(255_106_19/0.25)] backdrop-blur-xl sm:p-6 ${className}`}
     >
       <header className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2.5 text-sm font-semibold text-papaya">
+        <p className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-sm font-semibold text-papaya">
           <span className="pulse-dot" aria-hidden="true" />
           {match.status === "innings_break" ? "Innings break" : "Live now"}
         </p>

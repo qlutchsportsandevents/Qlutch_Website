@@ -1,0 +1,2 @@
+{# The one button for a captain's next step. Needs `action`. #}
+<a href="{{ action.url }}" class="btn {% if action.primary %}btn-primary{% else %}btn-secondary{% endif %}{% if class %} {{ class }}{% endif %}"{% if action.external %} target="_blank" rel="noopener"{% endif %}>{{ action.label }}</a>

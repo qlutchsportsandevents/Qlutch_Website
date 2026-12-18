@@ -1,27 +1,27 @@
 {% extends "app/layout.html" %}
 {% block title %}You · Qlutch{% endblock %}
-{% block site_header %}{% include "site/_header.html" with nav="account" %}{% endblock %}
+{% block site_header %}{% include "site/_header.html" with nav="account" viewer=user %}{% endblock %}
 {% block kicker %}You{% endblock %}
 {% block heading %}{{ profile.display_name }}{% endblock %}
 {% block header_action %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="flex h-11 items-center px-2 text-sm font-semibold text-steel/70">Sign out</button></form>{% endblock %}
 {% block main %}
   <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-14">
 <div class="min-w-0">
+  {% if journey %}
+  <section class="panel mb-8 p-5 lg:p-6" aria-labelledby="next-h">
+    <h2 id="next-h" class="display text-3xl text-balance lg:text-4xl">{{ journey.title }}</h2>
+    <p class="mt-2 text-sm text-steel/75 lg:text-base">{{ journey.text }}</p>
+    {% if journey.action %}{% include "tournaments/_next_step.html" with action=journey.action class="mt-4" %}{% endif %}
+    {% for j in journey.others %}{% if j.action.primary %}<a href="{{ j.action.url }}" class="row-btn mt-2 py-3"><span class="min-w-0 truncate font-semibold">{{ j.reg.team.name }} · {{ j.reg.tournament.name }}</span><span class="shrink-0 text-sm font-semibold">Spin</span></a>{% endif %}{% endfor %}
+    <a href="{% url 'captain' %}" class="mt-2 inline-flex h-11 items-center text-sm font-semibold text-steel/75 underline underline-offset-4">See all the steps</a>
+  </section>
+  {% endif %}
   <p class="mb-4 truncate text-sm text-steel/60">Signed in as {{ user.email }}</p>
   <nav class="grid gap-2" aria-label="Your things">
     {% if scoring or is_staff %}<a href="{% url 'scorer:matches' %}" class="row-btn py-3"><span class="font-semibold">Score a match</span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a>{% endif %}
     {% if is_staff %}<a href="{% url 'staff:index' %}" class="row-btn py-3"><span class="font-semibold">Staff</span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a>{% endif %}
     <a href="{% url 'accounts:player' profile.slug %}" class="row-btn py-3"><span><span class="block font-semibold">Your public page</span><span class="block text-xs text-steel/60">What everyone sees: no phone number</span></span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a>
   </nav>
-
-  {% if to_spin %}
-  <section class="mt-8" aria-labelledby="spin-h">
-    <h2 id="spin-h" class="display text-2xl text-papaya">Spin for your group</h2>
-    <ul class="mt-2 grid gap-2">
-      {% for r in to_spin %}<li><a href="{% url 'tournaments:spin' r.tournament.slug %}?team={{ r.team_id }}" class="row-btn py-3"><span class="min-w-0"><span class="block truncate font-semibold">{{ r.team.name }} is in</span><span class="block truncate text-xs text-steel/60">{{ r.tournament.name }}</span></span><span class="shrink-0 text-sm font-semibold text-papaya">Spin</span></a></li>{% endfor %}
-    </ul>
-  </section>
-  {% endif %}
 
   {% if to_pick %}
   <section class="mt-8" aria-labelledby="pick-h">

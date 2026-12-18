@@ -1,6 +1,8 @@
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { site } from "@/content/site";
+import { REGISTER_URL } from "@/lib/app";
 import HeroStage from "./HeroStage";
+import WayIn from "./WayIn";
 
 /**
  * Server component: the headline is in the HTML and enters with CSS (.hero-line),
@@ -35,13 +37,13 @@ export default function Hero() {
       )}
       <HeroStage slot="aside" />
 
-      <div className="wrap flex flex-1 flex-col justify-center pb-10">
+      <div className="wrap flex flex-1 flex-col justify-center pb-10 lg:pb-6">
         <p className="hero-fade mb-6 inline-flex w-fit items-center gap-3 rounded-full bg-panel-2/80 px-4 py-2 text-sm font-medium text-steel shadow-[inset_0_0_0_1px_rgb(236_237_239/0.1)] backdrop-blur" style={{ ["--i" as string]: 0 }}>
           <span className="pulse-dot" aria-hidden="true" />
           {hero.badge}
         </p>
 
-        <h1 id="hero-title" className="display text-[clamp(4.25rem,min(18vw,15.5svh),12rem)] leading-[0.88]">
+        <h1 id="hero-title" className="display text-[clamp(4.25rem,min(18vw,15.5svh),12rem)] leading-[0.88] lg:text-[clamp(4.25rem,min(18vw,12.5svh),12rem)]">
           {hero.headline.map((line, i) => (
             <span key={line} className="hero-line">
               <span style={{ ["--i" as string]: i }} className={i === hero.headline.length - 1 ? "text-papaya" : undefined}>
@@ -51,12 +53,12 @@ export default function Hero() {
           ))}
         </h1>
 
-        <p className="hero-fade mt-6 max-w-[34rem] text-lg leading-relaxed text-muted md:text-xl" style={{ ["--i" as string]: 1 }}>
+        <p className="hero-fade mt-6 max-w-[34rem] text-lg leading-relaxed text-muted md:text-xl lg:max-w-[40rem] lg:text-lg" style={{ ["--i" as string]: 1 }}>
           {hero.pitch}
         </p>
 
         <div className="hero-fade mt-8 flex flex-col gap-3 sm:flex-row" style={{ ["--i" as string]: 2 }}>
-          <a href={brand.registerUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+          <a href={REGISTER_URL} className="btn btn-primary">
             Register a team
             <ArrowUpRight size={18} className="btn-icon" aria-hidden />
           </a>
@@ -67,7 +69,7 @@ export default function Hero() {
         </div>
         {brand.whatsappRegisterUrl && (
           <p className="hero-fade mt-4 text-[0.9375rem] text-muted" style={{ ["--i" as string]: 2 }}>
-            Opens an Instagram DM. No Instagram?{" "}
+            Sign in with Google, right here. Need a hand?{" "}
             <a href={brand.whatsappRegisterUrl} target="_blank" rel="noopener noreferrer" className="link-sweep inline-flex min-h-11 items-center font-semibold text-steel">
               WhatsApp us
             </a>
@@ -77,6 +79,7 @@ export default function Hero() {
         <HeroStage slot="inline" />
       </div>
 
+      <WayIn />
     </section>
   );
 }

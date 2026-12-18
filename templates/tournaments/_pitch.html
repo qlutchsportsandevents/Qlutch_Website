@@ -1,0 +1,20 @@
+{# The five steps painted on a pitch, the ball on the captain's. Needs `journey`. #}
+<svg viewBox="0 0 375 470" class="way{% if class %} {{ class }}{% endif %}" aria-hidden="true">
+  <defs>
+    <linearGradient id="way-pitch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-panel-2)"/><stop offset="1" stop-color="var(--color-panel)"/></linearGradient>
+    <radialGradient id="way-leather" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#d3d6da"/><stop offset="1" stop-color="#6d7177"/></radialGradient>
+  </defs>
+  <path d="M126 62H249L352 470H23Z" fill="url(#way-pitch)"/>
+  <path d="M178 62V22M187.5 62V22M197 62V22" stroke="var(--color-steel)" stroke-opacity=".7" stroke-width="3"/>
+  {% for m in journey.marks %}
+  <g class="way-mark{% if m.state %} is-{{ m.state }}{% endif %}">
+    <path d="M{{ m.left }} {{ m.y }}H{{ m.right }}"/>
+    <text text-anchor="middle" transform="translate(187.5 {{ m.text_y }}) scale({{ m.scale }})">{{ m.name }}</text>
+    {% if m.state == "ok" %}<path class="way-tick" transform="translate({{ m.tick_x }} {{ m.tick_y }}) scale({{ m.scale }})" d="M-8 0-2 6 9-7"/>{% endif %}
+  </g>
+  {% endfor %}
+  <g class="way-ball{% if journey.ball.hops %} hops{% endif %}" style="--to:{{ journey.ball.to }};--from:{{ journey.ball.from }};--mid:{{ journey.ball.mid }}">
+    <circle r="37" fill="url(#way-leather)"/>
+    <g fill="none" stroke="#26282b"><path d="M-9-36C6-14 6 14-9 36M9-36C24-14 24 14 9 36" stroke-width="2" stroke-dasharray="4 3"/><path d="M0-37C15-14 15 14 0 37" stroke-width="3"/></g>
+  </g>
+</svg>
