@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import re
+from html import unescape
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 from django.test import RequestFactory
@@ -28,6 +32,12 @@ class TestSignIn:
         assert "Continue with Google" in page
         assert "/accounts/google/login/?next=%2Fme%2F" in page
         assert "Staff sign-in with a password" in page
+
+    def test_google_sends_them_back_to_exactly_where_they_were(self, client, settings):
+        settings.GOOGLE_CLIENT_ID = "web-client.apps.googleusercontent.com"
+        page = client.get(reverse("login"), {"next": "/t/cup/spin/?team=22"}).content.decode()
+        action = unescape(re.search(r'action="(/accounts/google/[^"]+)"', page)[1])
+        assert parse_qs(urlsplit(action).query) == {"next": ["/t/cup/spin/?team=22"]}
 
     def test_staff_password_still_works(self, client):
         User.objects.create_user("boss@example.com", password="pw-for-tests-only", is_staff=True)
