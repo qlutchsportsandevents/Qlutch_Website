@@ -5,14 +5,24 @@
 {% block main %}
   <div class="rounded-[3px] bg-panel p-5">
     <p class="text-2xl font-extrabold tracking-tight">Join {{ team.name }}?</p>
-    <p class="mt-2 text-sm text-steel/70">{% if captain %}{{ captain.display_name }} is the captain. {% endif %}{% if user.player %}You'll play as {{ user.player.display_name }}.{% else %}Joining makes your player profile; you can edit your name after.{% endif %}</p>
+    <p class="mt-2 text-sm text-steel/70">{% if captain %}{{ captain.display_name }} is the captain. {% endif %}{% if unclaimed %}Pick your name below, and anything already scored for you comes with it.{% elif user.player %}You'll play as {{ user.player.display_name }}.{% else %}Joining makes your player profile; you can edit your name after.{% endif %}</p>
     {% if member %}
       <p class="mt-5 text-sm font-semibold">You're already in this team.</p>
       <a href="{% url 'teams:detail' team.slug %}" class="btn btn-secondary mt-3">See the team</a>
     {% elif not invite.usable %}
       <p class="mt-5 text-sm text-leather">This link has expired. Ask your captain for a new one.</p>
     {% else %}
-      <form method="post" class="mt-5">{% csrf_token %}<button class="btn btn-primary">Join team</button></form>
+      <form method="post" class="mt-5 grid gap-2">
+        {% csrf_token %}
+        {% if unclaimed %}
+        <fieldset class="mb-3 grid gap-2">
+          <legend class="label mb-2">Which one is you?</legend>
+          {% for p in unclaimed %}<label class="row-btn"><span>{{ p.display_name }}</span><input type="radio" name="claim" value="{{ p.pk }}" class="size-5 accent-[var(--color-papaya)]" required></label>{% endfor %}
+          <label class="row-btn"><span class="text-steel/70">I'm not on the list</span><input type="radio" name="claim" value="" class="size-5 accent-[var(--color-papaya)]" required></label>
+        </fieldset>
+        {% endif %}
+        <button class="btn btn-primary">Join team</button>
+      </form>
     {% endif %}
   </div>
 {% endblock %}

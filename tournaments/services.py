@@ -11,6 +11,7 @@ back into blanks if a result is undone before the knockout match starts.
 from __future__ import annotations
 
 import re
+import secrets
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -49,6 +50,8 @@ BAD_TEAMS = "bad_teams"
 UNKNOWN_USER = "unknown_user"
 BAD_SQUAD = "bad_squad"
 REGISTRATION_CLOSED = "registration_closed"
+SPIN_CLOSED = "spin_closed"
+GROUPS_UNEVEN = "groups_uneven"
 
 
 class TournamentServiceError(Exception):
@@ -155,10 +158,11 @@ def captain_register(
 
 @transaction.atomic
 def set_registration_status(reg: Registration, status: str, *, by) -> Registration:
-    reg = Registration.objects.select_for_update().select_related("tournament").get(pk=reg.pk)
     if status not in Registration.Status.values:
         raise ValueError(status)
-    t = reg.tournament
+    # Tournament first, then the entry: the same order as the group spin and the fixtures.
+    t = Tournament.objects.select_for_update().get(pk=reg.tournament_id)
+    reg = Registration.objects.select_for_update().get(pk=reg.pk)
     if status == Registration.Status.APPROVED and reg.status != status and t.max_teams:
         approved = t.registrations.filter(status=Registration.Status.APPROVED).count()
         if approved >= t.max_teams:
@@ -167,6 +171,8 @@ def set_registration_status(reg: Registration, status: str, *, by) -> Registrati
             )
     before = reg.status
     reg.status = status
+    if status != Registration.Status.APPROVED:
+        reg.drawn_group = ""  # gives the place in the group back
     reg.save()
     audit(by, "registration_status", reg, before={"status": before}, after={"status": status})
     return reg
@@ -197,6 +203,151 @@ def set_squad(reg: Registration, player_ids: list[int], *, by) -> Registration:
     reg.squad.set(player_ids)
     audit(by, "squad", reg, before={"squad": before}, after={"squad": sorted(player_ids)})
     return reg
+
+
+# --- The group spin ---------------------------------------------------------------------------
+
+
+@dataclass
+class DrawGroup:
+    name: str
+    places: int
+    entries: list[Registration] = field(default_factory=list)
+
+    @property
+    def left(self) -> int:
+        return max(self.places - len(self.entries), 0)
+
+
+@dataclass
+class Draw:
+    """Who has spun into which group, and who is still to spin."""
+
+    groups: list[DrawGroup]
+    waiting: list[Registration]
+    #: Captains can spin right now.
+    open: bool
+
+    @property
+    def started(self) -> bool:
+        return any(g.entries for g in self.groups)
+
+    def group(self, name: str) -> DrawGroup:
+        return next(g for g in self.groups if g.name == name)
+
+
+def spin_open(tournament: Tournament) -> bool:
+    """Captains spin once the tournament is published, until its fixtures are made."""
+    return (
+        tournament.uses_spin
+        and tournament.status not in (Tournament.Status.DRAFT, Tournament.Status.COMPLETED)
+        and not tournament.matches.exists()
+    )
+
+
+def to_spin(teams) -> list[Registration]:
+    """Entries of these teams whose captain can spin now: the filter form of `spin_open`."""
+    return list(
+        Registration.objects.filter(
+            team__in=teams,
+            status=Registration.Status.APPROVED,
+            drawn_group="",
+            tournament__is_public=True,
+            tournament__captains_spin=True,
+            tournament__format=Tournament.Format.GROUPS_KNOCKOUT,
+            tournament__matches=None,
+        )
+        .exclude(tournament__status__in=(Tournament.Status.DRAFT, Tournament.Status.COMPLETED))
+        .select_related("tournament", "team")
+        .order_by("tournament__starts_on", "id")
+    )
+
+
+def group_draw(tournament: Tournament) -> Draw:
+    """Each group has half the places: half of `max_teams`, or of the approved teams when
+    there is no limit (or more teams were let in than the limit)."""
+    approved = list(
+        tournament.registrations.filter(status=Registration.Status.APPROVED)
+        .select_related("team")
+        .order_by("created_at", "id")
+    )
+    size = max(tournament.max_teams or 0, len(approved))
+    groups = [
+        DrawGroup(name, (size + 1) // 2, [r for r in approved if r.drawn_group == name])
+        for name in Registration.DrawnGroup.values
+    ]
+    return Draw(groups, [r for r in approved if not r.drawn_group], spin_open(tournament))
+
+
+def _pick_group(draw: Draw) -> str:
+    """Every open place has the same chance, so a fuller group is less likely."""
+    places = [g.name for g in draw.groups for _ in range(g.left)]
+    return secrets.choice(places)
+
+
+def _save_group(reg: Registration, name: str, *, by, action: str) -> Registration:
+    before = reg.drawn_group
+    reg.drawn_group = name
+    reg.save(update_fields=["drawn_group", "updated_at"])
+    audit(by, action, reg, before={"group": before}, after={"group": name})
+    return reg
+
+
+@transaction.atomic
+def spin_group(reg: Registration, *, by) -> Registration:
+    """Spin one approved team into Group A or B. A team spins once: asking again gives the
+    same group back, so a double tap or a reload can't change it.
+
+    The caller checks that `by` is the team's captain or staff.
+    """
+    t = Tournament.objects.select_for_update().get(pk=reg.tournament_id)
+    reg = Registration.objects.select_related("team").get(pk=reg.pk)
+    if reg.status != Registration.Status.APPROVED:
+        raise TournamentServiceError(SPIN_CLOSED, "Qlutch has to confirm your team first.")
+    if reg.drawn_group:
+        return reg
+    if not spin_open(t):
+        raise TournamentServiceError(SPIN_CLOSED, f"{t.name} isn't spinning for groups right now.")
+    return _save_group(reg, _pick_group(group_draw(t)), by=by, action="spin_group")
+
+
+@transaction.atomic
+def move_group(reg: Registration, name: str, *, by) -> Registration:
+    """Staff put a team in the other group, full or not. Before any match starts."""
+    if name not in Registration.DrawnGroup.values:
+        raise ValueError(name)
+    t = Tournament.objects.select_for_update().get(pk=reg.tournament_id)
+    if not t.uses_spin or t.matches.exclude(status=Match.Status.SCHEDULED).exists():
+        raise TournamentServiceError(SPIN_CLOSED, "The groups can't be changed any more.")
+    reg = Registration.objects.select_related("team").get(pk=reg.pk)
+    if reg.status != Registration.Status.APPROVED:
+        raise TournamentServiceError(SPIN_CLOSED, f"Approve {reg.team.name} first.")
+    return _save_group(reg, name, by=by, action="move_group")
+
+
+def _spun_groups(tournament: Tournament, seeded: list[int], *, by) -> list[list[int]] | None:
+    """The spun groups as team ids in seed order, or None if nobody has spun.
+
+    Teams that never spun are drawn now, into whichever group is smaller.
+    """
+    draw = group_draw(tournament)
+    if not tournament.uses_spin or not draw.started:
+        return None
+    waiting = list(draw.waiting)
+    secrets.SystemRandom().shuffle(waiting)
+    for reg in waiting:
+        sizes = {g.name: len(g.entries) for g in draw.groups}
+        smallest = [name for name, n in sizes.items() if n == min(sizes.values())]
+        name = secrets.choice(smallest)
+        draw.group(name).entries.append(_save_group(reg, name, by=by, action="spin_group"))
+    a, b = draw.groups
+    if abs(len(a.entries) - len(b.entries)) > 1:
+        raise TournamentServiceError(
+            GROUPS_UNEVEN,
+            f"Group A has {len(a.entries)} and Group B has {len(b.entries)}."
+            " Move a team on the Teams page first.",
+        )
+    return [sorted((r.team_id for r in g.entries), key=seeded.index) for g in draw.groups]
 
 
 # --- Fixture generation ----------------------------------------------------------------------
@@ -285,13 +436,20 @@ def generate_fixtures(tournament: Tournament, plan: FixturePlan, *, by) -> list[
             raise TournamentServiceError(
                 NOT_ENOUGH_TEAMS, f"{plan.groups} groups need at least {plan.groups * 2} teams."
             )
+        split = _spun_groups(tournament, teams, by=by)
+        if split and plan.groups != len(split):
+            raise TournamentServiceError(
+                BAD_FORMAT_OPTIONS,
+                "Captains have spun for 2 groups. For 4, turn the spin off in Settings.",
+            )
+        split = split or snake_groups(teams, plan.groups)
         stage = Stage.objects.create(
             tournament=tournament, kind=Stage.Kind.GROUP, order=1, name="Group stage"
         )
         names = _group_names(plan.groups)
         by_team: dict[int, Group] = {}
         all_rounds = []
-        for name, members in zip(names, snake_groups(teams, plan.groups), strict=True):
+        for name, members in zip(names, split, strict=True):
             group = Group.objects.create(stage=stage, name=name)
             _add_group_teams(group, members)
             by_team |= dict.fromkeys(members, group)

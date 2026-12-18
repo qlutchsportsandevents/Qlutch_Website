@@ -332,6 +332,41 @@
     animation: result-in 420ms var(--ease-out-snap);
   }
 
+  /* --- The turn: a captain bowls for Group A or B (tournaments/spin.html) ------------ */
+  .turn-letter {
+    fill: transparent;
+    stroke: var(--color-steel);
+    stroke-opacity: 0.3;
+    stroke-width: 1.5;
+    font-size: 150px;
+    font-style: italic;
+    font-weight: 800;
+    font-stretch: 70%;
+    transition: fill 350ms var(--ease-out-snap), stroke-opacity 350ms, opacity 350ms;
+  }
+  .turn-ball {
+    transform: translate(187px, 404px);
+    transition: opacity 200ms;
+  }
+  .turn[data-group] .turn-ball {
+    opacity: 0;
+  }
+  .turn[data-group] .turn-trail {
+    stroke-dashoffset: 0;
+  }
+  .turn[data-group] .turn-letter {
+    opacity: 0.25;
+  }
+  .turn[data-group="A"] [data-letter="A"],
+  .turn[data-group="B"] [data-letter="B"] {
+    fill: var(--color-steel);
+    stroke-opacity: 1;
+    opacity: 1;
+  }
+  .btn[aria-disabled="true"] {
+    @apply cursor-default opacity-40;
+  }
+
   /* --- Forms ------------------------------------------------------------------------- */
   .input {
     @apply h-12 w-full rounded-[var(--radius-machined)] bg-carbon px-3 text-base text-steel ring-1 ring-steel/20 ring-inset;

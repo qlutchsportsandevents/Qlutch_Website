@@ -14,6 +14,15 @@
     <a href="{% url 'accounts:player' profile.slug %}" class="row-btn py-3"><span><span class="block font-semibold">Your public page</span><span class="block text-xs text-steel/60">What everyone sees: no phone number</span></span><svg viewBox="0 0 20 20" class="size-4 shrink-0 text-steel/45" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg></a>
   </nav>
 
+  {% if to_spin %}
+  <section class="mt-8" aria-labelledby="spin-h">
+    <h2 id="spin-h" class="display text-2xl text-papaya">Spin for your group</h2>
+    <ul class="mt-2 grid gap-2">
+      {% for r in to_spin %}<li><a href="{% url 'tournaments:spin' r.tournament.slug %}?team={{ r.team_id }}" class="row-btn py-3"><span class="min-w-0"><span class="block truncate font-semibold">{{ r.team.name }} is in</span><span class="block truncate text-xs text-steel/60">{{ r.tournament.name }}</span></span><span class="shrink-0 text-sm font-semibold text-papaya">Spin</span></a></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   {% if to_pick %}
   <section class="mt-8" aria-labelledby="pick-h">
     <h2 id="pick-h" class="display text-2xl text-papaya">Pick your XI</h2>

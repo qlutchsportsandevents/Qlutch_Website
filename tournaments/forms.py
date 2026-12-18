@@ -38,6 +38,7 @@ class TournamentForm(Styled, forms.ModelForm):
             "ends_on",
             "entry_fee",
             "max_teams",
+            "captains_spin",
             "is_public",
         ]
         widgets = {
@@ -47,6 +48,7 @@ class TournamentForm(Styled, forms.ModelForm):
         labels = {
             "is_public": "List on the public site once published",
             "max_teams": "Teams",
+            "captains_spin": "Captains spin for Group A or B (groups + knockout, two groups)",
             "entry_fee": "Entry fee per team (₹)",
         }
         help_texts = {"max_teams": "Empty means no limit."}

@@ -23,9 +23,10 @@
         <fieldset class="grid gap-2">
           <legend class="label mb-1">{{ team.name }} squad for this tournament</legend>
           {% for p in players %}
-            <label class="row-btn"><span>{{ p.display_name }}{% if not p.user_id %} <span class="text-xs text-leather">(not signed in: can't play yet)</span>{% endif %}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check" checked></label>
+            <label class="row-btn"><span>{{ p.display_name }}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check" checked></label>
           {% endfor %}
         </fieldset>
+        <p class="text-sm text-steel/70">Someone missing? <a href="{% url 'teams:manage' team.slug %}" class="font-semibold text-papaya">Add players</a> first. You can also add them later, until entries close.</p>
         {% if tournament.entry_fee %}<p class="mt-2 text-sm text-steel/70">Entry fee ₹{{ tournament.entry_fee|floatformat:0 }}, paid to Qlutch. Your place is confirmed once it's in.</p>{% endif %}
         <button class="btn btn-primary sticky bottom-3 mt-4">Enter {{ team.name }}</button>
       </form>

@@ -31,6 +31,7 @@
         {% with field=form.max_teams %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
         {% with field=form.entry_fee %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
       </div>
+      {% with field=form.captains_spin %}{% include "staff/_field.html" %}{% endwith %}
     </fieldset>
     <details class="rounded-[3px] bg-panel p-4"{% if rules.errors or form.is_public.errors %} open{% endif %}>
       <summary class="cursor-pointer font-semibold">Advanced rules <span class="text-sm font-normal text-steel/55">· extras, ties, points, retiring</span></summary>

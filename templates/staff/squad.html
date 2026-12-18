@@ -10,7 +10,7 @@
     <fieldset class="grid gap-2">
       <legend class="sr-only">Players</legend>
       {% for p in players %}
-        <label class="row-btn"><span>{{ p.display_name }}{% if not p.user_id %} <span class="text-xs text-steel/60">(not signed in yet)</span>{% endif %}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check"{% if p.pk in picked %} checked{% endif %}></label>
+        <label class="row-btn"><span>{{ p.display_name }}{% if not p.user_id %} <span class="text-xs text-steel/60">(no account)</span>{% endif %}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check"{% if p.pk in picked %} checked{% endif %}></label>
       {% empty %}
         <p class="rounded-[3px] bg-panel px-4 py-6 text-center text-steel/70">This team has no players yet.</p>
       {% endfor %}

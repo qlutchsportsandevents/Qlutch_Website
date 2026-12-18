@@ -65,7 +65,6 @@ def squad(request, pk: int):
             "other": next((t for t in teams if t != team), None),
             "pool": pool,
             "picked": set(picked),
-            "waiting": [p for p in pool if p.user_id is None],
             "size": current_rules(match).players_per_side,
             "locked": match.status != Match.Status.SCHEDULED,
         },

@@ -39,6 +39,9 @@ class Tournament(SluggedModel):
     entry_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     max_teams = models.PositiveIntegerField(null=True, blank=True)
     is_public = models.BooleanField(default=True)
+    #: Groups + knockout: each approved captain spins for Group A or B before fixtures are
+    #: made. `db_default` lets the older code keep writing while a deploy rolls out.
+    captains_spin = models.BooleanField(default=True, db_default=True)
 
     class Meta:
         ordering = ["-starts_on", "name"]
@@ -58,6 +61,10 @@ class Tournament(SluggedModel):
             self.Status.LIVE: "Live",
             self.Status.COMPLETED: "Finished",
         }[self.status]
+
+    @property
+    def uses_spin(self) -> bool:
+        return self.captains_spin and self.format == self.Format.GROUPS_KNOCKOUT
 
     @property
     def rules_or_default(self) -> "TournamentRules":
@@ -168,6 +175,10 @@ class Registration(TimeStampedModel):
         PAID = "paid", "Paid"
         WAIVED = "waived", "Waived"
 
+    class DrawnGroup(models.TextChoices):
+        A = "A", "Group A"
+        B = "B", "Group B"
+
     tournament = models.ForeignKey(
         Tournament, on_delete=models.CASCADE, related_name="registrations"
     )
@@ -182,6 +193,10 @@ class Registration(TimeStampedModel):
     paid_at = models.DateTimeField(null=True, blank=True)
     squad = models.ManyToManyField(
         "accounts.PlayerProfile", blank=True, related_name="registrations"
+    )
+    #: The group this team spun. Blank until then. Fixtures are made from it.
+    drawn_group = models.CharField(
+        max_length=1, choices=DrawnGroup.choices, blank=True, default="", db_default=""
     )
 
     class Meta:

@@ -7,10 +7,14 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
+from accounts.models import PlayerProfile
 from core.models import AuditLog
-from matches.tests.factories import make_user
+from matches.models import MatchSquad
+from matches.tests.factories import make_match, make_team, make_tournament, make_user
 from teams import services as ts
 from teams.models import TeamInvite, TeamMembership
+from tournaments import services as tour
+from tournaments.models import Tournament
 
 pytestmark = pytest.mark.django_db
 
@@ -135,3 +139,95 @@ def test_update_team(team, captain):
     team.refresh_from_db()
     assert (team.name, team.home_area) == ("Vipers XI", "Adyar")
     assert other.name == "Titans"
+
+
+class TestPlayersWithoutAccounts:
+    def test_names_are_cleaned_and_not_repeated(self, team, captain):
+        added = ts.add_players(team, " Arun  Kumar \n\nVignesh, arun kumar", by=captain)
+        assert [p.display_name for p in added] == ["Arun Kumar", "Vignesh"]
+        assert all(p.user is None for p in added)
+        assert ts.unclaimed_players(team) == added
+        for bad in ("", "  \n ", "VIGNESH", "x" * 61):
+            with pytest.raises(ts.TeamServiceError) as e:
+                ts.add_players(team, bad, by=captain)
+            assert e.value.code == ts.BAD_PLAYERS
+
+    def test_team_size_limit(self, team, captain):
+        names = "\n".join(f"P{i}" for i in range(ts.MAX_PLAYERS))  # plus the captain
+        with pytest.raises(ts.TeamServiceError):
+            ts.add_players(team, names, by=captain)
+        assert ts.unclaimed_players(team) == []
+
+    def test_late_players_join_the_squad_while_entries_are_open(self, team, captain):
+        cup = make_tournament()
+        cup.status = Tournament.Status.REGISTRATION
+        cup.save()
+        reg = tour.captain_register(cup, team, [captain.player.pk], by=captain)
+        (arun,) = ts.add_players(team, "Arun", by=captain)
+        ravi = make_user("ravi@example.com")
+        ts.join_team(ts.new_invite(team, by=captain), ravi)
+        assert set(reg.squad.all()) == {captain.player, arun, ravi.player}
+        ts.remove_member(team, ravi.player, by=captain)
+        assert ravi.player not in reg.squad.all()
+
+        cup.status = Tournament.Status.LIVE
+        cup.save()
+        (late,) = ts.add_players(team, "Late", by=captain)
+        assert late not in reg.squad.all()
+
+    def test_removing_a_typo_leaves_nothing_behind(self, team, captain):
+        (typo,) = ts.add_players(team, "Aurn", by=captain)
+        pk = typo.pk
+        ts.remove_member(team, typo, by=captain)
+        assert not PlayerProfile.objects.filter(pk=pk).exists()
+
+    def test_cannot_be_captain(self, team, captain):
+        (arun,) = ts.add_players(team, "Arun", by=captain)
+        with pytest.raises(ts.TeamServiceError) as e:
+            ts.transfer_captaincy(team, arun, by=captain)
+        assert e.value.code == ts.NEEDS_ACCOUNT
+
+    def test_claim_before_playing_keeps_your_own_profile(self, team, captain):
+        (arun,) = ts.add_players(team, "Arun", by=captain)
+        cup = make_tournament()
+        reg = tour.add_registration(cup, team, by=captain)
+        user = make_user("arun@example.com")
+        invite = ts.new_invite(team, by=captain)
+        m = ts.join_team(invite, user, claim=arun.pk)
+        assert m.player == user.player
+        assert user.player in reg.squad.all()
+        assert not PlayerProfile.objects.filter(pk=arun.pk).exists()
+
+    def test_claim_after_playing_keeps_the_matches(self, team, captain):
+        players = ts.add_players(team, "Arun\nVignesh", by=captain)
+        other = make_team("Others", players=2)
+        make_match((team, players), other)
+        user = make_user("arun@example.com")
+        ts.create_team(user, "My other team")  # already has a profile and a team
+        user.player.phone = "9876543210"
+        user.player.save()
+        invite = ts.new_invite(team, by=captain)
+        ts.join_team(invite, user, claim=players[0].pk)
+        user = type(user).objects.get(pk=user.pk)
+        assert user.player.pk == players[0].pk
+        assert user.player.phone == "9876543210"
+        assert MatchSquad.objects.filter(player=user.player).count() == 1
+        assert user.player.memberships.filter(role=Role.CAPTAIN).count() == 1
+
+    def test_bad_claims(self, team, captain):
+        arun, vig = ts.add_players(team, "Arun\nVignesh", by=captain)
+        invite = ts.new_invite(team, by=captain)
+        ts.join_team(invite, make_user("a@example.com"), claim=arun.pk)
+        stranger = make_team("Others", players=1)[1][0]
+        played = make_team("Played", players=2)
+        make_match(played, make_team("More", players=2))
+        make_match((team, [vig, captain.player]), make_team("Third", players=2))
+        for user, claim in (
+            (make_user("b@example.com"), arun.pk),  # taken
+            (make_user("c@example.com"), stranger.pk),  # another team's player
+            (make_user("d@example.com"), captain.player.pk),
+            (played[1][0].user, vig.pk),  # both already have matches
+        ):
+            with pytest.raises(ts.TeamServiceError) as e:
+                ts.join_team(invite, user, claim=claim)
+            assert e.value.code == ts.CANNOT_CLAIM

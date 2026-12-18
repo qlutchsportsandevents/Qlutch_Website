@@ -1,0 +1,2 @@
+{# What the spin decided. Needs `result` and `draw`. #}
+{% if result.rivals %}Your group matches are against {{ result.rivals|join:", " }}{% if result.left and draw.open %}, and {{ result.left }} more to come{% endif %}.{% else %}You're the first team in. Your opponents join as their captains spin.{% endif %} The top teams in the group go through.

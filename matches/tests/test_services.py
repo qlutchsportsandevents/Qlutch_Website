@@ -367,15 +367,14 @@ class TestManualResults:
 
 
 class TestSquadsAndToss:
-    def test_login_required(self, league):
+    def test_players_need_no_account(self, league):
         tournament, _, teams = league
         team, squad = teams[0]
         squad[1].user = None
         squad[1].save()
         m = Match.objects.create(team_a=team, team_b=teams[1][0], tournament=tournament)
-        with pytest.raises(services.MatchServiceError) as exc:
-            services.select_squad(m, team.pk, [p.pk for p in squad])
-        assert exc.value.code == services.LOGIN_REQUIRED
+        rows = services.select_squad(m, team.pk, [p.pk for p in squad])
+        assert squad[1].pk in [r.player_id for r in rows]
 
     def test_must_be_in_the_registered_squad(self, league):
         tournament, _, teams = league

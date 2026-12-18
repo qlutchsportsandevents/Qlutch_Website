@@ -491,8 +491,8 @@ def build_screen(match: Match, params=None, **extra: Any) -> Screen:
                 )
                 pool = squad_pool(match, team)
                 size = current_rules(match).players_per_side
-                if not picked:  # sensible default: the first players who can play
-                    picked = {p.pk for p in [p for p in pool if p.user_id][:size]}
+                if not picked:  # sensible default: the first players
+                    picked = {p.pk for p in pool[:size]}
                 screen.extra |= {"team": team, "pool": pool, "picked": picked, "max": size}
                 return screen
         screen.stage = "toss"

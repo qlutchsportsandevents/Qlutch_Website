@@ -1,5 +1,6 @@
 """Users sign in with Google, so the email is the identifier. A PlayerProfile is the
-cricketer; its `user` is nullable only for the Phase 2 claimable imports."""
+cricketer; its `user` is empty for imported players and names a captain typed in, until
+someone claims them (teams.services.join_team)."""
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser

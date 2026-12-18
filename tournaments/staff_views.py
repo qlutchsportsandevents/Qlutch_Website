@@ -259,6 +259,8 @@ def teams(request, slug: str):
             "add": add,
             "Status": Registration.Status,
             "Payment": Registration.Payment,
+            "draw": services.group_draw(t) if t.uses_spin else None,
+            "can_move": not t.matches.exclude(status=Match.Status.SCHEDULED).exists(),
         },
     )
 
@@ -275,6 +277,13 @@ def registration_action(request, slug: str, pk: int):
         elif payment := request.POST.get("payment"):
             services.set_payment(reg, payment, by=request.user)
             messages.success(request, f"{reg.team.name}: {Registration.Payment(payment).label}.")
+        elif group := request.POST.get("group"):
+            if group == "spin":
+                reg = services.spin_group(reg, by=request.user)
+            else:
+                reg = services.move_group(reg, group, by=request.user)
+            again = " Make the fixtures again to use it." if t.matches.exists() else ""
+            messages.success(request, f"{reg.team.name} is in Group {reg.drawn_group}.{again}")
     except services.TournamentServiceError as exc:
         messages.error(request, exc.message)
     except ValueError:
@@ -335,6 +344,7 @@ def fixtures(request, slug: str):
             "matches": matches,
             "started": started,
             "whole_scorers": t.scorers.filter(active=True).count(),
+            "draw": services.group_draw(t) if t.uses_spin else None,
         },
     )
 

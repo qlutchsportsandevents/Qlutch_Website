@@ -15,6 +15,7 @@ from core.permissions import can_see_phone, is_admin, scorer_matches
 from matches.models import Match
 from stats.leaderboards import career
 from teams.models import TeamMembership
+from tournaments.services import to_spin
 
 from .forms import ProfileForm
 from .models import PlayerProfile
@@ -57,6 +58,7 @@ def me(request):
         request,
         "accounts/me.html",
         {
+            "to_spin": to_spin(captained),
             "profile": profile,
             "form": form,
             "memberships": _teams(profile),

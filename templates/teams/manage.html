@@ -4,20 +4,44 @@
 {% block kicker %}Captain{% endblock %}
 {% block heading %}{{ team.name }}{% endblock %}
 {% block main %}
-  <section class="rounded-[3px] bg-panel p-4" aria-labelledby="invite-h">
-    <h2 id="invite-h" class="label text-papaya">Invite players</h2>
+  <section class="rounded-[3px] bg-panel p-4" aria-labelledby="add-h">
+    <h2 id="add-h" class="label text-papaya">Add your players</h2>
+    <p id="add-help" class="mt-2 text-sm text-steel/70">Type their names, one per line. They don't need an account to play.</p>
+    <form method="post" action="{% url 'teams:action' team.slug %}" class="mt-3 grid gap-3">
+      {% csrf_token %}<input type="hidden" name="action" value="add">
+      <label for="names" class="sr-only">Player names, one per line</label>
+      <textarea id="names" name="names" rows="4" required aria-describedby="add-help" autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Arun Kumar&#10;Vignesh S" class="input h-auto min-h-28 py-3 leading-relaxed"></textarea>
+      <button class="btn btn-primary">Add players</button>
+    </form>
+  </section>
+
+  {% if entries %}
+  <section class="mt-8" aria-labelledby="entries-h">
+    <h2 id="entries-h" class="label">Tournaments</h2>
+    <ul class="mt-2 grid gap-2">
+      {% for e in entries %}
+      <li><a href="{% if e.spin %}{% url 'tournaments:spin' e.tournament.slug %}?team={{ team.pk }}{% elif e.status %}{% url 'tournaments:overview' e.tournament.slug %}{% else %}{% url 'tournaments:register' e.tournament.slug %}?team={{ team.pk }}{% endif %}" class="row-btn py-3">
+        <span class="min-w-0"><span class="block truncate font-semibold">{{ e.tournament.name }}</span><span class="block text-xs text-steel/60">{% if e.spin %}You're in. Spin for your group{% elif e.status == "approved" %}You're in{% if e.group %} · Group {{ e.group }}{% endif %}{% elif e.status == "pending" %}Waiting for Qlutch to confirm{% elif e.status == "rejected" %}Entry not accepted{% elif e.status == "withdrawn" %}Withdrawn{% else %}Entries open{% if e.tournament.starts_on %} · starts {{ e.tournament.starts_on|date:"j M" }}{% endif %}{% endif %}</span></span>
+        {% if e.spin %}<span class="shrink-0 text-sm font-semibold text-papaya">Spin</span>{% elif not e.status %}<span class="shrink-0 text-sm font-semibold text-papaya">Enter</span>{% endif %}
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="mt-8 rounded-[3px] bg-panel p-4" aria-labelledby="invite-h">
+    <h2 id="invite-h" class="label">Get them on Qlutch</h2>
     {% if invite %}
-      <p class="mt-2 text-sm text-steel/70">Anyone with this link can join after signing in with Google. It works until {{ invite.expires_at|date:"j M" }} for up to {{ invite.max_uses }} players{% if invite.uses %} ({{ invite.uses }} joined so far){% endif %}.</p>
-      <a href="{{ whatsapp }}" target="_blank" rel="noopener" class="btn btn-primary mt-4 gap-2"><svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.7-.4z"/></svg>Share on WhatsApp</a>
+      <p class="mt-2 text-sm text-steel/70">Players sign in with Google and tap their name, so their runs and wickets show on their own page. The link works until {{ invite.expires_at|date:"j M" }} for up to {{ invite.max_uses }} players{% if invite.uses %} ({{ invite.uses }} joined so far){% endif %}.</p>
+      <a href="{{ whatsapp }}" target="_blank" rel="noopener" class="btn btn-secondary mt-4 gap-2"><svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.7-.4z"/></svg>Share on WhatsApp</a>
       <label for="join-url" class="sr-only">Invite link</label>
       <input id="join-url" readonly value="{{ join_url }}" class="input mt-2 text-sm text-steel/70" onfocus="this.select()">
     {% else %}
       <p class="mt-2 text-sm text-steel/70">Make a link, then send it to your players.</p>
     {% endif %}
-    <form method="post" action="{% url 'teams:action' team.slug %}" class="mt-2">{% csrf_token %}<button name="action" value="invite" class="{% if invite %}h-11 text-sm font-semibold text-steel/70 underline underline-offset-4{% else %}btn btn-primary mt-2{% endif %}">{% if invite %}New link (the old one stops working){% else %}Make an invite link{% endif %}</button></form>
+    <form method="post" action="{% url 'teams:action' team.slug %}" class="mt-2">{% csrf_token %}<button name="action" value="invite" class="{% if invite %}h-11 text-sm font-semibold text-steel/70 underline underline-offset-4{% else %}btn btn-secondary mt-2{% endif %}">{% if invite %}New link (the old one stops working){% else %}Make an invite link{% endif %}</button></form>
   </section>
 
-  {% if not_signed_in %}<p class="mt-4 rounded-[3px] bg-leather/15 px-4 py-3 text-sm text-leather ring-1 ring-leather/40 ring-inset">{{ not_signed_in|length }} player{{ not_signed_in|pluralize }} haven't signed in and can't be picked to play: {% for m in not_signed_in %}{{ m.player.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 
   <section class="mt-8" aria-labelledby="members-h">
     <h2 id="members-h" class="label">Players <span class="text-steel/60">· {{ members|length }}</span></h2>
@@ -28,13 +52,13 @@
           <span class="min-w-0 truncate font-semibold">{{ m.player.display_name }}</span>
           {% if m.role != 'player' %}<span class="label shrink-0 {% if m.role == 'captain' %}text-papaya{% endif %}">{{ m.get_role_display }}</span>{% endif %}
         </div>
-        <p class="text-xs text-steel/60">{% if m.player.phone %}<a href="tel:{{ m.player.phone }}" class="text-steel/80">{{ m.player.phone }}</a>{% else %}No phone added{% endif %}{% if not m.player.user_id %} · <span class="text-leather">not signed in</span>{% endif %}</p>
+        <p class="text-xs text-steel/60">{% if m.player.phone %}<a href="tel:{{ m.player.phone }}" class="text-steel/80">{{ m.player.phone }}</a>{% else %}No phone added{% endif %}{% if not m.player.user_id %} · no account yet{% endif %}</p>
         {% if m.role != 'captain' %}
         <details class="mt-1">
           <summary class="flex h-11 cursor-pointer list-none items-center text-sm font-semibold text-steel/70 [&::-webkit-details-marker]:hidden">Change…</summary>
           <form method="post" action="{% url 'teams:action' team.slug %}" class="grid grid-cols-3 gap-2">
             {% csrf_token %}<input type="hidden" name="player" value="{{ m.player.pk }}">
-            <button name="action" value="captain" class="chip" onclick="return confirm('Make {{ m.player.display_name|escapejs }} captain? You become vice-captain.')">Make captain</button>
+            {% if m.player.user_id %}<button name="action" value="captain" class="chip" onclick="return confirm('Make {{ m.player.display_name|escapejs }} captain? You become vice-captain.')">Make captain</button>{% endif %}
             {% if m.role == 'vice' %}<button name="action" value="player" class="chip">Not vice</button>{% else %}<button name="action" value="vice" class="chip">Vice-captain</button>{% endif %}
             <button name="action" value="remove" class="chip text-leather" onclick="return confirm('Remove {{ m.player.display_name|escapejs }} from the team?')">Remove</button>
           </form>

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from core.permissions import is_admin
@@ -58,8 +60,28 @@ def _awards(t: Tournament) -> list[Award]:
     return sorted(t.awards.select_related("player"), key=lambda a: order.index(a.kind))
 
 
+def _captained(user):
+    return Team.objects.filter(
+        memberships__player__user=user,
+        memberships__role=TeamMembership.Role.CAPTAIN,
+        memberships__status=TeamMembership.Status.ACTIVE,
+    ).order_by("name")
+
+
 @require_GET
 def overview(request, slug: str):
+    def draw(t):
+        """The groups filling up, until the fixtures (and their table) exist."""
+        if not t.uses_spin or t.matches.exists():
+            return None
+        d = services.group_draw(t)
+        return d if d.open or d.started else None
+
+    def my_spins(t):
+        if not request.user.is_authenticated:
+            return []
+        return [r for r in services.to_spin(_captained(request.user)) if r.tournament_id == t.pk]
+
     def teams(t):
         return (
             t.registrations.filter(status=Registration.Status.APPROVED)
@@ -75,6 +97,8 @@ def overview(request, slug: str):
         fixtures=_fixtures,
         teams=teams,
         awards=_awards,
+        draw=draw,
+        my_spins=my_spins,
     )
 
 
@@ -92,11 +116,7 @@ def leaders(request, slug: str):
 def register(request, slug: str):
     """A captain enters one of their teams and picks its tournament squad."""
     t = get_object_or_404(Tournament, slug=slug, is_public=True)
-    captained = Team.objects.filter(
-        memberships__player__user=request.user,
-        memberships__role=TeamMembership.Role.CAPTAIN,
-        memberships__status=TeamMembership.Status.ACTIVE,
-    ).order_by("name")
+    captained = _captained(request.user)
     entered = dict(t.registrations.filter(team__in=captained).values_list("team_id", "status"))
     team = None
     if team_id := request.POST.get("team") or request.GET.get("team"):
@@ -126,3 +146,61 @@ def register(request, slug: str):
             "Status": Registration.Status,
         },
     )
+
+
+def _spin_result(draw, reg) -> dict:
+    """What the captain reads once their group is known."""
+    group = draw.group(reg.drawn_group)
+    rivals = [r.team.name for r in group.entries if r.pk != reg.pk]
+    return {"group": group.name, "rivals": rivals, "left": group.left}
+
+
+@login_required
+def spin(request, slug: str):
+    """An approved team's captain spins for Group A or B. The group is picked and saved
+    here; the page's script only acts out the answer it gets back."""
+    t = get_object_or_404(Tournament, slug=slug, is_public=True)
+    if t.status == Tournament.Status.DRAFT:
+        raise Http404("This tournament isn't public.")
+    mine = t.registrations.filter(
+        team__in=_captained(request.user), status=Registration.Status.APPROVED
+    ).select_related("team")
+    team_id = request.POST.get("team") or request.GET.get("team") or ""
+    if team_id.isdigit():
+        reg = mine.filter(team_id=team_id).first()
+    else:  # no team named: one that still has to spin, if there is one
+        reg = mine.order_by("drawn_group", "id").first()
+    wants_json = request.headers.get("accept") == "application/json"
+    if reg is None or not t.uses_spin:
+        message = "Only the captain of a confirmed team can spin."
+        if wants_json:
+            return JsonResponse({"error": message}, status=403)
+        messages.error(request, message)
+        return redirect("tournaments:overview", slug=t.slug)
+
+    if request.method == "POST":
+        try:
+            reg = services.spin_group(reg, by=request.user)
+        except services.TournamentServiceError as exc:
+            if wants_json:
+                return JsonResponse({"error": exc.message}, status=409)
+            messages.error(request, exc.message)
+            return redirect("tournaments:overview", slug=t.slug)
+        if not wants_json:
+            return redirect(f"{reverse('tournaments:spin', args=[t.slug])}?team={reg.team_id}")
+
+    draw = services.group_draw(t)
+    result = _spin_result(draw, reg) if reg.drawn_group else None
+    context = {"tournament": t, "reg": reg, "draw": draw, "result": result}
+    if wants_json:
+        return JsonResponse(
+            {
+                "group": reg.drawn_group,
+                "result": render_to_string("tournaments/_spin_result.html", context),
+                "groups": render_to_string("tournaments/_groups.html", context),
+            }
+        )
+    if not reg.drawn_group and not draw.open:
+        messages.error(request, f"{t.name} isn't spinning for groups right now.")
+        return redirect("tournaments:overview", slug=t.slug)
+    return render(request, "tournaments/spin.html", context)

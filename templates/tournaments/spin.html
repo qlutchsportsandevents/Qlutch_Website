@@ -1,0 +1,44 @@
+{% extends "app/layout.html" %}
+{% load static %}
+{% block title %}Spin for your group · {{ tournament.name }} · Qlutch{% endblock %}
+{% block back %}<a href="{% url 'teams:manage' reg.team.slug %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel lg:mt-2" aria-label="Back to your team"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>{% endblock %}
+{% block heading %}Spin for your group{% endblock %}
+{% block kicker %}{{ reg.team.name }} · {{ tournament.name }}{% endblock %}
+{% block main %}
+<script src="{% static 'js/turn.js' %}" defer></script>
+<div class="grid gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16">
+  <form method="post" id="turn" class="turn -mt-6 lg:-mt-4"{% if result %} data-group="{{ result.group }}"{% endif %}>
+    {% csrf_token %}<input type="hidden" name="team" value="{{ reg.team_id }}">
+    {# The pitch from behind the bowler: A on the off side, B on the leg. Colours are the theme's. #}
+    <svg viewBox="0 34 375 430" class="block h-[min(112vw,43dvh)] min-h-72 w-full lg:h-[30rem]" aria-hidden="true">
+      <defs>
+        <linearGradient id="turn-pitch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-panel-2)"/><stop offset="1" stop-color="var(--color-carbon)"/></linearGradient>
+        <linearGradient id="turn-trail" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--color-papaya)" stop-opacity="0"/><stop offset="1" stop-color="var(--color-papaya)"/></linearGradient>
+        <radialGradient id="turn-ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#d3d6da"/><stop offset="1" stop-color="#6d7177"/></radialGradient>
+      </defs>
+      <path d="M132 150H243L322 464H53Z" fill="url(#turn-pitch)"/>
+      <path d="M110 172H265M66 440H309" stroke="var(--color-steel)" stroke-opacity=".4" stroke-width="2"/>
+      <path d="M178 150V112M187.5 150V112M197 150V112" stroke="var(--color-steel)" stroke-opacity=".6" stroke-width="3"/>
+      <text class="turn-letter" data-letter="A" x="62" y="158" text-anchor="middle">A</text>
+      <text class="turn-letter" data-letter="B" x="308" y="158" text-anchor="middle">B</text>
+      <path class="turn-trail" fill="none" stroke="url(#turn-trail)" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+      <g class="turn-ball">
+        <circle r="37" fill="url(#turn-ball)"/>
+        <g class="turn-seam" fill="none" stroke="#26282b"><path d="M-9-36C6-14 6 14-9 36M9-36C24-14 24 14 9 36" stroke-width="2" stroke-dasharray="4 3"/><path d="M0-37C15-14 15 14 0 37" stroke-width="3"/></g>
+      </g>
+    </svg>
+    <div aria-live="polite">
+      <h2 class="display mt-2 text-4xl" data-turn-title>{% if result %}You're in Group {{ result.group }}.{% else %}Which way will it turn?{% endif %}</h2>
+      <p class="mt-2 min-h-10 text-sm text-steel/70" data-turn-text>{% if result %}{% include "tournaments/_spin_result.html" %}{% else %}{% for g in draw.groups %}{{ g.left }} place{{ g.left|pluralize }} left in {{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Every open place has the same chance, and you bowl once.{% endif %}</p>
+    </div>
+    {% if not result %}<button class="btn btn-primary mt-4" data-turn-go>Bowl it</button>{% endif %}
+    <a href="{% url 'tournaments:overview' tournament.slug %}" class="btn btn-secondary mt-4" data-turn-done{% if not result %} hidden{% endif %}>See the tournament</a>
+  </form>
+
+  <section class="lg:pt-4" aria-labelledby="groups-h">
+    <h2 id="groups-h" class="display text-3xl">The groups</h2>
+    <div class="mt-4" data-turn-groups>{% include "tournaments/_groups.html" %}</div>
+    {% if draw.open %}<p class="mt-5 max-w-prose text-sm text-steel/60">Qlutch makes the fixtures once every captain has spun.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

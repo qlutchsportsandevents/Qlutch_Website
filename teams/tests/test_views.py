@@ -115,8 +115,59 @@ def test_captain_cannot_leave(client, cap):
     assert "Make someone else captain" in response.content.decode()
 
 
+def test_captain_adds_players_by_name(client, cap):
+    team = ts.create_team(cap, "Vipers")
+    act = reverse("teams:action", args=[team.slug])
+    manage = reverse("teams:manage", args=[team.slug])
+    page = client.post(act, {"action": "add", "names": "Arun\nVignesh"}, follow=True)
+    assert "2 players added" in page.content.decode()
+    page = client.get(manage).content.decode()
+    assert "Arun" in page
+    assert "no account yet" in page
+    page = client.post(act, {"action": "add", "names": "arun"}, follow=True).content.decode()
+    assert "in the team yet" in page
+    client.force_login(make_user("other@example.com"))
+    assert client.post(act, {"action": "add", "names": "Spy"}).status_code == 403
+
+
+def test_manage_lists_tournaments_to_enter(client, cap):
+    team = ts.create_team(cap, "Vipers")
+    cup = make_tournament("Open Cup")
+    manage = reverse("teams:manage", args=[team.slug])
+    assert "Open Cup" not in client.get(manage).content.decode()  # still a draft
+    Tournament.objects.filter(pk=cup.pk).update(status=Tournament.Status.REGISTRATION)
+    page = client.get(manage).content.decode()
+    assert "Open Cup" in page
+    assert reverse("tournaments:register", args=[cup.slug]) in page
+    reg = Registration.objects.create(tournament=cup, team=team)
+    assert "Waiting for Qlutch" in client.get(manage).content.decode()
+    reg.status = Registration.Status.APPROVED
+    reg.save()
+    assert "You&#x27;re in" in client.get(manage).content.decode() or "You're in" in (
+        client.get(manage).content.decode()
+    )
+
+
+def test_join_and_pick_your_name(client, cap):
+    team = ts.create_team(cap, "Vipers")
+    (arun,) = ts.add_players(team, "Arun", by=cap)
+    url = reverse("teams:join", args=[ts.new_invite(team, by=cap).token])
+    user = make_user("arun@example.com")
+    client.force_login(user)
+    page = client.get(url).content.decode()
+    assert "Which one is you?" in page
+    assert "Arun" in page
+    assert "Pick your name again" in (
+        client.post(url, {"claim": "x"}, follow=True).content.decode()
+    )
+    client.post(url, {"claim": arun.pk})
+    user.refresh_from_db()
+    assert team.memberships.filter(status="active", player__user=user).count() == 1
+    assert team.memberships.filter(status="active").count() == 2  # no duplicate Arun
+
+
 class TestCaptainXI:
-    def test_only_signed_in_players_can_play(self, client):
+    def test_players_without_an_account_can_play(self, client):
         a_team, a_squad = make_team("Avadi", players=3)
         b = make_team("Besant", players=3)
         ghost = make_player("Ghost", with_user=False)
@@ -128,12 +179,11 @@ class TestCaptainXI:
         assert client.get(url).status_code == 403
         client.force_login(a_squad[0].user)
         page = client.get(url).content.decode()
-        assert "Not signed in yet: Ghost" in page
-        assert "disabled" in page
+        assert "Ghost" in page
+        assert "disabled" not in page
 
-        response = client.post(url, {"players": [ghost.pk, a_squad[0].pk]}, follow=True)
-        assert "must sign in first: Ghost" in response.content.decode()
-        assert not MatchSquad.objects.filter(match=match).exists()
+        client.post(url, {"players": [ghost.pk, a_squad[0].pk]})
+        assert MatchSquad.objects.filter(match=match, player=ghost, is_playing=True).exists()
 
         client.post(url, {"players": [p.pk for p in a_squad]})
         assert MatchSquad.objects.filter(match=match, team=a_team, is_playing=True).count() == 3

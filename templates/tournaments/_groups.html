@@ -1,0 +1,12 @@
+{# Both groups with their teams and open places. Needs `draw`; `reg` marks the captain's own team. #}
+<div class="grid grid-cols-2 gap-4">
+  {% for g in draw.groups %}
+  <div class="min-w-0">
+    <h3 class="code text-lg normal-case">Group {{ g.name }}</h3>
+    <ul class="mt-1">
+      {% for r in g.entries %}<li class="border-t border-steel/8 py-2 text-sm break-words {% if reg and r.pk == reg.pk %}font-bold text-steel{% else %}text-steel/75{% endif %}">{{ r.team.name }}{% if reg and r.pk == reg.pk %} <span class="font-normal text-steel/60">(you)</span>{% endif %}</li>{% endfor %}
+      {% if g.left and draw.open %}<li class="border-t border-steel/8 py-2 text-sm text-steel/55">{{ g.left }} place{{ g.left|pluralize }} left</li>{% endif %}
+    </ul>
+  </div>
+  {% endfor %}
+</div>

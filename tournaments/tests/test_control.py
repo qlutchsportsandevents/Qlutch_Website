@@ -269,3 +269,28 @@ def test_scorer_list_leaves_out_imported_matches(client, staff):
     response = client.get(reverse("scorer:matches"))
     shown = [*response.context["live"], *response.context["done"]]
     assert shown == [playable]
+
+
+class TestSpinTournaments:
+    @pytest.fixture
+    def groups_cup(self, cup):
+        cup.format = Tournament.Format.GROUPS_KNOCKOUT
+        cup.save()
+        return cup
+
+    def test_publish_comes_before_fixtures(self, groups_cup):
+        """Captains can only spin once it's published, and fixtures need their groups."""
+        keys = [s.key for s in control(groups_cup).sectors]
+        assert keys == ["setup", "crew", "publish", "teams", "fixtures", "finish"]
+        groups_cup.captains_spin = False
+        keys = [s.key for s in control(groups_cup).sectors]
+        assert keys == ["setup", "teams", "fixtures", "crew", "publish", "finish"]
+
+    def test_flag_for_captains_still_to_spin(self, groups_cup, staff):
+        ts.publish(groups_cup, by=staff)
+        regs = [register(groups_cup, *make_team(f"Team {i}", players=2)) for i in range(3)]
+        ts.spin_group(regs[0], by=staff)
+        ts.move_group(regs[0], "A", by=staff)
+        flag = next(f for f in control(groups_cup).flags if "spin" in f.title)
+        assert flag.title == "2 captains still to spin"
+        assert flag.detail == "Group A 1 of 2 · Group B 0 of 2"

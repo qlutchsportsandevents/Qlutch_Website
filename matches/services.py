@@ -65,7 +65,6 @@ SQUAD_LOCKED = "squad_locked"
 NOT_IN_MATCH = "team_not_in_match"
 BAD_SQUAD_SIZE = "bad_squad_size"
 UNKNOWN_PLAYER = "unknown_player"
-LOGIN_REQUIRED = "login_required"
 NOT_REGISTERED = "not_in_registered_squad"
 ALREADY_STARTED = "already_started"
 TEAMS_NOT_SET = "teams_not_set"
@@ -127,8 +126,8 @@ def select_squad(
 ) -> list[MatchSquad]:
     """Set one team's XI (in batting order) and bench. Allowed until the toss.
 
-    Every player must have signed in (a linked user). In a tournament they must also be in
-    the team's approved registration squad.
+    Players need no account: a captain can add them by name. In a tournament they must be
+    in the team's approved registration squad.
     """
     match = _lock(match)
     if match.status != Match.Status.SCHEDULED:
@@ -144,10 +143,6 @@ def select_squad(
     profiles = PlayerProfile.objects.in_bulk(everyone)
     if missing := [p for p in everyone if p not in profiles]:
         raise MatchServiceError(UNKNOWN_PLAYER, f"Unknown player ids: {missing}")
-    if no_login := [profiles[p].display_name for p in everyone if profiles[p].user_id is None]:
-        raise MatchServiceError(
-            LOGIN_REQUIRED, f"These players must sign in first: {', '.join(no_login)}"
-        )
     if match.tournament_id:
         registered = set(
             Registration.objects.filter(

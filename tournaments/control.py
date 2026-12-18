@@ -1,9 +1,10 @@
 """What a tournament needs next, for the staff tournament page.
 
 Before it is published the page walks staff through six sectors (setup, teams, fixtures,
-crew, publish, finish) and leads with the next one. Once published it becomes race
-control: a list of flags to clear, worst first, and today's matches. Both read the same
-numbers, worked out once here so the view and the tests agree.
+crew, publish, finish) and leads with the next one. When captains spin for their group,
+publishing comes before teams and fixtures, because the fixtures need the spins. Once
+published it becomes race control: a list of flags to clear, worst first, and today's
+matches. Both read the same numbers, worked out once here so the view and the tests agree.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from django.utils import timezone
 from matches.models import Match, ScorerAssignment
 
 from .models import Registration, Tournament
+from .services import group_draw
 
 UNFINISHED = (Match.Status.SCHEDULED, Match.Status.LIVE, Match.Status.INNINGS_BREAK)
 PLAYING = (Match.Status.LIVE, Match.Status.INNINGS_BREAK)
@@ -32,6 +34,7 @@ class Counts:
     unfinished: int
     no_scorer: int
     whole_scorers: int
+    to_spin: int  # approved teams without a group, when captains spin for one
 
     @property
     def all_played(self) -> bool:
@@ -112,6 +115,7 @@ def counts(t: Tournament) -> Counts:
         unfinished=unfinished.count(),
         no_scorer=0 if whole else unfinished.filter(~Q(has_scorer)).count(),
         whole_scorers=whole,
+        to_spin=approved.filter(drawn_group="").count() if t.uses_spin else 0,
     )
 
 
@@ -136,7 +140,23 @@ def _sectors(t: Tournament, c: Counts) -> list[Sector]:
     if not published:
         teams_detail += " Publish to let captains enter their own teams."
 
-    return [
+    if c.to_spin and published:
+        fixtures_detail = (
+            f"{_plural(c.to_spin, 'captain')} still to spin for a group."
+            " Wait for them, or spin for them on the Teams page."
+        )
+    elif t.uses_spin:
+        fixtures_detail = (
+            f"{_plural(c.approved, 'team')} in. Qlutch uses the groups the captains spun;"
+            " you can move matches after."
+        )
+    else:
+        fixtures_detail = (
+            f"{_plural(c.approved, 'team')} in. Qlutch draws the groups and the order of play;"
+            " you can move matches after."
+        )
+
+    sectors = [
         Sector(
             "setup",
             "Setup",
@@ -161,8 +181,7 @@ def _sectors(t: Tournament, c: Counts) -> list[Sector]:
             _plural(c.matches, "match", "matches") if c.matches else "Not made",
             url("fixtures"),
             "Make the fixtures",
-            f"{_plural(c.approved, 'team')} in. Qlutch draws the groups and the order of play;"
-            " you can move matches after.",
+            fixtures_detail,
             "Make fixtures",
         ),
         Sector(
@@ -186,8 +205,14 @@ def _sectors(t: Tournament, c: Counts) -> list[Sector]:
             "Hidden" if not published else ("Public" if t.is_public else "Unlisted"),
             url("tournament_publish"),
             "Publish it",
-            "Fans see the fixtures and live scores, and captains can enter their own teams."
-            " The status then moves by itself: live at the first ball, finished when you close it.",
+            (
+                "Captains can enter their own teams and spin for their group. Make the fixtures"
+                " once they have."
+                if t.uses_spin and not c.matches
+                else "Fans see the fixtures and live scores, and captains can enter their own"
+                " teams. The status then moves by itself: live at the first ball, finished when"
+                " you close it."
+            ),
             "Publish",
         ),
         Sector(
@@ -201,6 +226,11 @@ def _sectors(t: Tournament, c: Counts) -> list[Sector]:
             "Awards and close",
         ),
     ]
+    if t.uses_spin:
+        # Captains enter and spin once it's published, and the fixtures need their groups.
+        order = ["setup", "crew", "publish", "teams", "fixtures", "finish"]
+        sectors.sort(key=lambda s: order.index(s.key))
+    return sectors
 
 
 def _flags(t: Tournament, c: Counts) -> list[Flag]:
@@ -244,6 +274,17 @@ def _flags(t: Tournament, c: Counts) -> list[Flag]:
                 "yellow",
                 f"{c.unpaid} {'team hasn' if c.unpaid == 1 else 'teams haven'}'t paid",
                 f"₹{t.entry_fee:,.0f} each",
+                url("teams"),
+                "View",
+            )
+        )
+    if c.to_spin and not c.matches:
+        draw = group_draw(t)
+        flags.append(
+            Flag(
+                "yellow",
+                f"{_plural(c.to_spin, 'captain')} still to spin",
+                " · ".join(f"Group {g.name} {len(g.entries)} of {g.places}" for g in draw.groups),
                 url("teams"),
                 "View",
             )

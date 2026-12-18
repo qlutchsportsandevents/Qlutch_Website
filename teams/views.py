@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.models import PlayerProfile
 from core.permissions import can_manage_team, is_captain
 from tournaments.models import Registration, Tournament
+from tournaments.services import to_spin
 
 from . import services
 from .forms import TeamForm
@@ -51,7 +52,7 @@ def new(request):
         except services.TeamServiceError as exc:
             form.add_error("name", exc.message)
         else:
-            messages.success(request, f"{team.name} is yours. Share the invite link next.")
+            messages.success(request, f"{team.name} is yours. Add your players next.")
             return redirect("teams:manage", slug=team.slug)
     return render(request, "teams/new.html", {"form": form})
 
@@ -61,6 +62,29 @@ def _managed(request, slug: str) -> Team:
     if not can_manage_team(request.user, team):
         raise PermissionDenied("Only the captain can manage the team.")
     return team
+
+
+def _entries(team: Team) -> list[dict]:
+    """Tournaments this team is in or could enter, for its captain."""
+    entered = {
+        r.tournament_id: r
+        for r in team.registrations.select_related("tournament")
+        .filter(tournament__is_public=True)
+        .exclude(tournament__status__in=(Tournament.Status.DRAFT, Tournament.Status.COMPLETED))
+    }
+    open_now = Tournament.objects.filter(
+        status=Tournament.Status.REGISTRATION, is_public=True
+    ).exclude(pk__in=entered)
+    spins = {r.pk for r in to_spin([team])}
+    return [
+        {
+            "tournament": r.tournament,
+            "status": r.status,
+            "group": r.drawn_group,
+            "spin": r.pk in spins,
+        }
+        for r in entered.values()
+    ] + [{"tournament": t, "status": ""} for t in open_now]
 
 
 @login_required
@@ -92,7 +116,7 @@ def manage(request, slug: str):
             "team": team,
             "form": form,
             "members": members,
-            "not_signed_in": [m for m in members if m.player.user_id is None],
+            "entries": _entries(team),
             "invite": invite,
             "join_url": join_url,
             "whatsapp": services.whatsapp_url(invite, join_url) if invite else "",
@@ -113,6 +137,9 @@ def action(request, slug: str):
         if act == "invite":
             services.new_invite(team, by=request.user)
             messages.success(request, "New invite link ready. Older links no longer work.")
+        elif act == "add":
+            added = services.add_players(team, request.POST.get("names", ""), by=request.user)
+            messages.success(request, f"{len(added)} player{'' if len(added) == 1 else 's'} added.")
         elif leaving:
             services.remove_member(team, me, by=request.user)
             messages.success(request, f"You've left {team.name}.")
@@ -148,7 +175,11 @@ def join(request, token: str):
     member = team.memberships.filter(player__user=request.user, status="active").exists()
     if request.method == "POST":
         try:
-            services.join_team(invite, request.user)
+            claim = request.POST.get("claim") or None
+            services.join_team(invite, request.user, claim=int(claim) if claim else None)
+        except ValueError:
+            messages.error(request, "Pick your name again.")
+            return redirect("teams:join", token=token)
         except services.TeamServiceError as exc:
             messages.error(request, exc.message)
             return redirect("teams:join", token=token)
@@ -165,5 +196,6 @@ def join(request, token: str):
                 (m.player for m in services.active_members(team) if m.role == "captain"), None
             ),
             "is_captain": is_captain(request.user, team),
+            "unclaimed": services.unclaimed_players(team),
         },
     )

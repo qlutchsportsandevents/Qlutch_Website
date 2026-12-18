@@ -30,12 +30,19 @@
     {% endfor %}
   </div>
 
-  <aside class="grid content-start gap-6">
+  <aside class="grid content-start gap-6{% if my_spins %} max-lg:-order-1{% endif %}">
+    {% for r in my_spins %}
+    <div class="panel p-5">
+      <p class="display text-2xl">You're in. Spin for your group.</p>
+      <p class="mt-1 text-sm text-steel/65">{{ r.team.name }} goes into Group A or Group B.</p>
+      <a href="{% url 'tournaments:spin' tournament.slug %}?team={{ r.team_id }}" class="btn btn-primary mt-4">Spin</a>
+    </div>
+    {% endfor %}
     {% if tournament.status == "registration" %}
     <div class="panel p-5">
       <p class="display text-2xl">Entries are open</p>
       <p class="mt-1 text-sm text-steel/65">Captains can enter their team and pick the squad.</p>
-      <a href="{% url 'tournaments:register' tournament.slug %}" class="btn btn-primary mt-4">Enter your team</a>
+      <a href="{% url 'tournaments:register' tournament.slug %}" class="btn {% if my_spins %}btn-secondary{% else %}btn-primary{% endif %} mt-4">Enter your team</a>
     </div>
     {% endif %}
 
@@ -56,7 +63,13 @@
     </section>
     {% endif %}
 
-    {% if teams %}
+    {% if draw %}
+    <section class="panel p-5" aria-labelledby="groups-h">
+      <h2 id="groups-h" class="display text-2xl">Groups</h2>
+      <div class="mt-3">{% include "tournaments/_groups.html" %}</div>
+      {% if draw.waiting %}<p class="mt-4 text-sm text-steel/65">Still to spin: {% for r in draw.waiting %}{{ r.team.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    </section>
+    {% elif teams %}
     <section class="panel p-5" aria-labelledby="teams-h">
       <h2 id="teams-h" class="display text-2xl">Teams <span class="text-steel/35">{{ teams|length }}</span></h2>
       <ul class="mt-3 grid gap-px">

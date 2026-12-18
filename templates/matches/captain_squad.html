@@ -8,14 +8,13 @@
   {% if locked %}
     <p class="rounded-[3px] bg-panel px-4 py-6 text-center text-sm text-steel/70">The toss has happened, so the XI is fixed.</p>
   {% else %}
-  <p class="text-sm text-steel/70">Pick up to {{ size }}. They bat in the order listed; the scorer can change the order at the toss. Only players who have signed in can play.</p>
-  {% if waiting %}<p class="mt-3 rounded-[3px] bg-leather/15 px-4 py-3 text-sm text-leather ring-1 ring-leather/40 ring-inset">Not signed in yet: {% for p in waiting %}{{ p.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Send them the sign-in link before the match.</p>{% endif %}
+  <p class="text-sm text-steel/70">Pick up to {{ size }}. They bat in the order listed; the scorer can change the order at the toss.</p>
   <form method="post" class="mt-4 grid gap-2">
     {% csrf_token %}
     <fieldset class="grid gap-2">
       <legend class="sr-only">Players</legend>
       {% for p in pool %}
-        <label class="row-btn{% if not p.user_id %} opacity-60{% endif %}"><span>{{ p.display_name }}{% if not p.user_id %} <span class="text-xs">(not signed in)</span>{% endif %}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check"{% if p.pk in picked %} checked{% endif %}{% if not p.user_id %} disabled{% endif %}></label>
+        <label class="row-btn"><span>{{ p.display_name }}</span><input type="checkbox" name="players" value="{{ p.pk }}" class="check"{% if p.pk in picked %} checked{% endif %}></label>
       {% empty %}
         <p class="rounded-[3px] bg-panel px-4 py-6 text-center text-steel/70">No players to pick from yet.</p>
       {% endfor %}
