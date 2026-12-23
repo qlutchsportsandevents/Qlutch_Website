@@ -8,13 +8,13 @@ import { HAS_REVIEWS } from "@/components/chrome/sections";
 import Hero from "@/components/sections/Hero";
 import Marquee from "@/components/sections/Marquee";
 import About from "@/components/sections/About";
+import Corporate from "@/components/sections/Corporate";
 import Founder from "@/components/sections/Founder";
 import Goal from "@/components/sections/Goal";
-import Season1 from "@/components/sections/Season1";
-import ComingUp from "@/components/sections/ComingUp";
+import PastTournaments from "@/components/sections/PastTournaments";
 import Reviews from "@/components/sections/Reviews";
 import Sports from "@/components/sections/Sports";
-import Vision from "@/components/sections/Vision";
+import WhyUs from "@/components/sections/WhyUs";
 import FinalCta from "@/components/sections/FinalCta";
 
 export default function Home() {
@@ -27,14 +27,14 @@ export default function Home() {
       <main id="main">
         <Hero />
         <Marquee />
+        <Corporate />
         <About />
-        <Founder />
         <Goal />
-        <Season1 />
-        <ComingUp />
+        <WhyUs />
+        <PastTournaments />
         {HAS_REVIEWS && <Reviews />}
         <Sports />
-        <Vision />
+        <Founder />
         <FinalCta />
       </main>
       <Footer />

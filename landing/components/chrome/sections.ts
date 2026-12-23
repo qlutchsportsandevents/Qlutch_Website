@@ -8,14 +8,14 @@ export const HAS_REVIEWS = Object.values(site.reviews).some((list) => list.lengt
  * Nav, footer and the section numbers all read this.
  */
 export const SECTIONS = [
+  { id: "corporate", label: "February" },
   { id: "about", label: "About" },
-  { id: "founder", label: "Founder" },
   { id: "goal", label: "Goal" },
-  { id: "season-1", label: "Season 1" },
-  { id: "coming-up", label: "Coming up" },
+  { id: "why-us", label: "Why us" },
+  { id: "past-tournaments", label: "Past tournaments" },
   ...(HAS_REVIEWS ? [{ id: "reviews", label: "Reviews" }] : []),
   { id: "sports", label: "Sports" },
-  { id: "vision", label: "Vision" },
+  { id: "founder", label: "Team" },
 ] as const;
 
 /** "01", "02"… from the section's place in SECTIONS, so numbers never skip. */

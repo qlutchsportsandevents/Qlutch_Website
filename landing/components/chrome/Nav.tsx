@@ -78,7 +78,7 @@ export default function Nav() {
           <Logo size={scrolled || open ? 30 : 36} />
         </a>
 
-        <ul className="hidden items-center gap-5 lg:flex xl:gap-7">
+        <ul className="hidden items-center gap-5 whitespace-nowrap xl:flex min-[1400px]:gap-7">
           {SECTIONS.map((s) => (
             <li key={s.id}>
               <a
@@ -110,14 +110,14 @@ export default function Nav() {
           </a>
           <a
             href={REGISTER_URL}
-            className="btn btn-primary hidden min-h-11 px-5 text-sm sm:inline-flex"
+            className="btn btn-primary hidden min-h-11 px-5 text-sm whitespace-nowrap sm:inline-flex"
           >
             Register a team
             <ArrowUpRight size={16} className="btn-icon" aria-hidden />
           </a>
           <button
             type="button"
-            className="grid h-11 w-11 place-items-center rounded-sm text-steel transition-colors hover:bg-panel-2 active:scale-95 lg:hidden"
+            className="grid h-11 w-11 place-items-center rounded-sm text-steel transition-colors hover:bg-panel-2 active:scale-95 xl:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -137,9 +137,12 @@ export default function Nav() {
             animate={{ clipPath: "inset(0 0 0% 0)" }}
             exit={{ clipPath: "inset(0 0 100% 0)" }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 top-16 bottom-0 bg-ground lg:hidden"
+            data-lenis-prevent
+            // Height is set outright: the header's backdrop blur makes it, not the screen,
+            // the box that "fixed" measures from, so bottom-0 would give zero height.
+            className="fixed inset-x-0 top-16 h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-ground pb-8 xl:hidden"
           >
-            <ul className="wrap flex flex-col pt-6">
+            <ul className="wrap flex flex-col pt-2">
               {SECTIONS.map((s, i) => (
                 <m.li
                   key={s.id}
@@ -151,7 +154,7 @@ export default function Nav() {
                   <a
                     href={`#${s.id}`}
                     onClick={(e) => go(e, s.id)}
-                    className="display flex items-center justify-between py-4 text-5xl active:text-papaya"
+                    className="display flex items-center justify-between py-3 text-4xl active:text-papaya"
                   >
                     {s.label}
                     <span className="text-base text-dim">0{i + 1}</span>
@@ -159,7 +162,7 @@ export default function Nav() {
                 </m.li>
               ))}
               <li className="border-b border-line">
-                <a href={appUrl("/live/")} className="display flex items-center justify-between py-4 text-5xl active:text-papaya">
+                <a href={appUrl("/live/")} className="display flex items-center justify-between py-3 text-4xl active:text-papaya">
                   Live
                   {live && <span className="pulse-dot" aria-hidden="true" />}
                 </a>

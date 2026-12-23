@@ -2,7 +2,6 @@ import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { site } from "@/content/site";
 import { REGISTER_URL } from "@/lib/app";
 import HeroStage from "./HeroStage";
-import WayIn from "./WayIn";
 
 /**
  * Server component: the headline is in the HTML and enters with CSS (.hero-line),
@@ -62,8 +61,8 @@ export default function Hero() {
             Register a team
             <ArrowUpRight size={18} className="btn-icon" aria-hidden />
           </a>
-          <a href="#season-1" className="btn btn-ghost">
-            See Season 1
+          <a href="#corporate" className="btn btn-ghost">
+            February corporate tournament
             <ArrowDown size={18} aria-hidden />
           </a>
         </div>
@@ -78,8 +77,6 @@ export default function Hero() {
 
         <HeroStage slot="inline" />
       </div>
-
-      <WayIn />
     </section>
   );
 }

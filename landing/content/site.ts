@@ -73,10 +73,14 @@ export interface VideoTestimonial {
   poster: string;
 }
 
-export interface VisionStep {
-  phase: "Now" | "Next" | "Then";
+export interface Reason {
+  /** Set in big type in the middle of the wheel. */
   title: string;
-  points: string[];
+  /** One or two words, shown under the figure on the wheel. */
+  short: string;
+  /** Which moving sport figure rides the wheel. */
+  figure: FigureName;
+  text: string;
 }
 
 export interface Photo {
@@ -103,7 +107,6 @@ export interface Fixture {
   when: string;
   title: string;
   detail: string;
-  kind: "open" | "corporate";
 }
 
 export interface Innings {
@@ -131,8 +134,24 @@ export interface TableRow {
   won: number;
   lost: number;
   points: number;
-  /** Net run rate, signed, e.g. "+3.560" */
-  nrr: string;
+  /** Net run rate, signed, e.g. "+3.560". Leave out if unknown: the column is dropped. */
+  nrr?: string;
+}
+
+/** A season's results, shown by components/sections/SeasonResults.tsx. */
+export interface SeasonResultsData {
+  /** CricHeroes page with the full scorecards. */
+  source: string;
+  champion: string;
+  runnerUp: string;
+  /** How teams went through, shown under the tables. */
+  note: string;
+  /** Final first, then any semi-finals. */
+  knockouts: Result[];
+  /** The top two in each table are marked as going through. */
+  tables: { name: string; rows: TableRow[] }[];
+  /** Every match before the knockouts. */
+  league: Result[];
 }
 
 export interface Sponsor {
@@ -170,6 +189,14 @@ export const site = {
     /** Same chat, for a captain who needs a hand, with a message already typed in. */
     whatsappRegisterUrl: `https://wa.me/918939915512?text=${encodeURIComponent(
       "Hi Qlutch, I need a hand registering my team for your next tournament.\nTeam name: \nCaptain: ",
+    )}` as string | null,
+    /** Same chat, for a company entering the corporate tournament. */
+    whatsappCorporateUrl: `https://wa.me/918939915512?text=${encodeURIComponent(
+      "Hi Qlutch, we'd like to enter our company in the February Inter-Corporate Cricket Ball Tournament.\nCompany: \nContact person: ",
+    )}` as string | null,
+    /** Same chat, for a company with an event idea. */
+    whatsappIdeaUrl: `https://wa.me/918939915512?text=${encodeURIComponent(
+      "Hi Qlutch, we have an idea for a sports event.\nCompany: \nOur idea: ",
     )}` as string | null,
     /**
      * The live address, used for share previews. On Vercel this is filled in
@@ -213,12 +240,31 @@ export const site = {
     { text: "Play. Compete. Qlutch it.", figure: "smash" },
   ] satisfies { text: string; figure: FigureName }[],
 
+  /**
+   * The next big tournament, first on the page after the hero.
+   * Fill in a fact's value once it is fixed; null shows "To be announced".
+   */
+  corporate: {
+    /** Each string is one line of the heading. The last is orange. */
+    heading: ["Inter-Corporate", "Cricket Ball", "Tournament"],
+    month: "February",
+    year: "2027",
+    pitch: "Your company against the rest. Pick your best players, put your company's name on the scoreboard and settle it on the pitch.",
+    facts: [
+      { k: "Open to", v: "Company teams" },
+      { k: "Played with", v: "Cricket ball" },
+      { k: "Match dates", v: null },
+      { k: "Venue", v: null },
+    ] as { k: string; v: string | null }[],
+    note: "Message us now and we'll send you the dates, venue and entry details as soon as they're fixed.",
+  },
+
   about: {
     heading: "The Qlutch Way",
     /** Each string reveals as its own line. */
     lines: [
       "Qlutch is a Chennai-based sports and event management company specialising in competitive tournaments and corporate sporting events. Founded by active competitive athletes, we bring firsthand game knowledge to ensure strict rules, certified umpiring and seamless match-day execution.",
-      "From open and league tournaments for local and community teams to corporate sports days, inter-company competitions and in-house leagues, we deliver engaging sporting experiences across multiple disciplines, including cricket, football, badminton, pickleball and volleyball. From planning and coordination to flawless event execution, we bring every game to life.",
+      "From open and league tournaments for local and community teams to corporate sports days, inter-company competitions and in-house leagues, we deliver engaging sporting experiences across multiple disciplines, including cricket, football, badminton, pickleball and volleyball for all. From planning and coordination to flawless event execution, we bring every game to life.",
     ],
     /** The two kinds of work, shown as cards. */
     offers: [
@@ -238,14 +284,15 @@ export const site = {
     fullName: "B. Aaditya",
     role: "Founder, Qlutch",
     bio: [
-      "Qlutch was founded by Aaditya, a competitive cricketer who brings firsthand experience of the game to sports and event management. A left-arm spin bowler competing in Chennai's 1st Division league cricket and a member of the Tamil Nadu Ranji Trophy probables, he understands the game from the player's perspective.",
-      "With experience across state-level and TNCA league cricket, Aaditya is driven by a vision to create professionally managed tournaments built on sporting integrity, fair competition and high standards of execution.",
+      "A cricketer since the age of five, Aaditya has played the game at multiple levels, all the way to the Tamil Nadu Ranji Trophy probables. Today he is a professional cricketer and left-arm spin bowler, as passionate about the game as ever.",
+      "Along the way he has met, learned from and been mentored by senior cricketers. He knows what players want from a match day because he is one of them.",
+      "Qlutch was founded by Aaditya and his friends. With experience across state-level and TNCA league cricket, Qlutch is driven by a vision to create professionally managed tournaments built on sporting integrity, fair competition and high standards of execution.",
     ],
     /** Short facts shown under the bio. */
     facts: [
-      { k: "Plays", v: "1st Division league, Chennai" },
-      { k: "Bowls", v: "Left-arm spin" },
-      { k: "Also", v: "State and TNCA league cricket" },
+      { k: "Playing since", v: "Age five" },
+      { k: "Today", v: "Professional cricketer, left-arm spin" },
+      { k: "Mentored by", v: "Senior cricketers" },
     ],
     /** Portrait photo path, e.g. "/images/aaditya.webp". null shows a placeholder slot. */
     photo: "/images/aaditya.webp" as string | null,
@@ -255,15 +302,15 @@ export const site = {
 
   /** The people behind Qlutch, shown under the founder. */
   team: [
-    { name: "Adityanathan", role: "Represents MCC in TNCA 2nd Division cricket" },
-    { name: "Shreyas", role: "Consultant at EY; has represented multiple teams in TNCA 3rd Division cricket" },
-    { name: "Anirudh", role: "Advocate; represents Egmore CC in TNCA 2nd Division cricket" },
-    { name: "Siva", role: "Works at Santan; recreational cricketer and badminton player" },
-    { name: "Aadarsh", role: "Editor; first-year B.Tech (AI) student at Newton School of Technology" },
-    { name: "Taher Hamid", role: "Official photographer; owner of Hamid Traders" },
+    { name: "Adityanathan", photo: "/images/team/adityanathan.webp", role: "Represents MCC in TNCA 2nd Division cricket" },
+    { name: "Shreyas", photo: "/images/team/shreyas.webp", role: "Consultant at EY; has represented multiple teams in TNCA 3rd Division cricket" },
+    { name: "Anirudh", photo: "/images/team/anirudh.webp", role: "Advocate; represents Egmore CC in TNCA 2nd Division cricket" },
+    { name: "Siva", photo: "/images/team/siva.webp", role: "Works at Santan; recreational cricketer and badminton player" },
+    { name: "Aadarsh", photo: "/images/team/aadarsh.webp", role: "Editor; first-year B.Tech (AI) student at Newton School of Technology" },
+    { name: "Taher Hamid", photo: "/images/team/taher.webp", role: "Official photographer; owner of Hamid Traders" },
   ] satisfies TeamMember[],
 
-  /** Season 1, shown with its photos in the Season 1 section. */
+  /** Season 1. Its photos lead the Past tournaments section. */
   season1: {
     name: "Qlutch Champions Trophy",
     date: "2026-12-05",
@@ -287,6 +334,7 @@ export const site = {
       source: "https://cricheroes.com/tournament/2292300/qlutch-champions-trophy-season-1/matches/past-matches",
       champion: "Chengalpattu Street CRICKETERS",
       runnerUp: "Tornadoz",
+      note: "Top two in each group went through. Teams level on points are split by net run rate.",
       /** Final first, then the semi-finals. */
       knockouts: [
         { stage: "Final", first: { team: "Chengalpattu Street CRICKETERS", score: "75/1", overs: "6.0" }, second: { team: "Tornadoz", score: "43/5", overs: "5.1" }, margin: "won by 32 runs", winner: "first" },
@@ -328,15 +376,57 @@ export const site = {
         { stage: "Group B", first: { team: "Black Knights", score: "44/3", overs: "6.0" }, second: { team: "Tornadoz", score: "45/1", overs: "3.4" }, margin: "won by 8 wickets", winner: "second" },
         { stage: "Group B", first: { team: "Chengalpattu Street CRICKETERS", score: "144/2", overs: "6.0" }, second: { team: "KVI Maindans", score: "32/4", overs: "6.0" }, margin: "won by 112 runs", winner: "first" },
       ] satisfies Result[],
-    },
+    } satisfies SeasonResultsData,
   },
 
-  /** What's next. Update as dates are fixed. */
+  /** Season 2. Add a photos list here (like season1) when there are pictures. */
+  season2: {
+    name: "Qlutch Champions Trophy",
+    date: "2026-12-20",
+    venue: "OMR Sports Arena, Chennai",
+    summary: "Back two weeks later: 6 teams, 10 matches in one day, 6 overs a side.",
+
+    /** Results, from CricHeroes. The table is worked out from the nine league results (2 points a win). */
+    results: {
+      source: "https://cricheroes.com/tournament/2326979/qlutch-champions-trophy-season-2/matches/past-matches",
+      champion: "CricIT Super Kings",
+      runnerUp: "Time Pass (Power Hands)",
+      note: "The top two, both unbeaten, went through to the final.",
+      knockouts: [
+        { stage: "Final", first: { team: "CricIT Super Kings", score: "65/5", overs: "6.0" }, second: { team: "Time Pass (Power Hands)", score: "56/2", overs: "6.0" }, margin: "won by 9 runs", winner: "first" },
+      ],
+      tables: [
+        {
+          name: "League table",
+          rows: [
+            { team: "CricIT Super Kings", played: 3, won: 3, lost: 0, points: 6 },
+            { team: "Time Pass (Power Hands)", played: 3, won: 3, lost: 0, points: 6 },
+            { team: "Chengalpattu Street CRICKETERS", played: 3, won: 2, lost: 1, points: 4 },
+            { team: "CORI WARRIORS", played: 3, won: 1, lost: 2, points: 2 },
+            { team: "Team Tornadoz", played: 3, won: 0, lost: 3, points: 0 },
+            { team: "SG Warriors", played: 3, won: 0, lost: 3, points: 0 },
+          ],
+        },
+      ],
+      /** The nine league matches, in the order they were played. */
+      league: [
+        { stage: "League", first: { team: "Time Pass (Power Hands)", score: "127/1", overs: "6.0" }, second: { team: "CORI WARRIORS", score: "21/3", overs: "6.0" }, margin: "won by 106 runs", winner: "first" },
+        { stage: "League", first: { team: "Time Pass (Power Hands)", score: "76/1", overs: "6.0" }, second: { team: "SG Warriors", score: "53/2", overs: "6.0" }, margin: "won by 23 runs", winner: "first" },
+        { stage: "League", first: { team: "Team Tornadoz", score: "27/3", overs: "6.0" }, second: { team: "Time Pass (Power Hands)", score: "28/3", overs: "5.5" }, margin: "won by 6 wickets", winner: "second" },
+        { stage: "League", first: { team: "CricIT Super Kings", score: "120/1", overs: "6.0" }, second: { team: "SG Warriors", score: "72/0", overs: "6.0" }, margin: "won by 48 runs", winner: "first" },
+        { stage: "League", first: { team: "SG Warriors", score: "5/5", overs: "2.5" }, second: { team: "Chengalpattu Street CRICKETERS", score: "7/1", overs: "0.4" }, margin: "won by 5 wickets", winner: "second" },
+        { stage: "League", first: { team: "Chengalpattu Street CRICKETERS", score: "23/5", overs: "5.0" }, second: { team: "CORI WARRIORS", score: "25/0", overs: "1.4" }, margin: "won by 10 wickets", winner: "second" },
+        { stage: "League", first: { team: "CORI WARRIORS", score: "20/5", overs: "5.4" }, second: { team: "CricIT Super Kings", score: "24/1", overs: "1.2" }, margin: "won by 4 wickets", winner: "second" },
+        { stage: "League", first: { team: "CricIT Super Kings", score: "89/0", overs: "6.0" }, second: { team: "Team Tornadoz", score: "58/3", overs: "6.0" }, margin: "won by 31 runs", winner: "first" },
+        { stage: "League", first: { team: "Chengalpattu Street CRICKETERS", score: "79/2", overs: "6.0" }, second: { team: "Team Tornadoz", score: "23/4", overs: "6.0" }, margin: "won by 56 runs", winner: "first" },
+      ],
+    } satisfies SeasonResultsData,
+  },
+
+  /** Other dates on the calendar, listed under the corporate tournament. */
   fixtures: [
-    { when: "December", kind: "open", title: "Box cricket tournament, open to all teams", detail: "Our next public tournament after Season 1." },
-    { when: "January", kind: "corporate", title: "Internal tennis-ball tournament", detail: "For the employees of a multinational bank." },
-    { when: "January", kind: "corporate", title: "Selection trials", detail: "For a corporate cricket team." },
-    { when: "February", kind: "open", title: "Semi-corporate tournament", detail: "A tournament for company and community teams." },
+    { when: "January", title: "Internal tennis-ball tournament", detail: "For the employees of a multinational bank." },
+    { when: "January", title: "Selection trials", detail: "For a corporate cricket team." },
   ] satisfies Fixture[],
 
   goal: {
@@ -380,33 +470,36 @@ export const site = {
     { id: "volleyball", name: "Volleyball", status: "organised", icon: "volleyball" },
   ] satisfies Sport[],
 
-  vision: [
-    {
-      phase: "Now",
-      title: "Turf tournaments in Chennai",
-      points: [
-        "One-day tennis-ball cricket tournaments",
-        "Season 1, the Qlutch Champions Trophy, played 5 Dec 2026",
-      ],
-    },
-    {
-      phase: "Next",
-      title: "Corporate events and inter-corporate leagues",
-      points: [
-        "Sports days, in-house leagues and selection trials",
-        "Inter-company tournaments with the same match-day standard",
-      ],
-    },
-    {
-      phase: "Then",
-      title: "More sports and the Qlutch app",
-      points: [
-        "Live scores and leaderboards",
-        "Player profiles",
-        "Find a team if you play solo",
-      ],
-    },
-  ] satisfies VisionStep[],
+  whyUs: {
+    reasons: [
+      {
+        title: "Your idea, made real",
+        short: "Your idea",
+        figure: "bowler",
+        text: "Is there something new your company wants to try or organise? Bring it to us. We're there to make it come true.",
+      },
+      {
+        title: "Your chance to play",
+        short: "Your chance",
+        figure: "batsman",
+        text: "If you've always had the passion but never had the chance, this is your invitation. Come and play, and unleash the sporting star in you.",
+      },
+      {
+        title: "Ignite your inner child",
+        short: "Inner child",
+        figure: "kick",
+        text: "Leave the desk behind for a day. Run, dive, shout and celebrate the way you did when you were ten.",
+      },
+      {
+        title: "Memories that stay",
+        short: "Memories",
+        figure: "spike",
+        text: "The last-over finish, the team photo, the story everyone retells at work on Monday. Fun on the day and memorable long after.",
+      },
+    ] satisfies Reason[],
+    /** The big closing line. The second part is orange. */
+    closing: ["Enjoy the game.", "Leave the rest to us."],
+  },
 
   cta: {
     headline: ["Your team.", "Our tournament."],

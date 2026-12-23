@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 
 const title = "Qlutch Sports & Events | Cricket tournaments and corporate sports in Chennai";
 const description =
-  "Qlutch runs cricket tournaments for teams and sports events for companies in Chennai. Season 1, the Qlutch Champions Trophy: 8 teams, 15 matches in one day. Register your team on Instagram.";
+  "Qlutch runs cricket tournaments for teams and sports events for companies in Chennai. Next up: the Inter-Corporate Cricket Ball Tournament, February 2027.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.brand.siteUrl),

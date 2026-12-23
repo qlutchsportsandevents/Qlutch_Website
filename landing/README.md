@@ -27,15 +27,15 @@ Everything the page says is in **`content/site.ts`**. You never need to touch th
 | The team (name, role, square photo) | `team` (`photo` per person, e.g. `/images/team/shreyas.webp`) | their initials on the card |
 | Marquee words and figures | `marquee` (figure: batsman, bowler, smash, kick, spike) | — |
 | What we do (tournaments, corporate events) | `about.offers` | — |
-| Season 1 facts and photo mosaic | `season1` (first photo gets the big tile) | — |
-| Season 1 results (champion, knockouts, group tables, every match) | `season1.results` | — |
-| Coming up fixtures | `fixtures` (`kind`: `open` or `corporate`) | — |
+| February corporate tournament (first section) | `corporate` (`facts`: fill in dates and venue once fixed) | "To be announced" |
+| Other dates, listed under it | `fixtures` | list hidden |
+| Past tournaments: photos, facts, results | `season1`, `season2` (tabs are listed in `PastTournaments.tsx`) | — |
 | Goal and pillars | `goal` | — |
-| Tournament clips (under Season 1) | `clips` | labelled placeholder tiles |
+| Tournament clips (under Past tournaments) | `clips` | labelled placeholder tiles |
 | Google reviews / Instagram comments / video testimonials | `reviews.google`, `reviews.instagram`, `reviews.video` | labelled placeholder cards |
 | "Review us on Google" link | `brand.googleReviewUrl` | a disabled "Soon" button |
 | Sports and their status | `sports` (`organised` or `coming_soon`) | — |
-| Future vision timeline | `vision` | — |
+| Why choose us statements and closing line | `whyUs` | — |
 | Sponsors | `sponsors` | strip hidden |
 | Phone, email, WhatsApp, Instagram, tagline | `brand` | — |
 
