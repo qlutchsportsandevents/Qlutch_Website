@@ -68,7 +68,7 @@ export default function PastTournaments() {
   });
 
   return (
-    <section id="past-tournaments" ref={root} aria-labelledby="past-tournaments-title" className="py-28 md:py-40">
+    <section id="past-tournaments" ref={root} aria-labelledby="past-tournaments-title" className="py-28 max-sm:pt-16 max-sm:pb-20 md:py-40">
       <div className="wrap">
         <SectionHead
           id="past-tournaments"
@@ -78,13 +78,13 @@ export default function PastTournaments() {
             </>
           }
           meta="Two seasons of the Qlutch Champions Trophy, both played in December 2026."
-          className="mb-12"
+          className="mb-12 max-sm:mb-8"
         />
 
-        {/* Photo mosaic */}
-        <ul className="grid auto-rows-[160px] grid-cols-2 gap-2 sm:auto-rows-[200px] md:auto-rows-[230px] md:grid-cols-4 md:gap-3">
+        {/* Photo mosaic; on phones, one swipeable row that runs to the screen edges */}
+        <ul className="grid auto-rows-[160px] grid-cols-2 gap-2 max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-5 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:px-5 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden sm:auto-rows-[200px] md:auto-rows-[230px] md:grid-cols-4 md:gap-3">
           {season1.photos.map((p, i) => (
-            <li key={p.src} data-reveal className={TILE[i] ?? ""}>
+            <li key={p.src} data-reveal className={`max-sm:aspect-[3/2] max-sm:w-[84%] max-sm:shrink-0 max-sm:snap-start ${TILE[i] ?? ""}`}>
               <button
                 type="button"
                 onClick={() =>
@@ -97,7 +97,7 @@ export default function PastTournaments() {
                   src={p.src}
                   alt={p.alt}
                   fill
-                  sizes={i === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"}
+                  sizes={i === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, (min-width: 640px) 50vw, 84vw"}
                   className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
                 />
                 <span

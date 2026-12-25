@@ -62,9 +62,9 @@ export default function Marquee() {
         {[0, 1].map((half) => (
           <ul key={half} className="flex shrink-0 items-center">
             {[...site.marquee, ...site.marquee].map((item, i) => (
-              <li key={`${half}-${i}`} className="flex items-center py-4 md:py-5">
-                <span className="display px-6 text-4xl whitespace-nowrap md:px-10 md:text-6xl">{item.text}</span>
-                <span className="block h-16 md:h-[6.5rem]">
+              <li key={`${half}-${i}`} className="flex items-center py-4 max-sm:py-2 md:py-5">
+                <span className="display px-6 text-4xl whitespace-nowrap max-sm:px-5 max-sm:text-2xl md:px-10 md:text-6xl">{item.text}</span>
+                <span className="block h-16 max-sm:h-10 md:h-[6.5rem]">
                   <Pictogram name={item.figure} />
                 </span>
               </li>
