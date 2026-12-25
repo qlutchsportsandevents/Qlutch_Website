@@ -583,3 +583,68 @@ html.has-cursor [role="tab"] {
     transform 0.2s ease,
     visibility 0s 0.2s;
 }
+
+/* ---------- Phone tabs ----------
+   Under 640px the page is split into the tabs in components/chrome/tabs.ts. <html data-tab data-sub>
+   is set before first paint; without JavaScript it is missing and the whole page simply scrolls. */
+@media (max-width: 639.98px) {
+  html[data-tab] #main > *,
+  html[data-tab] #main ~ footer {
+    display: none;
+  }
+  html[data-tab="home"] #top {
+    display: flex;
+    /* first screen: hero, orange strip (58px), tab bar (65px) */
+    min-height: calc(100svh - 123px - env(safe-area-inset-bottom));
+  }
+  html[data-tab="home"] #main > .marquee,
+  html[data-tab="home"] #register,
+  html[data-tab="events"] #corporate,
+  html[data-tab="results"][data-sub="past"] #past-tournaments,
+  html[data-sub="reviews"] #reviews,
+  html[data-sub="about"] #about,
+  html[data-sub="goal"] #goal,
+  html[data-sub="why-us"] #why-us,
+  html[data-sub="sports"] #sports,
+  html[data-tab="team"]:not([data-sub="contact"]) #founder,
+  html[data-sub="contact"] #main ~ footer {
+    display: block;
+  }
+  /* Showing a section again restarts its CSS animations; the hero enters only once. */
+  html[data-toured] :is(.hero-line > span, .hero-fade) {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  /* Founder.tsx holds both halves of the Team tab. */
+  html[data-sub="founder"] #founder [data-team],
+  html[data-sub="team"] #founder [data-founder] {
+    display: none;
+  }
+
+  /* The tabs already do this job; let the Contact tab lead with contacts. */
+  html[data-tab] #main ~ footer nav {
+    display: none;
+  }
+
+  /* Header is 64px, sub-tabs 49px. The long-page padding would leave holes here. */
+  html[data-tab] #main > section:not(#top) {
+    padding-block: 5.5rem 3rem;
+  }
+  html[data-tab]:not([data-sub=""]) #main > section:not(#top),
+  html[data-tab] #main ~ footer {
+    padding-top: 8.5rem;
+  }
+  html[data-tab="home"] #register {
+    padding-top: 4rem;
+  }
+  html[data-tab] #goal > .wrap {
+    padding-block: 0;
+  }
+  html[data-tab] body {
+    padding-bottom: calc(65px + env(safe-area-inset-bottom));
+  }
+  html[data-tab]:not([data-tab="home"]) body > header {
+    background: var(--color-ground);
+  }
+}
