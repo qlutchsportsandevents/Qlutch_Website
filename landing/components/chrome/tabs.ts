@@ -5,7 +5,7 @@ import { appUrl } from "@/lib/app";
 export const PHONE = "(max-width: 639.98px)";
 
 export type SubTab = { id: string; label: string; href: string };
-export type Tab = { id: "home" | "events" | "results" | "about" | "team"; label: string; href: string; subs?: SubTab[] };
+export type Tab = { id: "home" | "events" | "about" | "results" | "team"; label: string; href: string; subs?: SubTab[] };
 
 /**
  * The phone layout splits the page into these tabs. Sections stay in app/page.tsx as one page;
@@ -16,16 +16,6 @@ export const TABS: Tab[] = [
   { id: "home", label: "Home", href: "#top" },
   { id: "events", label: "Events", href: "#corporate" },
   {
-    id: "results",
-    label: "Results",
-    href: "#past-tournaments",
-    subs: [
-      { id: "past", label: "Past tournaments", href: "#past-tournaments" },
-      ...(HAS_REVIEWS ? [{ id: "reviews", label: "Reviews", href: "#reviews" }] : []),
-      { id: "live", label: "Live scores", href: appUrl("/live/") },
-    ],
-  },
-  {
     id: "about",
     label: "About",
     href: "#about",
@@ -34,6 +24,16 @@ export const TABS: Tab[] = [
       { id: "goal", label: "Goal", href: "#goal" },
       { id: "why-us", label: "Why us", href: "#why-us" },
       { id: "sports", label: "Sports", href: "#sports" },
+    ],
+  },
+  {
+    id: "results",
+    label: "Results",
+    href: "#past-tournaments",
+    subs: [
+      { id: "past", label: "Past tournaments", href: "#past-tournaments" },
+      ...(HAS_REVIEWS ? [{ id: "reviews", label: "Reviews", href: "#reviews" }] : []),
+      { id: "live", label: "Live scores", href: appUrl("/live/") },
     ],
   },
   {

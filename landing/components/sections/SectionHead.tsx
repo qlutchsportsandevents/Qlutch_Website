@@ -19,7 +19,7 @@ export default function SectionHead({
       </h2>
       {meta && (
         <p data-reveal className="flex max-w-xl items-baseline gap-3 text-base text-muted md:text-lg">
-          <span className="font-semibold text-papaya tabular-nums">{sectionIndex(id)}</span>
+          <span className="font-semibold text-papaya tabular-nums max-sm:hidden">{sectionIndex(id)}</span>
           <span>{meta}</span>
         </p>
       )}

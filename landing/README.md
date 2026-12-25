@@ -98,7 +98,7 @@ Its source is `scripts/og/og.html`; after editing it run `./scripts/make-og.sh` 
 
 ## Phone tabs
 
-Under 640px the page is split into five tabs (Home, Events, Results, About, Team). It is still one
+Under 640px the page is split into five tabs (Home, Events, About, Results, Team). It is still one
 page: `components/chrome/tabs.ts` lists the tabs, and the "Phone tabs" block at the end of
 `app/globals.css` shows the sections that belong to the open one. A new section needs a line in both,
 or phones will not show it.

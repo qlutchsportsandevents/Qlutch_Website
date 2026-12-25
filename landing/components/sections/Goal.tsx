@@ -67,7 +67,7 @@ export default function Goal() {
             {goal.statement}
           </h2>
           <p data-reveal className="mt-6 flex items-baseline gap-3 text-lg text-muted">
-            <span className="font-semibold text-papaya tabular-nums">{sectionIndex("goal")}</span>
+            <span className="font-semibold text-papaya tabular-nums max-sm:hidden">{sectionIndex("goal")}</span>
             Our goal
           </p>
           <p data-reveal className="mt-8 max-w-xl text-lg leading-relaxed text-muted">
