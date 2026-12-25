@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
 import { site } from "@/content/site";
+import { tabScript } from "@/components/chrome/tabs";
 import MotionProvider from "@/components/providers/MotionProvider";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import "./globals.css";
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" className={`${anton.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: introScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introScript + tabScript }} />
       </head>
       <body className="bg-ground text-steel antialiased">
         <SmoothScroll />

@@ -71,10 +71,10 @@ export default function Nav() {
       <nav
         aria-label="Main"
         className={`wrap flex items-center justify-between transition-[height] duration-300 ${
-          scrolled || open ? "h-16" : "h-20"
+          scrolled || open ? "h-16" : "h-20 max-sm:h-16"
         }`}
       >
-        <a href="#top" onClick={(e) => go(e, "top")} aria-label="Qlutch, back to top" className="shrink-0">
+        <a href="#top" onClick={(e) => go(e, "top")} aria-label="Qlutch, back to top" className="shrink-0 max-sm:[&_img]:h-7! max-[359px]:[&_.display]:hidden">
           <Logo size={scrolled || open ? 30 : 36} />
         </a>
 
@@ -110,14 +110,16 @@ export default function Nav() {
           </a>
           <a
             href={REGISTER_URL}
-            className="btn btn-primary hidden min-h-11 px-5 text-sm whitespace-nowrap sm:inline-flex"
+            className="btn btn-primary min-h-11 px-5 text-sm whitespace-nowrap max-sm:px-4"
           >
-            Register a team
-            <ArrowUpRight size={16} className="btn-icon" aria-hidden />
+            <span>
+              Register<span className="max-sm:sr-only"> a team</span>
+            </span>
+            <ArrowUpRight size={16} className="btn-icon max-sm:hidden" aria-hidden />
           </a>
           <button
             type="button"
-            className="grid h-11 w-11 place-items-center rounded-sm text-steel transition-colors hover:bg-panel-2 active:scale-95 xl:hidden"
+            className="grid h-11 w-11 place-items-center rounded-sm text-steel transition-colors hover:bg-panel-2 active:scale-95 max-sm:hidden xl:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}

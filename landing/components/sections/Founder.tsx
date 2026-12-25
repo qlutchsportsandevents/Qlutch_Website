@@ -29,7 +29,7 @@ export default function Founder() {
   return (
     <section id="founder" ref={root} aria-labelledby="founder-title" className="bg-panel py-28 md:py-40">
       <div className="wrap grid items-center gap-14 lg:grid-cols-12 lg:gap-16">
-        <div data-reveal className="lg:col-span-5 lg:self-start" style={{ perspective: 1000 }}>
+        <div data-reveal data-founder className="lg:col-span-5 lg:self-start" style={{ perspective: 1000 }}>
           <m.div
             ref={frame}
             onPointerMove={onMove}
@@ -65,7 +65,7 @@ export default function Founder() {
           </m.div>
         </div>
 
-        <div className="lg:col-span-7">
+        <div data-founder className="lg:col-span-7">
           <SectionHead
             id="founder"
             title={
@@ -107,7 +107,7 @@ export default function Founder() {
         </div>
 
         {/* The team */}
-        <div className="lg:col-span-12">
+        <div data-team className="lg:col-span-12">
           <h3 data-reveal className="text-2xl font-bold tracking-tight md:text-[1.75rem]">
             The team
           </h3>
