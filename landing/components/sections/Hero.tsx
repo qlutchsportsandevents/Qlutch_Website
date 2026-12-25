@@ -2,6 +2,7 @@ import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { site } from "@/content/site";
 import { REGISTER_URL } from "@/lib/app";
 import HeroStage from "./HeroStage";
+import HeroVideo from "./HeroVideo";
 
 /**
  * Server component: the headline is in the HTML and enters with CSS (.hero-line),
@@ -15,21 +16,7 @@ export default function Hero() {
     <section id="top" aria-labelledby="hero-title" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-24 max-sm:min-h-[calc(100svh-58px)]">
       {hero.video && (
         <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
-          {/* Reduced motion: the still frame only. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={hero.video.poster} alt="" className="absolute inset-0 hidden h-full w-full object-cover motion-reduce:block" />
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            poster={hero.video.poster}
-            className="hero-video absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
-          >
-            {hero.video.webm && <source src={hero.video.webm} type="video/webm" />}
-            <source src={hero.video.mp4} type="video/mp4" />
-          </video>
+          <HeroVideo {...hero.video} />
           {/* Shade: dark behind the words (left on laptops, everywhere on tablets, below on phones), clear on the right. */}
           <div className="absolute inset-0 bg-ground/70 max-sm:bg-transparent max-sm:bg-[linear-gradient(0deg,var(--color-ground)_30%,rgb(6_6_6/0.75)_52%,rgb(6_6_6/0.15)_85%)] lg:bg-transparent lg:bg-[linear-gradient(90deg,var(--color-ground)_18%,rgb(6_6_6/0.6)_45%,rgb(6_6_6/0.05)_78%)]" />
           <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ground/80 to-transparent" />
@@ -39,11 +26,6 @@ export default function Hero() {
       <HeroStage slot="aside" />
 
       <div className="wrap flex flex-1 flex-col justify-center pb-10 max-sm:justify-end max-sm:pb-5 lg:pb-6">
-        <p className="hero-fade mb-6 inline-flex max-sm:hidden w-fit items-center gap-3 rounded-full bg-panel-2/80 px-4 py-2 text-sm font-medium text-steel shadow-[inset_0_0_0_1px_rgb(236_237_239/0.1)] backdrop-blur" style={{ ["--i" as string]: 0 }}>
-          <span className="pulse-dot" aria-hidden="true" />
-          {hero.badge}
-        </p>
-
         <h1 id="hero-title" className="display text-[clamp(4.25rem,min(18vw,15.5svh),12rem)] leading-[0.88] max-sm:flex max-sm:flex-wrap max-sm:gap-x-[0.2em] max-sm:text-[min(14.5vw,12svh)] lg:text-[clamp(4.25rem,min(18vw,12.5svh),12rem)]">
           {hero.headline.map((line, i) => (
             <span key={line} className="hero-line max-sm:last:basis-full">

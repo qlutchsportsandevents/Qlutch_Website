@@ -99,7 +99,7 @@ Its source is `scripts/og/og.html`; after editing it run `./scripts/make-og.sh` 
 ## Motion and accessibility notes
 
 - Reduced motion (`prefers-reduced-motion`): no intro, no smooth scroll, no pinning,
-  no sideways timeline, no tilt.
+  no sideways timeline, no tilt. The hero video and the orange strip still play (slower strip).
 - Touch devices: no custom cursor, native scrolling, Goal and Vision stack vertically.
 - The intro plays once per browser session and any click, key or scroll skips it.
 - Only `transform` and `opacity` are animated (plus one text colour fade in About).

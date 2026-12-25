@@ -215,7 +215,6 @@ export const site = {
       "Driven by sport, built on experience. We organise competitive tournaments and corporate sporting events, bringing athletes' insights and professional execution to every game.",
     /** Shorter pitch for phones, so both buttons fit on the first screen. */
     pitchShort: "Competitive cricket and corporate sports events in Chennai, run by players.",
-    badge: "Chennai · Est. 2026",
     /**
      * Looping, muted background clip behind the headline (null shows none).
      * Stand-in: 18s of Season 1 match action cut from the highlights reel. Swap in the better

@@ -319,9 +319,10 @@ html.has-cursor [role="tab"] {
   cursor: none;
 }
 
-/* ---------- Reduced motion: a calm version ---------- */
+/* ---------- Reduced motion: a calm version ----------
+   The orange strip and the hero video are the exceptions: they keep playing. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.marquee *),
   *::before,
   *::after {
     animation-duration: 1ms !important;
@@ -473,8 +474,8 @@ html.has-cursor [role="tab"] {
   96%, 100% { transform: translate(0, 0); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pg-move,
-  .pg-ball {
+  .pg-move:not(.marquee *),
+  .pg-ball:not(.marquee *) {
     animation: none;
   }
 }
