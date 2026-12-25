@@ -89,7 +89,7 @@ export default function MobileBar() {
               key={s.id}
               href={s.href}
               aria-current={s.id === subId ? "page" : undefined}
-              className="flex h-12 flex-1 items-center justify-center gap-2 border-b-2 border-transparent text-sm font-semibold whitespace-nowrap text-muted aria-[current]:border-papaya aria-[current]:text-steel"
+              className="flex h-12 flex-1 items-center justify-center gap-2 border-b-[3px] border-transparent text-sm font-semibold whitespace-nowrap text-neon aria-[current]:border-neon"
             >
               {s.id === "live" && live && <span className="pulse-dot" aria-hidden="true" />}
               {s.label}
