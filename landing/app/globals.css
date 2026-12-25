@@ -15,6 +15,7 @@
   --color-line: rgb(236 237 239 / 0.1);
   --color-papaya: #ff6a13;
   --color-papaya-ink: #160700;
+  --color-neon: #39ff14; /* phone sub-tabs only, so they are not missed */
 
   --font-display: var(--font-anton), "Arial Narrow", sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
