@@ -1,0 +1,11 @@
+{% extends "spectator/layout.html" %}
+{% block title %}Report a match · Qlutch{% endblock %}
+{% block main %}
+<form method="post" class="grid max-w-xl gap-4 py-8">
+  {% csrf_token %}
+  <h2 class="display text-4xl">Report this match</h2>
+  <p class="text-sm text-steel/70">Tell us if a name here is offensive, or if someone used your name without asking. We'll look at it and take it down if it shouldn't be up.</p>
+  {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+  <button class="btn btn-primary">Send report</button>
+</form>
+{% endblock %}

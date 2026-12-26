@@ -1,9 +1,11 @@
-{# The polled fragment. While the match is live it re-requests itself every 4 s; the #}
+{% load qlutch %}{# The polled fragment. While the match is live it re-requests itself every 4 s; the #}
 {# server answers 304 until the version changes, and live.js skips no-change swaps. #}
 {# Shown on the match page and as the featured match on the home page. #}
 <div id="live" class="relative flex flex-1 flex-col" data-version="{{ match.version }}" data-announce="{{ announce }}"
-     {% if polling %}hx-get="{% url 'public:live_fragment' match.pk %}" hx-trigger="every 4s [document.visibilityState === 'visible']" hx-swap="outerHTML"{% endif %}>
-  {% if match.imported_scores %}
+     {% if polling %}hx-get="{% match_url match 'live_fragment' %}" hx-trigger="every 4s [document.visibilityState === 'visible']" hx-swap="outerHTML"{% endif %}>
+  {% if not match.is_cricket %}
+    {% include "spectator/_sport.html" %}
+  {% elif match.imported_scores %}
     {# Scored elsewhere and imported: final scores only, no ball log or scorecard. #}
     <section class="relative py-8 lg:py-12">
       <h2 class="result-in display max-w-4xl text-5xl lg:text-7xl"><span class="sr-only">Result: </span>{{ match.result_text }}</h2>
@@ -43,7 +45,7 @@
           </li>
         {% endfor %}
       </ol>
-      <a href="{% url 'public:scorecard' match.pk %}" class="btn btn-secondary btn-inline mt-6">Full scorecard</a>
+      <a href="{% match_url match 'scorecard' %}" class="btn btn-secondary btn-inline mt-6">Full scorecard</a>
     </section>
     {% endwith %}
   {% else %}

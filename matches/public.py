@@ -27,17 +27,26 @@ from scoring.state import BatterStatus, InningsState
 from .engine_io import match_state
 from .models import Match
 from .scorer import Cell, Crease, Screen, delivery_cell, player_names
+from .sport_public import sport_screen
 
 FINAL = (Match.Status.COMPLETED, Match.Status.ABANDONED)
 
 
 def visible_matches() -> QuerySet[Match]:
-    """Matches anyone may see: both teams known, and a friendly or a public tournament."""
+    """Matches anyone may see: both teams known, and a friendly or a public tournament.
+    Not quick matches: those open only with the code in their link (`shared_match`)."""
     return (
-        Match.objects.select_related("team_a", "team_b", "tournament", "toss_winner")
+        Match.objects.select_related("team_a", "team_b", "tournament__organiser", "toss_winner")
         .exclude(Q(team_a=None) | Q(team_b=None))
         .filter(Q(tournament=None) | Q(tournament__is_public=True))
+        .filter(share_code=None, hidden=False)
+        .exclude(tournament__organiser__is_active=False)
     )
+
+
+def official_matches() -> QuerySet[Match]:
+    """The visible matches that are Qlutch's own: what its landing and Live pages show."""
+    return visible_matches().filter(tournament__organiser=None)
 
 
 @cache
@@ -57,10 +66,19 @@ def release() -> str:
     return digest.hexdigest()[:8]
 
 
-def match_etag(pk: int) -> str | None:
-    """The match's version, as one tiny query. None (no ETag) for a match nobody may see."""
-    version = visible_matches().filter(pk=pk).values_list("version", flat=True).first()
-    return None if version is None else f"m{pk}-v{version}-{release()}"
+def shared_matches() -> QuerySet[Match]:
+    """Quick matches, for someone who has the code."""
+    return Match.objects.select_related("team_a", "team_b", "tournament", "toss_winner").filter(
+        share_code__isnull=False, hidden=False
+    )
+
+
+def match_etag(**which) -> str | None:
+    """The match's version, as one tiny query. None (no ETag) for a match nobody may see.
+    `which` is `pk=` for a public match, or `share_code=` for a quick one."""
+    matches = shared_matches() if "share_code" in which else visible_matches()
+    row = matches.filter(**which).values_list("pk", "version").first()
+    return None if row is None else f"m{row[0]}-v{row[1]}-{release()}"
 
 
 def is_live(match: Match) -> bool:
@@ -260,7 +278,7 @@ def innings_card(inn: InningsState, state: MatchState, names: dict[int, str], te
 
 def scorecard(match: Match) -> list[InningsCard]:
     """Every innings that has started, in order (super overs last)."""
-    if match.rules_snapshot is None:
+    if match.rules_snapshot is None or not match.is_cricket:
         return []
     state = match_state(match)
     names = player_names(match)
@@ -294,6 +312,11 @@ def tower_rows(live, upcoming, recent) -> list[TowerRow]:
     Scores come from the cached innings summaries, so the tower costs no replays."""
     rows: list[TowerRow] = []
     for m in live:
+        if not m.is_cricket:
+            s = sport_screen(m)
+            figure = "-".join(str(side.score) for side in s.sides)
+            rows.append(TowerRow(m, "live", figure, f"{m.get_sport_display()} · {s.label}"))
+            continue
         inn = _latest_summary(m)
         bpo = (m.rules_snapshot or {}).get("balls_per_over", 6)
         if inn is None:
@@ -315,6 +338,7 @@ def tower_rows(live, upcoming, recent) -> list[TowerRow]:
             )
         )
     for m in recent:
-        figure = f"{team_code(m.winner)} won" if m.winner_id else "No result"
+        drawn = m.result_type == Match.ResultType.TIE
+        figure = f"{team_code(m.winner)} won" if m.winner_id else "Draw" if drawn else "No result"
         rows.append(TowerRow(m, "done", figure, m.result_text or "Finished"))
     return rows

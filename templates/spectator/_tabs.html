@@ -1,6 +1,6 @@
-{% if match.rules_snapshot %}
+{% load qlutch %}{% if match.rules_snapshot and match.is_cricket %}
 <nav class="tabs -mx-4 mt-5 border-b-0 px-2 lg:mx-0 lg:mt-8 lg:px-0" aria-label="Match pages">
-  {% url 'public:live' match.pk as live_url %}{% url 'public:scorecard' match.pk as card_url %}{% url 'public:overs' match.pk as overs_url %}
+  {% match_url match 'live' as live_url %}{% match_url match 'scorecard' as card_url %}{% match_url match 'overs' as overs_url %}
   <a href="{{ live_url }}" class="tab"{% if current == "live" %} aria-current="page"{% endif %}>Summary</a>
   <a href="{{ card_url }}" class="tab"{% if current == "scorecard" %} aria-current="page"{% endif %}>Scorecard</a>
   <a href="{{ overs_url }}" class="tab"{% if current == "overs" %} aria-current="page"{% endif %}>Overs</a>

@@ -22,4 +22,22 @@
     const status = document.getElementById("live-status");
     if (live && status && live.dataset.announce) status.textContent = live.dataset.announce;
   });
+
+  // Football's clock. The server sends when the period started; the minutes are counted here.
+  const tick = () => {
+    document.querySelectorAll("[data-clock-start]").forEach((el) => {
+      const { clockStart, clockBase, clockLength } = el.dataset;
+      const seconds = Math.max(0, Math.floor((Date.now() - Number(clockStart)) / 1000));
+      const length = Number(clockLength) * 60;
+      const two = (n) => String(n).padStart(2, "0");
+      const shown = Number(clockBase) * 60 + Math.min(seconds, length);
+      const over = seconds - length;
+      el.textContent =
+        `${two(Math.floor(shown / 60))}:${two(shown % 60)}` +
+        // Long past the end, the period was never ended: don't count the hours since.
+        (over > 1800 ? "+" : over > 0 ? ` +${Math.floor(over / 60)}:${two(over % 60)}` : "");
+    });
+  };
+  tick();
+  setInterval(tick, 1000);
 })();
