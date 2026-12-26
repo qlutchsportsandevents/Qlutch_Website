@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+web, and an Android app for scoring (`mobile/`)
 
 ## Users
 
@@ -17,29 +17,38 @@ web
 - **Captains** managing a team: invite links, the match XI, tournament entry.
 - **Qlutch staff** (Aaditya and helpers) running tournaments: registrations, fixtures,
   scorers, awards.
+- **Other organisers** Qlutch has invited, running their own tournaments. They see and change
+  only their own.
+- **Anyone** with the app, scoring a quick match between friends in any of the five sports.
 
 ## Product Purpose
 
-Qlutch is the home of box-cricket tournaments that Qlutch itself runs in Chennai. It
-scores every match ball by ball and turns that log into live pages, tables, leaderboards
-and awards, so teams and fans can follow a Qlutch tournament end to end.
+Qlutch started as the home of the box-cricket tournaments it runs in Chennai. It now scores
+cricket, badminton, pickleball, volleyball and football, for Qlutch's own tournaments, for
+other organisers' and for quick matches. Every match is a log of what happened, and the live
+pages, tables and results are worked out from it.
 
 ## Positioning
 
-Qlutch runs the tournaments. It is the organiser's own platform for its own events, not a
-generic scoring app anyone uses for any game, and the scoring follows box-cricket rules
-(short overs, retire-at-runs, last batter bats alone, consecutive-over limits).
+One scoring app for every sport played at a turf or a court, made by people who run
+tournaments. The website stays Qlutch's: its landing and Live pages show only Qlutch's own
+events. Other organisers' tournaments and quick matches open from their own links. Cricket
+keeps its box-cricket rules (short overs, retire-at-runs, last batter bats alone,
+consecutive-over limits).
 
 ## Operating Context
 
 - Box cricket in caged turfs around Chennai, many games at night.
 - Links travel through WhatsApp groups; viewers arrive on phones first, laptops second.
-- The scorer may lose signal; scoring continues offline and syncs later (M8).
+- The scorer may lose signal; scoring continues offline and syncs later.
+- Cricket can be scored on the website or in the app. The other sports are scored in the app.
 - Sign-in is Google for players; a password form exists for staff and demo accounts.
 
 ## Capabilities and Constraints
 
-- Django templates + HTMX + Tailwind 4; no SPA framework. Small vanilla-JS islands only.
+- Website: Django templates + HTMX + Tailwind 4; no SPA framework. Small vanilla-JS islands only.
+- App: React Native with Expo, in TypeScript. The scoring engines exist twice, in Python and
+  TypeScript, and shared test matches keep them equal.
 - Public pages must work well at phone and laptop widths, each with its own layout, not a
   phone column stretched or centred on a laptop.
 - Live match pages poll every few seconds and must stay light.
@@ -59,7 +68,7 @@ generic scoring app anyone uses for any game, and the scoring follows box-cricke
 
 ## Product Principles
 
-1. Every number comes from the ball log; pages never show figures the engine didn't produce.
+1. Every number comes from the match's log; pages never show figures the engine didn't produce.
 2. The scorer is a tool: speed and certainty beat decoration.
 3. Public pages are the showcase for Qlutch's tournaments and should feel like an event.
 4. Works on the phone at the ground and on the laptop at home, each designed for its size.

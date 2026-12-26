@@ -6,10 +6,11 @@
 
 <p align="center"><b>Box-cricket tournaments in Chennai, scored ball by ball and followed live.</b></p>
 
-Qlutch is the platform Qlutch uses to run its own box-cricket tournaments. A scorer at the
-turf records every ball on a phone, even with no signal. Every page shows figures replayed
-from that ball log: live scores, scorecards, points tables, leaderboards and awards. Fans
-and players follow along from links shared on WhatsApp.
+Qlutch started as the platform behind Qlutch's own box-cricket tournaments. It now also scores
+badminton, pickleball, volleyball and football, for other organisers and for matches between
+friends. A scorer records every ball, rally or goal on a phone, even with no signal. Every page
+shows figures replayed from that log: live scores, scorecards, points tables, leaderboards and
+awards. Fans and players follow along from links shared on WhatsApp.
 
 <p align="center">
   <img src="docs/screenshots/home-laptop.png" alt="Home page on a laptop: the live timing tower and the featured live match" width="780">
@@ -30,7 +31,11 @@ and players follow along from links shared on WhatsApp.
   syncs later. It installs as an app.
 - **Accounts and teams**: Google sign-in, player pages with career figures, teams with
   WhatsApp invite links, and a captain's playing XI.
-- **Staff tools** at `/staff/` to run a tournament end to end.
+- **Staff tools** at `/staff/` to run a tournament end to end, in any of the five sports.
+- **Other organisers**: Qlutch adds them at `/staff/organisers/`. They run their own tournaments,
+  see nobody else's, and have a public page at `/o/<slug>/`.
+- **Android app** in [`mobile/`](mobile/README.md): scores every sport offline first, and puts quick
+  matches online at a private link, `/x/<code>/`.
 
 <p align="center">
   <img src="docs/screenshots/scorecard-laptop.png" alt="Scorecard with batting and bowling side by side" width="49%">
@@ -113,10 +118,16 @@ nobody has entered, so there are four to play with.
 2. **Teams**: enter teams, withdraw them, mark the fee paid or waived, and trim
    each tournament squad.
 3. **Fixtures**: round robin (optionally with a final, semis or quarters), groups +
-   knockouts, or a seeded straight knockout. Set a first start time and a gap to schedule
+   knockouts, or a seeded straight knockout for up to 32 teams, with byes when they don't fill
+   the draw. Set a first start time and a gap to schedule
    everything. Fixtures can be made again until the first toss.
 4. **Each match**: add scorers by email, change teams, time or venue, swap sides, or move
    it earlier or later. All of it locks at the toss.
+
+**Other sports.** `sports/` holds the engines for badminton, pickleball, volleyball (one rally
+engine) and football. Their matches are `MatchEvent` rows, replayed by `matches/sport_io.py`, and
+scored only in the app. The app's engines (`mobile/src/engine/`) must give the same answers:
+`sports/tests/make_vectors.py` writes shared test matches that both sides run.
 
 Knockout slots show their source ("A1", "League #2", "Winner SF1") and fill in by
 themselves when the groups or feeder matches finish, from `recompute_match` via

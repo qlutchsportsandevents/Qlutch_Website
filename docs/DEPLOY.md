@@ -50,11 +50,54 @@ Run `migrate` before deploying code that needs new migrations.
 2. No environment variables needed: in production the landing page calls the API on its own domain.
 3. Deploy, then Settings → Domains → add your domain here (not on the Django project).
 
-## 5. Check it
+## 5. Deploying the multi-sport version (December 2026)
+
+In this order. The new code needs the new tables, and the old code keeps working with them: this was
+rehearsed on a local copy with Season 1 in it, with old and new code scoring the same matches in turn.
+Still, don't do it while a match is on.
+
+1. In Neon, make a branch of the database first. It's a copy you can go back to.
+2. Run `migrate` against Neon (section 3). It adds tables and columns and changes no existing rows.
+3. Deploy `qlutch-django`.
+4. Deploy `qlutch` (the landing project): `landing/vercel.json` now also forwards `/invite`, `/x`,
+   `/o`, `/privacy`, `/rules`, `/app` and `/delete-account`.
+5. Open `/privacy/`, then sign in from the app.
+
+## 6. Check it
 
 - `/` shows the landing page; with a match live, the score card replaces the ball.
 - `/live/`, `/m/<id>/`, `/score/`, `/admin/` load Django, on your domain.
 - Sign in with Google, and score a ball: the landing card updates within ~5 seconds.
+
+## 7. Backups
+
+Neon can take the database back to an earlier moment, but only as far as your plan's history goes. Keep
+your own copy too: before every migration, and after every tournament day. It's one file. It holds
+people's emails and phone numbers, so keep it private and never put it in git.
+
+Use Neon's **direct** connection string (without `-pooler`), and a `pg_dump` at least as new as Neon's
+Postgres.
+
+```bash
+pg_dump --format=custom --no-owner --no-acl --file="$HOME/qlutch-$(date +%F).dump" '<neon direct string>'
+```
+
+To bring it back, restore into a **new, empty** database, never over the live one. Look at it, then point
+`DATABASE_URL` at it:
+
+```bash
+pg_restore --no-owner --no-acl --exit-on-error -d '<new database string>' "$HOME/qlutch-2026-12-26.dump"
+```
+
+Rehearsed on 26 December 2026 with a local copy: every row came back the same. It hasn't been tried
+against Neon yet.
+
+## 8. Hearing about failures
+
+With `QLUTCH_EMAIL` and `QLUTCH_EMAIL_PASSWORD` set on `qlutch-django`, any page that breaks sends an email
+to `QLUTCH_ALERT_EMAILS` (or the sending account): what failed and where, at most once every 15 minutes for
+the same failure (`core/error_mail.py`). If the whole site is down it can't send one, so have a free uptime
+checker open `/healthz/` as well.
 
 ## Known gaps
 
