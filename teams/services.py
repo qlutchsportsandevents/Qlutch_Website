@@ -13,7 +13,8 @@ from django.utils import timezone
 
 from accounts.models import PlayerProfile, User
 from accounts.services import ensure_profile
-from core.models import audit
+from core.models import Sport, audit
+from core.names import MESSAGE, is_rude
 from tournaments.models import Registration, Tournament
 
 from .models import Team, TeamInvite, TeamMembership
@@ -54,16 +55,35 @@ def _membership(team: Team, player: PlayerProfile) -> TeamMembership:
     return m
 
 
+def name_taken(name: str, organiser_id: int | None, sport: str = Sport.CRICKET) -> bool:
+    """Is there a team of this name already? Qlutch's teams and each organiser's teams are
+    separate lists, and so is each sport, so two events can both have a Chargers."""
+    return Team.objects.filter(
+        name__iexact=name, organiser_id=organiser_id, sport=sport, kind=Team.Kind.CLUB
+    ).exists()
+
+
 @transaction.atomic
-def create_team(user: User, name: str, home_area: str = "") -> Team:
-    """A new team, with the creator as its captain."""
+def create_team(
+    user: User, name: str, home_area: str = "", *, organiser=None, sport: str = Sport.CRICKET
+) -> Team:
+    """A new team, with the creator as its captain. `organiser` when it is made to enter
+    their event."""
     name = " ".join(name.split())
     if not name:
         raise TeamServiceError(BAD_NAME, "Give the team a name.")
-    if Team.objects.filter(name__iexact=name).exists():
+    if is_rude(name):
+        raise TeamServiceError(BAD_NAME, MESSAGE)
+    if name_taken(name, organiser.pk if organiser else None, sport):
         raise TeamServiceError(BAD_NAME, f"There's already a team called {name}.")
     player = ensure_profile(user)
-    team = Team.objects.create(name=name, home_area=home_area.strip(), created_by=user)
+    team = Team.objects.create(
+        name=name,
+        home_area=home_area.strip(),
+        created_by=user,
+        organiser=organiser,
+        sport=sport,
+    )
     TeamMembership.objects.create(team=team, player=player, role=Role.CAPTAIN)
     audit(user, "create_team", team)
     return team
@@ -74,7 +94,9 @@ def update_team(team: Team, *, name: str, home_area: str, by: User) -> Team:
     name = " ".join(name.split())
     if not name:
         raise TeamServiceError(BAD_NAME, "Give the team a name.")
-    if Team.objects.filter(name__iexact=name).exclude(pk=team.pk).exists():
+    if is_rude(name):
+        raise TeamServiceError(BAD_NAME, MESSAGE)
+    if name.casefold() != team.name.casefold() and name_taken(name, team.organiser_id, team.sport):
         raise TeamServiceError(BAD_NAME, f"There's already a team called {name}.")
     before = {"name": team.name, "home_area": team.home_area}
     team.name, team.home_area = name, home_area.strip()
@@ -117,6 +139,8 @@ def add_players(team: Team, names: str, *, by: User) -> list[PlayerProfile]:
             continue
         if len(name) > 60:
             raise TeamServiceError(BAD_PLAYERS, f"That name is too long: {name[:30]}…")
+        if is_rude(name):
+            raise TeamServiceError(BAD_PLAYERS, f"{MESSAGE} ({name})")
         taken.add(name.casefold())
         fresh.append(name)
     if not fresh:

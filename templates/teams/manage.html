@@ -21,7 +21,7 @@
     <ul class="mt-2 grid gap-2">
       {% for e in entries %}
       <li><a href="{% if e.spin %}{% url 'tournaments:spin' e.tournament.slug %}?team={{ team.pk }}{% elif e.status %}{% url 'tournaments:overview' e.tournament.slug %}{% else %}{% url 'tournaments:register' e.tournament.slug %}?team={{ team.pk }}{% endif %}" class="row-btn py-3">
-        <span class="min-w-0"><span class="block truncate font-semibold">{{ e.tournament.name }}</span><span class="block text-xs text-steel/60">{% if e.spin %}You're in. Spin for your group{% elif e.status == "approved" %}You're in{% if e.group %} · Group {{ e.group }}{% endif %}{% elif e.status == "pending" %}Waiting for Qlutch to confirm{% elif e.status == "rejected" %}Entry not accepted{% elif e.status == "withdrawn" %}Withdrawn{% else %}Entries open{% if e.tournament.starts_on %} · starts {{ e.tournament.starts_on|date:"j M" }}{% endif %}{% endif %}</span></span>
+        <span class="min-w-0"><span class="block truncate font-semibold">{{ e.tournament.name }}</span><span class="block text-xs text-steel/60">{% if e.spin %}You're in. Spin for your group{% elif e.status == "approved" %}You're in{% if e.group %} · Group {{ e.group }}{% endif %}{% elif e.status == "pending" %}Waiting for {{ e.tournament.run_by }} to confirm{% elif e.status == "rejected" %}Entry not accepted{% elif e.status == "withdrawn" %}Withdrawn{% else %}Entries open{% if e.tournament.starts_on %} · starts {{ e.tournament.starts_on|date:"j M" }}{% endif %}{% endif %}</span></span>
         {% if e.spin %}<span class="shrink-0 text-sm font-semibold text-papaya">Spin</span>{% elif not e.status %}<span class="shrink-0 text-sm font-semibold text-papaya">Enter</span>{% endif %}
       </a></li>
       {% endfor %}
@@ -52,7 +52,7 @@
           <span class="min-w-0 truncate font-semibold">{{ m.player.display_name }}</span>
           {% if m.role != 'player' %}<span class="label shrink-0 {% if m.role == 'captain' %}text-papaya{% endif %}">{{ m.get_role_display }}</span>{% endif %}
         </div>
-        <p class="text-xs text-steel/60">{% if m.player.phone %}<a href="tel:{{ m.player.phone }}" class="text-steel/80">{{ m.player.phone }}</a>{% else %}No phone added{% endif %}{% if not m.player.user_id %} · no account yet{% endif %}</p>
+        <p class="text-xs text-steel/60">{% if not show_phones %}{{ m.get_role_display }}{% elif m.player.phone %}<a href="tel:{{ m.player.phone }}" class="text-steel/80">{{ m.player.phone }}</a>{% else %}No phone added{% endif %}{% if not m.player.user_id %} · no account yet{% endif %}</p>
         {% if m.role != 'captain' %}
         <details class="mt-1">
           <summary class="flex h-11 cursor-pointer list-none items-center text-sm font-semibold text-steel/70 [&::-webkit-details-marker]:hidden">Change…</summary>
