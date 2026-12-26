@@ -4,8 +4,8 @@
 {% block heading %}Sign in{% endblock %}
 {% block main %}
   <div class="panel max-w-md p-6">
-    <p class="display text-3xl">{% if joining %}Join your team{% elif entering %}Bring your team{% else %}Play, score, follow{% endif %}</p>
-    <p class="mt-2 text-sm text-steel/70">{% if joining %}Sign in, then tap your name. Your runs and wickets show on your own page.{% elif entering %}Captains sign in once to make a team and enter a tournament. Your players don't need to.{% else %}Captains run their team here. Players see their own runs and wickets.{% endif %}</p>
+    <p class="display text-3xl">{% if from_app %}Sign in to the app{% elif joining %}Join your team{% elif entering %}Bring your team{% else %}Play, score, follow{% endif %}</p>
+    <p class="mt-2 text-sm text-steel/70">{% if from_app %}Sign in here and we'll take you back to the Qlutch app.{% elif joining %}Sign in, then tap your name. Your runs and wickets show on your own page.{% elif entering %}Captains sign in once to make a team and enter a tournament. Your players don't need to.{% else %}Captains run their team here. Players see their own runs and wickets.{% endif %}</p>
     {% if in_app and google_ready %}
     <p class="mt-5 rounded-[3px] bg-panel-2 px-4 py-3 text-sm text-steel" role="note"><strong class="font-semibold">Open this page in your browser first.</strong> Google won't sign you in inside {{ in_app }}. Tap the menu at the top right, then "Open in browser".</p>
     {% endif %}
@@ -20,7 +20,7 @@
     {% else %}
     <p class="mt-5 rounded-[3px] bg-panel-2 px-4 py-3 text-sm text-steel/70">Google sign-in isn't set up on this server yet (set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code>).</p>
     {% endif %}
-    <p class="mt-4 text-xs text-steel/60">We keep your name, email and the cricket you play. Your phone number, if you add one, is seen only by you, your captains and Qlutch staff.</p>
+    <p class="mt-4 text-xs text-steel/60">We keep your name, email and the matches you play. Your phone number, if you add one, is seen only by you, your captains and Qlutch staff. <a href="{% url 'accounts:privacy' %}" class="underline underline-offset-4">Privacy</a></p>
   </div>
 
   <details class="mt-6 max-w-md"{% if form.errors %} open{% endif %}>

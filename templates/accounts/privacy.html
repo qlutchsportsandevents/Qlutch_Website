@@ -1,0 +1,41 @@
+{% extends "app/layout.html" %}
+{% block title %}Privacy · Qlutch{% endblock %}
+{% block kicker %}Last changed 26 December 2026{% endblock %}
+{% block heading %}Privacy{% endblock %}
+{% block main %}
+  <div class="grid max-w-2xl gap-8 text-steel/80 [&_h2]:text-2xl [&_h2]:text-steel [&_li]:pl-1 [&_section]:grid [&_section]:gap-3 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1 [&_ul]:pl-5">
+    <p>This covers the Qlutch website and the Qlutch app, both run by Qlutch Sports &amp; Events, Chennai.</p>
+    <section>
+      <h2 class="display">Without an account</h2>
+      <p>You can follow live scores, and score matches in the app, without signing in. Matches you score that way stay on your phone. We don't show ads, and we don't use tracking or analytics that follow you.</p>
+    </section>
+    <section>
+      <h2 class="display">With an account</h2>
+      <ul>
+        <li><strong>From Google:</strong> your name and email address, so we know it's you. We never see your Google password.</li>
+        <li><strong>From you:</strong> what you put in your profile, such as a photo, phone number, playing role or area. All of it is optional.</li>
+        <li><strong>From matches:</strong> the teams you're in, the matches you score, and your runs, wickets and results.</li>
+        <li><strong>Emails from us:</strong> we write to you about a team you've entered or a match you've been asked to score. We don't send adverts.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="display">Who can see it</h2>
+      <ul>
+        <li>Your name, photo, teams and match figures are public, on scorecards and on your player page.</li>
+        <li>Your phone number is seen only by you, your team's captain and Qlutch staff. Other organisers can't see it.</li>
+        <li>Your email address is seen only by you, Qlutch staff, and the organisers you score for.</li>
+        <li>A quick match can be seen by anyone with its link, including the names you typed in. Only add people who are happy with that.</li>
+      </ul>
+      <p>We don't sell any of it.</p>
+    </section>
+    <section>
+      <h2 class="display">Where it's kept</h2>
+      <p>On servers run for us by Vercel and Neon. Google handles signing in. Everything travels over an encrypted connection.</p>
+    </section>
+    <section>
+      <h2 class="display">Taking it back</h2>
+      <p>You can change your profile whenever you like, delete a quick match you scored, or <a href="{% url 'accounts:delete_account' %}" class="underline underline-offset-4">delete your account</a>. If a page shows something about you that shouldn't be there, use the report link on it.</p>
+      <p>Questions? <a href="https://wa.me/{{ whatsapp }}" class="underline underline-offset-4">Message us on WhatsApp</a>.</p>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "app/layout.html" %}
+{% block title %}Delete your account · Qlutch{% endblock %}
+{% block kicker %}Your account{% endblock %}
+{% block heading %}Delete your account{% endblock %}
+{% block main %}
+  <div class="grid max-w-xl gap-6">
+    <div class="grid gap-3 text-steel/80">
+      <p>This removes, straight away and for good:</p>
+      <ul class="grid list-disc gap-1 pl-5">
+        <li>your sign-in and email address</li>
+        <li>your profile: name, photo, phone number and area</li>
+        <li>your place in your teams</li>
+        <li>the quick matches you scored, for everyone with the link</li>
+      </ul>
+      <p>Tournament scorecards you're on stay, because they are the other players' record too. Your name on them changes to "Former player".</p>
+    </div>
+    {% if user.is_authenticated %}
+    <form method="post" class="panel grid gap-4 p-5">
+      {% csrf_token %}
+      <p class="text-sm text-steel/70">Signed in as {{ user.email }}</p>
+      <label class="flex min-h-11 items-center gap-3"><input type="checkbox" name="sure" value="yes" required class="size-5 accent-[var(--color-leather)]"><span>Delete my account. I know this can't be undone.</span></label>
+      <button class="btn bg-leather text-carbon">Delete my account</button>
+    </form>
+    {% else %}
+    <div class="panel p-5">
+      <p>Sign in first, so we know it's yours.</p>
+      <a href="{% url 'login' %}?next={% url 'accounts:delete_account' %}" class="btn btn-primary mt-4">Sign in</a>
+      <p class="mt-4 text-sm text-steel/70">Can't sign in? <a href="https://wa.me/{{ whatsapp }}" class="underline underline-offset-4">Message us on WhatsApp</a> and we'll do it for you.</p>
+    </div>
+    {% endif %}
+  </div>
+{% endblock %}

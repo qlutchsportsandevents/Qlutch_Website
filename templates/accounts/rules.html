@@ -1,0 +1,29 @@
+{% extends "app/layout.html" %}
+{% block title %}Rules · Qlutch{% endblock %}
+{% block kicker %}Last changed 26 December 2026{% endblock %}
+{% block heading %}Rules{% endblock %}
+{% block main %}
+  <div class="grid max-w-2xl gap-8 text-steel/80 [&_h2]:text-2xl [&_h2]:text-steel [&_li]:pl-1 [&_section]:grid [&_section]:gap-3 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1 [&_ul]:pl-5">
+    <p>These are for anything you put online with Qlutch: match, team and player names, photos and scores. Matches that stay on your phone are your own business.</p>
+    <section>
+      <h2 class="display">What isn't allowed</h2>
+      <ul>
+        <li>Names or photos that insult, threaten, bully or single somebody out.</li>
+        <li>Hate about anyone's religion, caste, community, gender, sexuality, disability or country.</li>
+        <li>Anything sexual, and anything at all that puts a child at risk.</li>
+        <li>Pretending to be somebody else, or making up a match to make somebody look bad.</li>
+        <li>Adding people who don't want to be there. For players under 18, use a first name only, and ask their parents.</li>
+        <li>Adverts, betting, and anything against the law.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="display">If you see something wrong</h2>
+      <p>Every match shared by link has a "Report this match" link at the bottom of its page. You don't need an account to use it. For anything else, <a href="https://wa.me/{{ whatsapp }}" class="underline underline-offset-4">message us on WhatsApp</a>.</p>
+    </section>
+    <section>
+      <h2 class="display">What we do about it</h2>
+      <p>We read reports. A match that breaks these rules is taken down, and someone who keeps breaking them loses their account. A match that several people report is hidden until we've looked at it.</p>
+    </section>
+    <p>See also: <a href="{% url 'accounts:privacy' %}" class="underline underline-offset-4">Privacy</a>.</p>
+  </div>
+{% endblock %}
