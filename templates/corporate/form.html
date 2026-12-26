@@ -29,29 +29,32 @@
           {% include "corporate/_field.html" with field=form.phone label="Phone" %}
           {% include "corporate/_field.html" with field=form.email label="Email" %}
         </div>
-        <p class="mt-3 text-sm text-steel/60">A phone number or an email is enough.</p>
+        <p class="mt-3 text-sm text-steel/75">We need at least one of these to reach you: a phone number or an email.</p>
       </fieldset>
 
       <fieldset class="ask">
-        <legend>Are you available and interested in taking part?</legend>
-        {% include "corporate/_choices.html" with field=form.taking_part cols="sm:grid-cols-2" %}
+        <legend>Would your team be interested and available to participate in our inter-corporate tournament starting in {{ event.MONTH }}?</legend>
+        {% include "corporate/_choices.html" with field=form.taking_part cols="sm:grid-cols-3" %}
         <div class="mt-2">{% include "corporate/_error.html" with field=form.taking_part %}</div>
       </fieldset>
 
       <fieldset class="ask if-playing">
         <legend>Which day do you prefer?</legend>
+        <p class="-mt-2 mb-4 text-sm text-steel/60">Pick as many as you like.</p>
         {% include "corporate/_choices.html" with field=form.day cols="sm:grid-cols-2" %}
         {% include "corporate/_error.html" with field=form.day %}
       </fieldset>
 
       <fieldset class="ask if-playing">
         <legend>What does your team prefer to play on?</legend>
+        <p class="-mt-2 mb-4 text-sm text-steel/60">Pick as many as you like.</p>
         {% include "corporate/_choices.html" with field=form.surface cols="sm:grid-cols-3" %}
         {% include "corporate/_error.html" with field=form.surface %}
       </fieldset>
 
       <fieldset class="ask if-playing">
         <legend>Which ground do you prefer?</legend>
+        <p class="-mt-2 mb-4 text-sm text-steel/60">Pick as many as you like.</p>
         {% include "corporate/_choices.html" with field=form.ground cols="sm:grid-cols-3" %}
         {% include "corporate/_error.html" with field=form.ground %}
       </fieldset>
@@ -69,4 +72,19 @@
     </form>
   </main>
 </div>
+<script>
+  // Phone or email: the browser can't ask for "one of these" by itself, so stop Send here.
+  // The server checks again.
+  (() => {
+    const form = document.querySelector(".company-form");
+    const { phone, email } = form.elements;
+    const check = () =>
+      phone.setCustomValidity(
+        phone.value.trim() || email.value.trim() ? "" : "Give a phone number or an email, so we can reach you.",
+      );
+    form.addEventListener("input", check);
+    addEventListener("pageshow", check); // autofill and the back button fill boxes in quietly
+    check();
+  })();
+</script>
 {% endblock %}

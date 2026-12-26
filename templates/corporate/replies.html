@@ -15,7 +15,7 @@
   <aside class="grid content-start gap-4 sm:grid-cols-2 lg:order-last lg:grid-cols-1">
     <section class="panel px-4 py-4 sm:col-span-2 lg:col-span-1">
       <p class="display text-4xl">{{ totals.yes }} said yes</p>
-      <p class="mt-2 text-sm text-steel/70">{% if totals.yes %}{% if totals.at_least %}At least {% endif %}{{ totals.teams }} team{{ totals.teams|pluralize }}. {% endif %}{{ totals.maybe }} maybe, {{ totals.no }} not this time.</p>
+      <p class="mt-2 text-sm text-steel/70">{{ totals.maybe }} need{{ totals.maybe|pluralize:"s," }} time to confirm, {{ totals.no }} said no.</p>
     </section>
     {% include "corporate/_tally.html" with title="Preferred day" rows=totals.days note=True %}
     {% include "corporate/_tally.html" with title="Pitch" rows=totals.surfaces %}
@@ -39,9 +39,9 @@
             {% if r.team_name %}<div><dt>Team name</dt><dd>{{ r.team_name }}</dd></div>{% endif %}
             {% if r.phone %}<div><dt>Phone</dt><dd><a href="tel:{{ r.phone }}" class="underline">{{ r.phone }}</a></dd></div>{% endif %}
             {% if r.email %}<div><dt>Email</dt><dd><a href="mailto:{{ r.email }}" class="underline">{{ r.email }}</a></dd></div>{% endif %}
-            {% if r.day %}<div><dt>Preferred day</dt><dd>{{ r.get_day_display }}</dd></div>{% endif %}
-            {% if r.surface %}<div><dt>Pitch</dt><dd>{{ r.get_surface_display }}</dd></div>{% endif %}
-            {% if r.ground %}<div><dt>Ground</dt><dd>{{ r.get_ground_display }}</dd></div>{% endif %}
+            {% if r.day %}<div><dt>Preferred day</dt><dd>{% for name in r.day_names %}<span class="block">{{ name }}</span>{% endfor %}</dd></div>{% endif %}
+            {% if r.surface %}<div><dt>Pitch</dt><dd>{% for name in r.surface_names %}<span class="block">{{ name }}</span>{% endfor %}</dd></div>{% endif %}
+            {% if r.ground %}<div><dt>Ground</dt><dd>{% for name in r.ground_names %}<span class="block">{{ name }}</span>{% endfor %}</dd></div>{% endif %}
             <div><dt>Replied</dt><dd>{{ r.created_at|date:"j M Y, g:i A" }}{% if r.is_late %} (late){% endif %}</dd></div>
             {% if r.suggestion %}<div class="sm:col-span-2"><dt>Suggestions</dt><dd class="whitespace-pre-line">{{ r.suggestion }}</dd></div>{% endif %}
           </dl>

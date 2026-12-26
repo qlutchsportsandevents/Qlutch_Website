@@ -422,7 +422,7 @@
   }
 
   /* --- The company form (corporate/form.html): numbered questions. The number lights up
-     once its question is answered; "Not this time" hides the rest and the count closes up. */
+     once its question is answered; "No" hides the rest and the count closes up. */
   .company-form {
     counter-reset: ask;
   }
