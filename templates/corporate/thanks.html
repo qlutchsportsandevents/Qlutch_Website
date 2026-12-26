@@ -1,0 +1,19 @@
+{% extends "corporate/_layout.html" %}
+{% block title %}Thank you · Qlutch{% endblock %}
+{% block page %}
+<main class="result-in mx-auto max-w-6xl px-4 py-14 lg:px-8 lg:py-24">
+  <h1 class="display max-w-3xl text-6xl [overflow-wrap:anywhere] sm:text-7xl lg:text-8xl">Thanks, {{ reply.company }}</h1>
+  <div class="mt-6 max-w-xl text-lg text-steel/80">
+    {% if reply.taking_part == "no" %}
+    <p>We have your answers. Maybe next time: we'd like to see you on the pitch.</p>
+    {% else %}
+    <p>We have your answers. Once the dates, venue and entry fee are fixed, we'll contact {{ reply.contact_name }}{% if reply.phone %} on {{ reply.phone }}{% else %} at {{ reply.email }}{% endif %}.</p>
+    <p class="mt-3 text-steel/65">Your place isn't booked yet. You decide when you've seen the details.</p>
+    {% endif %}
+  </div>
+  <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+    <a href="https://wa.me/{{ whatsapp }}?text={{ whatsapp_text|urlencode:'' }}" target="_blank" rel="noopener" class="btn btn-secondary sm:w-auto sm:px-8">Ask us on WhatsApp</a>
+    <a href="{{ landing_url }}" class="btn btn-secondary sm:w-auto sm:px-8">See what we do</a>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,8 @@
+{# One question's answers, most wanted first. #}
+<section class="panel pb-1">
+  <h2 class="px-4 py-3 font-semibold">{{ title }}</h2>
+  <ul class="tower">
+    {% for row in rows %}<li class="tower-row !min-h-12"><span class="pos{% if row.leads %} is-lead{% endif %}">{{ row.position }}</span><span class="text-sm">{{ row.name }}</span><span class="figure">{{ row.count }}</span></li>{% endfor %}
+  </ul>
+  {% if note %}<p class="border-t border-steel/8 px-4 py-3 text-sm text-steel/70">Saturday works for {{ totals.saturday }}, Sunday for {{ totals.sunday }}.</p>{% endif %}
+</section>

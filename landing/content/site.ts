@@ -257,7 +257,7 @@ export const site = {
       { k: "Match dates", v: null },
       { k: "Venue", v: null },
     ] as { k: string; v: string | null }[],
-    note: "Message us now and we'll send you the dates, venue and entry details as soon as they're fixed.",
+    note: "Tell us which day, pitch and ground suit your team. We'll send you the dates, venue and entry details as soon as they're fixed.",
   },
 
   about: {

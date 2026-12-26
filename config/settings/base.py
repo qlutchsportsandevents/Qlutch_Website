@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "organisers",
+    "corporate",
     "teams",
     "tournaments",
     "matches",

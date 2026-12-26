@@ -43,6 +43,7 @@ testpaths = [
     "core/tests",
     "accounts/tests",
     "organisers/tests",
+    "corporate/tests",
     "sports/tests",
     "teams/tests",
     "tournaments/tests",
@@ -54,7 +55,7 @@ addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
 branch = true
-source = ["scoring", "core", "accounts", "teams", "tournaments", "matches", "stats", "api", "organisers", "sports"]
+source = ["scoring", "core", "accounts", "teams", "tournaments", "matches", "stats", "api", "organisers", "corporate", "sports"]
 omit = ["*/tests/*", "*/migrations/*"]
 
 [tool.coverage.report]

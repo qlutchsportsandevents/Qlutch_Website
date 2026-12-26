@@ -12,5 +12,7 @@ export const appUrl = (path: string) => `${API_BASE}${path}`;
 
 /** The captain's way in: sign in, name your team, spin. */
 export const REGISTER_URL = appUrl("/captain/");
+/** The form a company fills in about the corporate tournament (Django: corporate/). */
+export const COMPANY_FORM_URL = appUrl("/corporate/");
 /** Your own page; it asks you to sign in first if you haven't. */
 export const SIGN_IN_URL = appUrl("/me/");

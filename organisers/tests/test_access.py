@@ -105,6 +105,17 @@ def test_index_lists_only_their_tournaments(client):
     assert "Qlutch Cup" in page
 
 
+def test_company_replies_are_for_qlutch_only(client):
+    _, owner = make_organiser()
+    link = reverse("corporate:replies")
+    client.force_login(owner)
+    assert link not in client.get(reverse("staff:index")).content.decode()
+    assert client.get(link).status_code == 403
+    client.force_login(make_user(is_staff=True))
+    assert link in client.get(reverse("staff:index")).content.decode()
+    assert client.get(link).status_code == 200
+
+
 def test_a_new_tournament_belongs_to_its_organiser(client):
     from tournaments.tests.test_views import rules_post
 

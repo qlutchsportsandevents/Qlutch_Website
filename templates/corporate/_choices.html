@@ -1,0 +1,4 @@
+{# The answers to one question, as big tappable rows. #}
+<div class="grid gap-2 {{ cols }}">
+  {% for option in field %}<label class="row-btn"><span>{{ option.choice_label }}</span>{{ option.tag }}</label>{% endfor %}
+</div>
