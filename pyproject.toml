@@ -23,6 +23,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
     "pytest-playwright>=0.10.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.6",
 ]
 
@@ -41,6 +42,8 @@ testpaths = [
     "scoring/tests",
     "core/tests",
     "accounts/tests",
+    "organisers/tests",
+    "sports/tests",
     "teams/tests",
     "tournaments/tests",
     "matches/tests",
@@ -51,7 +54,7 @@ addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
 branch = true
-source = ["scoring", "core", "accounts", "teams", "tournaments", "matches", "stats", "api"]
+source = ["scoring", "core", "accounts", "teams", "tournaments", "matches", "stats", "api", "organisers", "sports"]
 omit = ["*/tests/*", "*/migrations/*"]
 
 [tool.coverage.report]

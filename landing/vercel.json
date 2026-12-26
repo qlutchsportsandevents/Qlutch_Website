@@ -32,6 +32,10 @@
       "destination": "https://qlutch-django.vercel.app/t/:path"
     },
     {
+      "source": "/o/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/o/:path"
+    },
+    {
       "source": "/score/:path(.*)",
       "destination": "https://qlutch-django.vercel.app/score/:path"
     },
@@ -78,6 +82,30 @@
     {
       "source": "/healthz/:path(.*)",
       "destination": "https://qlutch-django.vercel.app/healthz/:path"
+    },
+    {
+      "source": "/invite/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/invite/:path"
+    },
+    {
+      "source": "/x/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/x/:path"
+    },
+    {
+      "source": "/privacy/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/privacy/:path"
+    },
+    {
+      "source": "/rules/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/rules/:path"
+    },
+    {
+      "source": "/app/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/app/:path"
+    },
+    {
+      "source": "/delete-account/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/delete-account/:path"
     },
     {
       "source": "/sw.js",

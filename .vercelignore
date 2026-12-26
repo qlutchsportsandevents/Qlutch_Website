@@ -5,3 +5,4 @@ media/
 staticfiles/
 .env
 *.sqlite3
+mobile/
