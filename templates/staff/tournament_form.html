@@ -3,6 +3,14 @@
 {% block kicker %}{% if tournament %}{{ block.super }}{% else %}Staff{% endif %}{% endblock %}
 {% block heading %}{% if tournament %}{{ block.super }}{% else %}New tournament{% endif %}{% endblock %}
 {% block page %}
+  {% if sports %}
+  <nav class="mb-8 max-w-2xl" aria-label="Sport">
+    <p class="label mb-3">Sport</p>
+    <ul class="flex flex-wrap gap-2">
+      {% for key, name in sports %}<li><a href="?sport={{ key }}" class="flex h-11 items-center rounded-[3px] px-4 text-sm font-semibold {% if key == sport %}bg-steel text-carbon{% else %}bg-panel text-steel/75 hover:bg-panel-2 hover:text-steel{% endif %}"{% if key == sport %} aria-current="true"{% endif %}>{{ name }}</a></li>{% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
   <form method="post" class="grid max-w-2xl gap-8">
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="toast bg-leather/15 text-leather">{{ e }}</p>{% endfor %}
@@ -10,6 +18,7 @@
     <fieldset class="grid gap-4">
       <legend class="label mb-3">The tournament</legend>
       {% with field=form.name %}{% include "staff/_field.html" %}{% endwith %}
+      {% if form.choose_organiser %}{% with field=form.organiser %}{% include "staff/_field.html" %}{% endwith %}{% endif %}
       {% with field=form.format %}{% include "staff/_field.html" %}{% endwith %}
       {% with field=form.venue %}{% include "staff/_field.html" %}{% endwith %}
       <div class="grid grid-cols-2 gap-3">
@@ -19,11 +28,18 @@
     </fieldset>
     <fieldset class="grid gap-4">
       <legend class="label mb-3">How it's played</legend>
+      {% if sport != "cricket" %}
+      {% for field in rules.main_fields %}{% include "staff/_field.html" %}{% endfor %}
+      <div class="grid grid-cols-2 gap-3">
+        {% for field in rules.points_fields %}<div class="grid content-start gap-1">{% include "staff/_field.html" %}</div>{% endfor %}
+      </div>
+      {% else %}
       <div class="grid grid-cols-2 gap-3">
         {% with field=rules.overs_per_innings %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
         {% with field=rules.players_per_side %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
       </div>
       {% with field=rules.ball_type %}{% include "staff/_field.html" %}{% endwith %}
+      {% endif %}
     </fieldset>
     <fieldset class="grid gap-4">
       <legend class="label mb-3">Entries</legend>
@@ -31,8 +47,9 @@
         {% with field=form.max_teams %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
         {% with field=form.entry_fee %}<div class="grid gap-1">{% include "staff/_field.html" %}</div>{% endwith %}
       </div>
-      {% with field=form.captains_spin %}{% include "staff/_field.html" %}{% endwith %}
+      {% if sport == "cricket" %}{% with field=form.captains_spin %}{% include "staff/_field.html" %}{% endwith %}{% else %}{% with field=form.is_public %}{% include "staff/_field.html" %}{% endwith %}{% endif %}
     </fieldset>
+    {% if sport == "cricket" %}
     <details class="rounded-[3px] bg-panel p-4"{% if rules.errors or form.is_public.errors %} open{% endif %}>
       <summary class="cursor-pointer font-semibold">Advanced rules <span class="text-sm font-normal text-steel/55">· extras, ties, points, retiring</span></summary>
       <p class="mt-2 text-sm text-steel/60">Qlutch's usual box-cricket rules are filled in. Change them only if this tournament plays differently.</p>
@@ -41,6 +58,7 @@
         {% with field=form.is_public %}{% include "staff/_field.html" %}{% endwith %}
       </div>
     </details>
+    {% endif %}
     <button class="btn btn-primary sticky bottom-3">{% if tournament %}Save{% else %}Create tournament{% endif %}</button>
   </form>
 {% endblock %}

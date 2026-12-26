@@ -307,6 +307,24 @@ class TestPublicPage:
         assert reverse("staff:index") in client.get(reverse("core:home")).content.decode()
 
 
+def test_staff_seed_the_draw(client, staff, cup):
+    cup.format = Tournament.Format.KNOCKOUT
+    cup.save()
+    teams = approved(cup, 6, staff)
+    url = reverse("staff:fixtures", args=[cup.slug])
+    form = client.get(url).context["form"]
+    assert list(form.fields)[:4] == ["seed_1", "seed_2", "seed_3", "draw_at_random"]
+    twice = client.post(url, {"seed_1": teams[5].pk, "seed_2": teams[5].pk})
+    assert twice.context["form"].errors
+    assert not cup.matches.exists()
+    client.post(url, {"seed_1": teams[5].pk, "seed_2": teams[3].pk, "draw_at_random": "on"})
+    byes = cup.matches.filter(code__startswith="SF").order_by("code")
+    assert [m.team_a_id for m in byes] == [teams[5].pk, teams[3].pk]
+    first = cup.matches.filter(code__startswith="QF")
+    drawn = {team for m in first for team in (m.team_a_id, m.team_b_id)}
+    assert drawn == {teams[i].pk for i in (0, 1, 2, 4)}
+
+
 @pytest.mark.parametrize(
     ("fmt", "teams", "post", "made"),
     [

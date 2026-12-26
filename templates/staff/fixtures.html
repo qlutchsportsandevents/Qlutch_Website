@@ -8,7 +8,7 @@
       {% csrf_token %}
       {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
       {% if draw and draw.waiting %}<p class="rounded-[3px] bg-panel-2 px-4 py-3 text-sm text-steel/80">{% if draw.started %}{{ draw.waiting|length }} captain{{ draw.waiting|length|pluralize:" hasn't,s haven't" }} spun yet. Making the fixtures now puts their team{{ draw.waiting|length|pluralize }} in a group for them.{% else %}No captain has spun for a group yet. {% if tournament.status == "draft" %}Publish first if you want them to. {% endif %}Making the fixtures now closes the spin, and Qlutch makes the groups.{% endif %}</p>{% endif %}
-      <p class="text-xs text-steel/60">Uses the approved teams, best seed first in the order they were entered.{% if draw and draw.started %} The groups are the ones captains spun.{% endif %}{% if matches %} This replaces every fixture below.{% endif %}</p>
+      <p class="text-xs text-steel/60">Uses the approved teams{% if not form.seeds %}, in the order they were entered{% endif %}.{% if byes %} {% if byes == 1 %}The top seed skips{% else %}The top {{ byes }} skip{% endif %} the first round, because the teams don't fill the draw.{% endif %}{% if draw and draw.started %} The groups are the ones captains spun.{% endif %}{% if matches %} This replaces every fixture below.{% endif %}</p>
       <button class="btn btn-primary">{% if matches %}Replace fixtures{% else %}Make fixtures{% endif %}</button>
     </form>
   </details>

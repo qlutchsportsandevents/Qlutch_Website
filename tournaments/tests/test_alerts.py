@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from django.urls import reverse
 
@@ -122,3 +124,21 @@ def test_a_broken_mail_server_costs_nobody_a_place(client, cup, team, sent, sett
     assert sent(client.post, url, {"team": team.pk}) == {}
     assert Registration.objects.get().status == S.APPROVED
     assert "Could not send 1 email" in caplog.text
+
+
+def test_a_scorer_hears_once_what_they_are_scoring(cup, sent):
+    staff, scorer = make_user("boss@example.com"), make_user("scorer@example.com")
+    a, b = make_team("Kings"), make_team("Queens")
+    match = cup.matches.create(
+        team_a=a[0], team_b=b[0], scheduled_at=datetime(2027, 2, 14, 13, 0, tzinfo=UTC)
+    )
+    mail = sent(services.assign_scorer, match, scorer.email, by=staff)[scorer.email]
+    assert mail.subject == "You're scoring Kings v Queens"
+    assert "score Kings v Queens in Chennai Cup." in mail.body
+    assert "Sunday 14 February at 6:30 PM" in mail.body  # Chennai's clock, not the server's
+    assert "https://qlutch.test/score/" in mail.body
+    assert sent(services.assign_scorer, match, scorer.email, by=staff) == {}  # again
+
+    mail = sent(services.assign_tournament_scorer, cup, scorer.email, by=staff)[scorer.email]
+    assert mail.subject == "You're scoring Chennai Cup"
+    assert sent(services.assign_tournament_scorer, cup, staff.email, by=staff) == {}  # yourself

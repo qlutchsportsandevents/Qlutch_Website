@@ -1,0 +1,20 @@
+{% extends "staff/tournament_layout.html" %}
+{% block title %}Finish · {{ tournament.name }} · Qlutch staff{% endblock %}
+{% block page %}
+  {% if closed %}
+    {% if champion %}
+    <p class="label">Champions</p>
+    <p class="display mt-2 text-5xl lg:text-7xl">{{ champion.name }}</p>
+    {% else %}
+    <p class="text-steel/75">{{ tournament.name }} is closed. No champion, because no final was finished.</p>
+    {% endif %}
+  {% elif not played %}
+    <p class="rounded-[3px] bg-panel px-4 py-6 text-center text-sm text-steel/70">Close the tournament here once its matches are done.</p>
+  {% else %}
+    <form method="post" action="{% url 'staff:awards_action' tournament.slug %}" class="max-w-xl">
+      {% csrf_token %}
+      <p class="text-steel/75">{% if unplayed %}{{ unplayed }} match{{ unplayed|pluralize:"es" }} still to finish.{% else %}Every match is done.{% endif %} Closing marks the tournament as finished and names the champions.</p>
+      <button name="action" value="close" class="btn btn-primary mt-5">Close the tournament</button>
+    </form>
+  {% endif %}
+{% endblock %}

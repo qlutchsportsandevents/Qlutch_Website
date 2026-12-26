@@ -22,12 +22,16 @@
         </li>
       {% endfor %}
     </ul>
+    {% if is_admin %}
     <form method="post" action="{% url 'staff:match_action' match.pk %}" class="mt-3 flex gap-2">
       {% csrf_token %}
       <label for="scorer-email" class="sr-only">Scorer's email</label>
       <input id="scorer-email" type="email" name="email" required autocomplete="off" placeholder="scorer@email.com" class="input min-w-0 flex-1">
       <button name="action" value="add_scorer" class="btn btn-secondary h-12 w-auto shrink-0 px-5">Add</button>
     </form>
+    {% elif match.tournament %}
+    <a href="{% url 'staff:crew' match.tournament.slug %}" class="btn btn-secondary mt-3">Get a scorer link</a>
+    {% endif %}
   </section>
 
   <section class="mt-8" aria-labelledby="fixture-h">
@@ -47,4 +51,21 @@
     {% endif %}
     <a href="{% url 'scorer:screen' match.pk %}" class="btn btn-secondary mt-2">Open the scorer</a>
   </section>
+
+  {% if settled %}
+  <section class="mt-8" aria-labelledby="unplayed-h">
+    <h2 id="unplayed-h" class="label">Not played</h2>
+    <form method="post" action="{% url 'staff:match_action' match.pk %}" class="mt-3">{% csrf_token %}<button name="action" value="unsettle" class="btn btn-secondary">Take that back, it will be played</button></form>
+  </section>
+  {% elif editable and not match.is_cricket and match.team_a and match.team_b %}
+  <section class="mt-8" aria-labelledby="unplayed-h">
+    <h2 id="unplayed-h" class="label">If it isn't played</h2>
+    <form method="post" action="{% url 'staff:match_action' match.pk %}" class="mt-3 grid gap-2">
+      {% csrf_token %}
+      <button name="action" value="absent_a" class="btn btn-secondary">{{ match.team_a.name }} didn't turn up</button>
+      <button name="action" value="absent_b" class="btn btn-secondary">{{ match.team_b.name }} didn't turn up</button>
+      <button name="action" value="call_off" class="btn btn-secondary">Call the match off</button>
+    </form>
+  </section>
+  {% endif %}
 {% endblock %}

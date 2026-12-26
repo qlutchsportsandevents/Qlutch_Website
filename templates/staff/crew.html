@@ -1,11 +1,12 @@
 {% extends "staff/tournament_layout.html" %}
 {% block title %}Crew · {{ tournament.name }} · Qlutch staff{% endblock %}
 {% block page %}
+{% url 'staff:tournament_scorers' tournament.slug as scorers_url %}
 <div class="grid gap-10 lg:grid-cols-2 lg:gap-12">
   <div class="grid content-start gap-10">
     <section aria-labelledby="scorers-h">
       <h2 id="scorers-h" class="display text-3xl">Scorers for every match</h2>
-      <p class="mt-1 text-sm text-steel/60">They can score any match in {{ tournament.name }}, matches made later included. They need a Qlutch account: ask them to sign in once.</p>
+      <p class="mt-1 text-sm text-steel/60">They can score any match in {{ tournament.name }}, matches made later included. Send them the link: opening it and signing in makes them a scorer.</p>
       <ul class="mt-4 grid gap-2">
         {% for s in scorers %}
           <li class="flex items-center justify-between gap-3 rounded-[3px] bg-panel px-4 py-2">
@@ -16,12 +17,15 @@
           <li class="rounded-[3px] bg-panel px-4 py-3 text-sm text-steel/60">Nobody yet.</li>
         {% endfor %}
       </ul>
+      {% include "organisers/_link.html" with link=link action_url=scorers_url label="scorer" %}
+      {% if is_admin %}
       <form method="post" action="{% url 'staff:tournament_scorers' tournament.slug %}" class="mt-3 flex gap-2">
         {% csrf_token %}
         <label for="tournament-scorer-email" class="sr-only">Scorer's email</label>
         <input id="tournament-scorer-email" type="email" name="email" required autocomplete="off" placeholder="scorer@email.com" class="input min-w-0 flex-1">
         <button name="action" value="add" class="btn btn-primary h-12 w-auto shrink-0 px-5">Add</button>
       </form>
+      {% endif %}
     </section>
 
     {% if not scorers %}
@@ -44,6 +48,7 @@
     {% endif %}
   </div>
 
+  {% if is_admin %}
   <section aria-labelledby="admins-h">
     <h2 id="admins-h" class="display text-3xl">Admins</h2>
     <p class="mt-1 text-sm text-steel/60">Admins run every tournament on Qlutch and can score any match. Give this only to people you trust.</p>
@@ -67,5 +72,6 @@
     </form>
     <p class="mt-2 text-xs text-steel/50">"Owner" accounts have Django staff status; change those in the Django admin.</p>
   </section>
+  {% endif %}
 </div>
 {% endblock %}

@@ -1,0 +1,12 @@
+{# One tournament in a list of them. #}
+<li>
+  <a href="{% url 'tournaments:overview' t.slug %}" class="panel group flex h-full flex-col gap-2 p-5 transition-colors hover:bg-panel-2">
+    <span class="display block text-3xl group-hover:text-white">{{ t.name }}</span>
+    <span class="flex flex-wrap items-center gap-x-2 text-sm text-steel/60">
+      {% if t.status == "live" %}<span class="flex items-center gap-1.5 font-semibold text-papaya"><span class="live-dot size-1.5 rounded-full bg-papaya" aria-hidden="true"></span>Live</span>{% else %}<span class="font-semibold text-steel/75">{{ t.get_status_display }}</span>{% endif %}
+      <span aria-hidden="true">·</span>
+      {% if not t.is_cricket %}<span>{{ t.get_sport_display }}</span><span aria-hidden="true">·</span>{% endif %}
+      <span>{% if t.venue %}{{ t.venue }}{% endif %}{% if t.starts_on %}{% if t.venue %} · {% endif %}{{ t.starts_on|date:"j M Y" }}{% endif %}{% if not t.venue and not t.starts_on %}{{ t.get_format_display }}{% endif %}</span>
+    </span>
+  </a>
+</li>

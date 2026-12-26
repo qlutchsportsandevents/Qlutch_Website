@@ -8,14 +8,16 @@
     <div class="panel px-4 pt-2 pb-1 lg:px-6">
       <table class="card-table points-table lg:text-base">
         <caption class="sr-only">{{ t.name|default:"Points table" }}</caption>
-        <thead><tr><th scope="col" class="text-left"><abbr title="Position">#</abbr></th><th scope="col" class="text-left">Team</th><th scope="col"><abbr title="Played">P</abbr></th><th scope="col"><abbr title="Won">W</abbr></th><th scope="col"><abbr title="Lost">L</abbr></th><th scope="col"><abbr title="Net run rate">NRR</abbr></th><th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead>
+        <thead><tr><th scope="col" class="text-left"><abbr title="Position">#</abbr></th><th scope="col" class="text-left">Team</th><th scope="col"><abbr title="Played">P</abbr></th>{% if not tournament.is_cricket %}<th scope="col" class="max-sm:hidden"><abbr title="Won">W</abbr></th>{% if tournament.sport == "football" %}<th scope="col" class="max-sm:hidden"><abbr title="Drawn">D</abbr></th>{% endif %}<th scope="col" class="max-sm:hidden"><abbr title="Lost">L</abbr></th>{% else %}<th scope="col"><abbr title="Won">W</abbr></th><th scope="col"><abbr title="Lost">L</abbr></th>{% endif %}{% if tournament.is_cricket %}<th scope="col"><abbr title="Net run rate">NRR</abbr></th>{% elif tournament.sport == "football" %}<th scope="col"><abbr title="Goal difference">GD</abbr></th>{% elif tournament.sport == "volleyball" %}<th scope="col"><abbr title="Sets won less sets lost">Sets</abbr></th><th scope="col" class="max-sm:hidden"><abbr title="Points won less points lost">+/-</abbr></th>{% else %}<th scope="col"><abbr title="Games won less games lost">Games</abbr></th><th scope="col" class="max-sm:hidden"><abbr title="Points won less points lost">+/-</abbr></th>{% endif %}<th scope="col"><abbr title="Points">Pts</abbr></th></tr></thead>
         <tbody>
           {% for r in t.rows %}
           <tr class="{% if r.qualifies %}qualifies{% endif %}{% if t.qualifiers and r.position == t.qualifiers and not forloop.last %} cutline{% endif %}">
             <td class="pos text-left text-lg lg:text-xl">{{ r.position }}</td>
-            <th scope="row" class="max-w-0 text-left font-semibold"><span class="block truncate lg:text-lg">{{ r.team }}</span>{% if r.tied or r.no_result %}<span class="block text-xs font-normal text-steel/55">{% if r.tied %}{{ r.tied }} tied{% endif %}{% if r.tied and r.no_result %} · {% endif %}{% if r.no_result %}{{ r.no_result }} no result{% endif %}</span>{% endif %}</th>
-            <td>{{ r.played }}</td><td>{{ r.won }}</td><td>{{ r.lost }}</td>
-            <td class="w-16 lg:w-20">{{ r.nrr_text }}</td>
+            <th scope="row" class="max-w-0 text-left font-semibold"><span class="block truncate lg:text-lg">{{ r.team }}</span>{% if not tournament.is_cricket %}<span class="block text-xs font-normal text-steel/55 sm:hidden">{{ r.won }} won{% if r.tied %}, {{ r.tied }} drawn{% endif %}, {{ r.lost }} lost</span>{% endif %}{% if r.tied and tournament.is_cricket or r.no_result %}<span class="block text-xs font-normal text-steel/55">{% if r.tied and tournament.is_cricket %}{{ r.tied }} tied{% endif %}{% if r.tied and r.no_result and tournament.is_cricket %} · {% endif %}{% if r.no_result %}{{ r.no_result }} no result{% endif %}</span>{% endif %}</th>
+            <td>{{ r.played }}</td>{% if not tournament.is_cricket %}<td class="max-sm:hidden">{{ r.won }}</td>{% if tournament.sport == "football" %}<td class="max-sm:hidden">{{ r.tied }}</td>{% endif %}<td class="max-sm:hidden">{{ r.lost }}</td>{% else %}<td>{{ r.won }}</td><td>{{ r.lost }}</td>{% endif %}
+            {% if tournament.is_cricket %}<td class="w-16 lg:w-20">{{ r.nrr_text }}</td>
+            {% elif tournament.sport == "football" %}<td class="w-12">{{ r.score_text }}</td>
+            {% else %}<td class="w-14">{{ r.sets_text }}</td><td class="w-14 max-sm:hidden">{{ r.score_text }}</td>{% endif %}
             <td class="figure text-xl text-steel lg:text-2xl">{{ r.points }}</td>
           </tr>
           {% endfor %}
@@ -26,5 +28,5 @@
   </section>
   {% endfor %}
 </div>
-<p class="mt-8 max-w-3xl text-sm text-steel/55">{{ tournament.rules_or_default.points_win }} points for a win, {{ tournament.rules_or_default.points_tie }} for a tie or no result. Level on points: net run rate, then head-to-head. A side bowled out is charged its full overs.</p>
+<p class="mt-8 max-w-3xl text-sm text-steel/55">{% with rules=tournament.rules_or_default %}{{ rules.points_win }} point{{ rules.points_win|pluralize }} for a win{% if tournament.is_cricket %}, {{ rules.points_tie }} for a tie or no result. Level on points: net run rate, then head-to-head. A side bowled out is charged its full overs.{% elif tournament.sport == "football" %}, {{ rules.points_tie }} for a draw. Level on points: the matches between them, then goal difference, then goals scored.{% else %}. Level on points: the matches between them, then {% if tournament.sport == "volleyball" %}sets{% else %}games{% endif %} won less lost, then points.{% endif %}{% endwith %}</p>
 {% endblock %}

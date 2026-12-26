@@ -161,7 +161,7 @@ def _sectors(t: Tournament, c: Counts) -> list[Sector]:
             "setup",
             "Setup",
             True,
-            f"{rules.overs_per_innings} overs · {rules.players_per_side} a side",
+            rules.played_as,
             url("tournament_edit"),
         ),
         Sector(
@@ -222,8 +222,12 @@ def _sectors(t: Tournament, c: Counts) -> list[Sector]:
             "Closed" if t.status == Tournament.Status.COMPLETED else "After the final",
             url("awards"),
             "Close the tournament",
-            "Every match is done. Check the awards, then close it to crown the champions.",
-            "Awards and close",
+            (
+                "Every match is done. Check the awards, then close it to crown the champions."
+                if t.is_cricket
+                else "Every match is done. Close it to crown the champions."
+            ),
+            "Awards and close" if t.is_cricket else "Finish",
         ),
     ]
     if t.uses_spin:
@@ -236,7 +240,8 @@ def _sectors(t: Tournament, c: Counts) -> list[Sector]:
 def _flags(t: Tournament, c: Counts) -> list[Flag]:
     url = lambda name: reverse(f"staff:{name}", args=[t.slug])  # noqa: E731
     if t.status == Tournament.Status.COMPLETED:
-        return [Flag("done", "Finished and closed", "Champions and awards are on the public page.")]
+        shown = "Champions and awards are" if t.is_cricket else "The results are"
+        return [Flag("done", "Finished and closed", f"{shown} on the public page.")]
     flags: list[Flag] = []
     if c.no_scorer:
         flags.append(
@@ -300,7 +305,9 @@ def _flags(t: Tournament, c: Counts) -> list[Flag]:
             Flag(
                 "yellow",
                 "Every match is done",
-                "Check the awards and close the tournament.",
+                "Check the awards and close the tournament."
+                if t.is_cricket
+                else "Close the tournament.",
                 url("awards"),
                 "Close",
             )

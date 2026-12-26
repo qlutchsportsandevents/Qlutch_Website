@@ -41,7 +41,7 @@
   <section class="lg:pt-4" aria-labelledby="groups-h">
     <h2 id="groups-h" class="display text-3xl">The groups</h2>
     <div class="mt-4" data-turn-groups>{% include "tournaments/_groups.html" %}</div>
-    {% if draw.open %}<p class="mt-5 max-w-prose text-sm text-steel/60">Qlutch makes the fixtures once every captain has spun. They show up on the tournament page.</p>{% endif %}
+    {% if draw.open %}<p class="mt-5 max-w-prose text-sm text-steel/60">{{ tournament.run_by }} makes the fixtures once every captain has spun. They show up on the tournament page.</p>{% endif %}
   </section>
 </div>
 {% endblock %}
