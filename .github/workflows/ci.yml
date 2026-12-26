@@ -42,5 +42,31 @@ jobs:
         run: uv run python manage.py tailwind build
       - name: Install Chromium for Playwright
         run: uv run playwright install --with-deps chromium
-      - name: End-to-end (score a full match on a 375 px phone)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Build the app for the browser
+        working-directory: mobile
+        run: npm ci && npm run e2e:build
+      - name: End-to-end (every sport, on the website and in the app, with and without a signal)
         run: uv run pytest e2e
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Types, lint and tests
+        run: npm run check
+      - name: Android bundle builds
+        run: npx expo export --platform android
