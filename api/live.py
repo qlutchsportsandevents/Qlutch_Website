@@ -13,14 +13,31 @@ from django.http import HttpResponseNotModified, JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
+from core.models import Sport
 from core.templatetags.qlutch import team_code
 from matches.models import Match
-from matches.public import live_screen, visible_matches
+from matches.public import live_screen, official_matches
+from matches.sport_public import sport_card
 
 LIVE = (Match.Status.LIVE, Match.Status.INNINGS_BREAK)
 
 
+def _sport_card(match: Match) -> dict[str, Any]:
+    return {
+        "id": match.pk,
+        "sport": match.sport,
+        "url": reverse("public:live", args=[match.pk]),
+        "tournament": match.tournament.name if match.tournament else "Friendly",
+        "number": match.number,
+        "venue": match.venue or "",
+        "status": match.status,
+        **sport_card(match),
+    }
+
+
 def _card(match: Match) -> dict[str, Any]:
+    if not match.is_cricket:
+        return _sport_card(match)
     screen = live_screen(match)
     batting = screen.inn.batting_team if screen.inn is not None else None
     teams = [
@@ -29,6 +46,7 @@ def _card(match: Match) -> dict[str, Any]:
     ]
     return {
         "id": match.pk,
+        "sport": match.sport,
         "url": reverse("public:live", args=[match.pk]),
         "tournament": match.tournament.name if match.tournament else "Friendly",
         "number": match.number,
@@ -50,7 +68,10 @@ def _headers(response):
 
 @require_GET
 def live_feed(request):
-    matches = visible_matches().filter(status__in=LIVE).order_by("pk")
+    matches = official_matches().filter(status__in=LIVE).order_by("pk")
+    if request.GET.get("sports") != "all":
+        # The landing page's score card only knows cricket; the app asks for everything.
+        matches = matches.filter(sport=Sport.CRICKET)
     etag = '"live-' + "-".join(f"{pk}.{v}" for pk, v in matches.values_list("pk", "version")) + '"'
     if request.headers.get("If-None-Match") == etag:
         return _headers(HttpResponseNotModified())
