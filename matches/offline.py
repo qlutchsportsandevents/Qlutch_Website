@@ -17,6 +17,7 @@ from scoring import (
     EventKind,
     Extra,
     MatchState,
+    PenaltyTo,
     Rules,
     Wicket,
     WicketType,
@@ -157,14 +158,17 @@ def _int_or_none(value) -> int | None:
         raise BadEvent("player ids are integers") from exc
 
 
-def event_from_json(data: dict[str, Any]) -> BallEvent:
-    """A delivery from the offline scorer. Only deliveries are queued offline; retirements,
-    penalties and bowler changes need a signal."""
+def event_from_json(data: dict[str, Any], *, any_kind: bool = False) -> BallEvent:
+    """An event from a phone. The web scorer queues only deliveries; the app has the whole
+    engine, so it may send any kind."""
     if not isinstance(data, dict):
         raise BadEvent("event must be an object")
-    if data.get("kind", "delivery") != "delivery":
+    if not any_kind and data.get("kind", "delivery") != "delivery":
         raise BadEvent("only deliveries can be sent here")
     try:
+        event_kind = EventKind(data.get("kind", "delivery"))
+        penalty_runs = int(data.get("penalty_runs", 0))
+        penalty_to = PenaltyTo(data.get("penalty_to", "batting"))
         runs = int(data.get("runs", 0))
         extra_runs = int(data.get("extra_runs", 0))
         extra = Extra(data.get("extra", "none"))
@@ -190,7 +194,7 @@ def event_from_json(data: dict[str, Any]) -> BallEvent:
             end=end,
         )
     return BallEvent(
-        kind=EventKind.DELIVERY,
+        kind=event_kind,
         striker=_int_or_none(data.get("striker")),
         non_striker=_int_or_none(data.get("non_striker")),
         bowler=_int_or_none(data.get("bowler")),
@@ -200,4 +204,7 @@ def event_from_json(data: dict[str, Any]) -> BallEvent:
         extra_runs=extra_runs,
         no_ball_extra=no_ball_extra,
         wicket=wicket,
+        penalty_runs=penalty_runs if any_kind else 0,
+        penalty_to=penalty_to,
+        bowler_replaced=any_kind and data.get("bowler_replaced") is True,
     )

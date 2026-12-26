@@ -81,7 +81,7 @@ NOT_LAST_BALL = "not_last_ball"
 BALL_UNDONE = "ball_undone"
 
 
-def _lock(match: Match) -> Match:
+def lock(match: Match) -> Match:
     return (
         Match.objects.select_for_update(of=("self",)).select_related("tournament").get(pk=match.pk)
     )
@@ -129,7 +129,7 @@ def select_squad(
     Players need no account: a captain can add them by name. In a tournament they must be
     in the team's approved registration squad.
     """
-    match = _lock(match)
+    match = lock(match)
     if match.status != Match.Status.SCHEDULED:
         raise MatchServiceError(SQUAD_LOCKED, "Squads are locked once the toss has happened.")
     _team_in_match(match, team_id)
@@ -182,7 +182,9 @@ def select_squad(
 @transaction.atomic
 def start_match(match: Match, *, toss_winner_id: int, decision: str, by=None) -> MatchState:
     """Record the toss, freeze the rules into the match, and open scoring."""
-    match = _lock(match)
+    match = lock(match)
+    if not match.is_cricket:
+        raise MatchServiceError(BAD_RULES, "Only cricket starts with this toss.")
     if match.status != Match.Status.SCHEDULED:
         raise MatchServiceError(ALREADY_STARTED, "The toss has already happened.")
     if not (match.team_a_id and match.team_b_id):
@@ -203,6 +205,18 @@ def start_match(match: Match, *, toss_winner_id: int, decision: str, by=None) ->
         mark_live(match.tournament, by=by)
     audit(by, "toss", match, after={"winner": toss_winner_id, "decision": decision})
     return recompute_match(match)
+
+
+@transaction.atomic
+def set_up_match(
+    match: Match, playing: dict[int, list[int]], *, toss_winner_id: int, decision: str, by=None
+) -> MatchState:
+    """Both sides and the toss in one go, or nothing at all."""
+    for team_id, players in playing.items():
+        if lock(match).status != Match.Status.SCHEDULED:
+            raise MatchServiceError(ALREADY_STARTED, "This match has already started.")
+        select_squad(match, team_id, players, by=by)
+    return start_match(match, toss_winner_id=toss_winner_id, decision=decision, by=by)
 
 
 # --- Scoring ------------------------------------------------------------------------------
@@ -230,7 +244,7 @@ def record_ball(
     client is behind, and `MatchServiceError` for anything else.
     """
     with transaction.atomic():
-        match = _lock(match)
+        match = lock(match)
         existing = Ball.objects.filter(pk=ball_id).first()
         if existing is not None:
             if existing.match_id != match.pk:
@@ -268,7 +282,7 @@ def record_ball(
 def undo_last_ball(match: Match, *, by=None, expected_seq: int | None = None) -> MatchState:
     """Remove the last event. `expected_seq` (the log length the client saw) guards
     against undoing a ball another device just added."""
-    match = _lock(match)
+    match = lock(match)
     if _closed(match):
         raise MatchServiceError(MATCH_CLOSED, "This match has been closed by an admin.")
     last = match.balls.order_by("-seq").first()
@@ -286,7 +300,7 @@ def undo_ball(match: Match, ball_id: uuid.UUID, *, by=None) -> bool:
     """Undo a named ball, which must be the last one. Safe to retry: if that ball is
     already gone, nothing happens and False is returned. The offline scorer uses this, so a
     resent undo can never remove a second ball."""
-    match = _lock(match)
+    match = lock(match)
     if _closed(match):
         raise MatchServiceError(MATCH_CLOSED, "This match has been closed by an admin.")
     ball = match.balls.filter(pk=ball_id).first()
@@ -342,7 +356,7 @@ def preview_change(
 
 @transaction.atomic
 def edit_ball(ball: Ball, event: BallEvent, *, by, reason: str) -> MatchState:
-    match = _lock(ball.match)
+    match = lock(ball.match)
     ball = Ball.objects.get(pk=ball.pk)
     before = ball_snapshot(ball)
     for name, value in _fields_for(event).items():
@@ -363,7 +377,7 @@ def edit_ball(ball: Ball, event: BallEvent, *, by, reason: str) -> MatchState:
 
 @transaction.atomic
 def delete_ball(ball: Ball, *, by, reason: str) -> MatchState:
-    match = _lock(ball.match)
+    match = lock(ball.match)
     ball = Ball.objects.get(pk=ball.pk)
     _log(match, ball, BallEditLog.Action.DELETE, by, before=ball_snapshot(ball), reason=reason)
     seq = ball.seq
@@ -383,7 +397,7 @@ def insert_ball(
     ball_id: uuid.UUID | None = None,
 ) -> MatchState:
     """Insert a missed event at position `seq`; later events move down one place."""
-    match = _lock(match)
+    match = lock(match)
     if match.status == Match.Status.SCHEDULED:
         raise MatchServiceError(NOT_STARTED, "Record the toss before scoring.")
     count = match.balls.count()
@@ -404,7 +418,7 @@ def insert_ball(
 @transaction.atomic
 def abandon_match(match: Match, *, by, reason: str = "") -> MatchState | None:
     """Rain, light, no-show... The engine decides whether a result already stands."""
-    match = _lock(match)
+    match = lock(match)
     before = match.status
     match.status = Match.Status.ABANDONED
     match.save()
@@ -414,7 +428,7 @@ def abandon_match(match: Match, *, by, reason: str = "") -> MatchState | None:
 
 @transaction.atomic
 def set_bowl_out_winner(match: Match, team_id: int, *, by) -> MatchState:
-    match = _lock(match)
+    match = lock(match)
     _team_in_match(match, team_id)
     if match.rules_snapshot is None:
         raise MatchServiceError(NO_BOWL_OUT, "This match has not started.")
@@ -429,7 +443,7 @@ def set_bowl_out_winner(match: Match, team_id: int, *, by) -> MatchState:
 @transaction.atomic
 def award_match(match: Match, team_id: int, *, by, reason: str) -> MatchState | None:
     """Award the match to a team (a forfeit). Counts as a win, with no effect on NRR."""
-    match = _lock(match)
+    match = lock(match)
     _team_in_match(match, team_id)
     before = {"status": match.status, "result_type": match.result_type}
     winner = match.team_a if team_id == match.team_a_id else match.team_b
@@ -500,12 +514,17 @@ def recompute_match(match: Match, *, state: MatchState | None = None) -> MatchSt
     """Derive everything about the match from its ball log and save it.
 
     Pass `state` only when you already have the replayed state of the current log.
-    Returns None for a match that has not had its toss.
+    Returns None for a match that has not had its toss, or isn't cricket.
     """
+    from . import sport_io
+
     was_final = Match.objects.filter(
         pk=match.pk, status__in=(Match.Status.COMPLETED, Match.Status.ABANDONED)
     ).exists()
-    if match.rules_snapshot is None:
+    if not match.is_cricket:
+        state = None
+        sport_io.derive(match)
+    elif match.rules_snapshot is None:
         state = None
         if match.status == Match.Status.ABANDONED:
             match.result_type = Match.ResultType.NO_RESULT
