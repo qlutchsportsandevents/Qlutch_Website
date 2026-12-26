@@ -25,11 +25,22 @@ class TableRow:
     points: int = 0
     nrr: Decimal = Decimal("0.000")
     qualifies: bool = False
+    #: Every sport but cricket: goals or rally points, and games or sets, won less lost.
+    score_diff: int = 0
+    sets_diff: int = 0
 
     @property
     def nrr_text(self) -> str:
         """+1.250, -0.400, 0.000: the sign is part of the number people read."""
         return f"+{self.nrr}" if self.nrr > 0 else str(self.nrr)
+
+    @property
+    def score_text(self) -> str:
+        return f"{self.score_diff:+d}" if self.score_diff else "0"
+
+    @property
+    def sets_text(self) -> str:
+        return f"{self.sets_diff:+d}" if self.sets_diff else "0"
 
 
 @dataclass
@@ -79,6 +90,8 @@ def points_tables(tournament: Tournament) -> list[Table]:
                     s.no_result,
                     s.points,
                     s.nrr,
+                    score_diff=s.score_for - s.score_against,
+                    sets_diff=s.sets_for - s.sets_against,
                 )
                 for s in standings
             ]
