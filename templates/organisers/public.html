@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ organiser.name }} · Qlutch{% endblock %}
+{% block hx_headers %}{% endblock %}
+{% block body %}
+{% include "site/_header.html" with viewer=user %}
+<div class="border-b border-steel/10 bg-panel/40">
+  <div class="mx-auto max-w-7xl px-4 pt-6 pb-6 lg:px-8 lg:pt-12 lg:pb-8">
+    <h1 class="display chrome pr-2 text-5xl sm:text-6xl lg:text-8xl">{{ organiser.name }}</h1>
+    <p class="mt-3 text-sm text-steel/65 lg:text-base">Tournaments they run, scored on Qlutch.</p>
+    <a href="https://wa.me/{{ organiser.whatsapp }}" target="_blank" rel="noopener" class="btn btn-secondary mt-5 max-w-sm">Message them on WhatsApp</a>
+  </div>
+</div>
+<main class="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
+  {% if tournaments %}
+  <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for t in tournaments %}
+      {% include "tournaments/_card.html" %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-lg text-steel/70">Nothing announced yet. New tournaments show up here.</p>
+  {% endif %}
+</main>
+{% endblock %}

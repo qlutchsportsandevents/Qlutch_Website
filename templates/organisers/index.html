@@ -1,0 +1,24 @@
+{% extends "staff/layout.html" %}
+{% block title %}Organisers · Qlutch staff{% endblock %}
+{% block heading %}Organisers{% endblock %}
+{% block page %}
+<div class="grid gap-10 lg:grid-cols-2 lg:gap-12">
+  <section>
+    <p class="text-sm text-steel/70">People other than Qlutch who run tournaments here. They only see and change their own.</p>
+    <ul class="mt-4 grid gap-2">
+      {% for o in organisers %}
+        <li><a href="{% url 'organisers:people' o.slug %}" class="row-btn py-3">
+          <span class="min-w-0"><span class="block truncate font-semibold">{{ o.name }}</span><span class="block text-xs text-steel/60">{{ o.events }} tournament{{ o.events|pluralize }} · {{ o.people }} {{ o.people|pluralize:"person,people" }}</span></span>
+          {% if not o.is_active %}<span class="label shrink-0 text-leather">Suspended</span>{% endif %}
+        </a></li>
+      {% empty %}<li class="rounded-[3px] bg-panel px-4 py-6 text-sm text-steel/70">Nobody yet. Add the first one, then send them their link.</li>{% endfor %}
+    </ul>
+  </section>
+  <form method="post" class="grid content-start gap-4 rounded-[3px] bg-panel p-4">
+    {% csrf_token %}
+    <h2 class="label">Add an organiser</h2>
+    {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+    <button class="btn btn-primary">Add</button>
+  </form>
+</div>
+{% endblock %}

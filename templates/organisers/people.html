@@ -1,0 +1,42 @@
+{% extends "staff/layout.html" %}
+{% block title %}{{ organiser.name }} · Qlutch{% endblock %}
+{% block kicker %}{% if organiser.is_active %}Organiser{% else %}<span class="text-leather">Suspended</span>{% endif %}{% endblock %}
+{% block heading %}{{ organiser.name }}{% endblock %}
+{% block page %}
+{% if organiser.is_active %}<p class="mb-8 text-sm text-steel/70">Your public page, to send to teams: <a href="{% url 'organisers:public' organiser.slug %}" class="font-semibold text-papaya underline underline-offset-4">{{ request.get_host }}{% url 'organisers:public' organiser.slug %}</a></p>{% endif %}
+<div class="grid gap-10 lg:grid-cols-2 lg:gap-12">
+  <section>
+    <h2 class="display text-3xl">People</h2>
+    <p class="mt-1 text-sm text-steel/60">Everyone here can run all of {{ organiser.name }}'s tournaments. Owners also decide who is on this list.</p>
+    <ul class="mt-4 grid gap-2">
+      {% for m in members %}
+        <li class="flex items-center justify-between gap-3 rounded-[3px] bg-panel px-4 py-2">
+          <span class="min-w-0"><span class="block truncate text-sm">{{ m.user.email }}</span><span class="block text-xs text-steel/60">{{ m.get_role_display }}</span></span>
+          {% if can_edit %}<form method="post" action="{{ here }}">{% csrf_token %}<input type="hidden" name="member" value="{{ m.pk }}"><button name="action" value="remove" class="h-11 px-2 text-sm font-semibold text-leather">Remove</button></form>{% endif %}
+        </li>
+      {% empty %}<li class="rounded-[3px] bg-panel px-4 py-3 text-sm text-steel/60">Nobody yet. Send the owner their link.</li>{% endfor %}
+    </ul>
+    {% if can_edit %}
+      {% include "organisers/_link.html" with link=manager_link action_url=here label="manager" role="manager" %}
+      {% if is_admin %}{% include "organisers/_link.html" with link=owner_link action_url=here label="owner" role="owner" %}{% endif %}
+    {% endif %}
+  </section>
+  {% if can_edit %}
+  <div class="grid content-start gap-6">
+    <form method="post" class="grid gap-4 rounded-[3px] bg-panel p-4">
+      {% csrf_token %}
+      <h2 class="label">Details</h2>
+      {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
+      <button name="action" value="save" class="btn btn-primary">Save</button>
+    </form>
+    {% if is_admin %}
+    <form method="post" class="rounded-[3px] bg-panel p-4">
+      {% csrf_token %}
+      <p class="text-sm text-steel/70">{% if organiser.is_active %}Suspending hides all their tournaments and stops them changing anything. You can undo it.{% else %}Their tournaments are hidden, and they can't change anything.{% endif %}</p>
+      <button name="action" value="{% if organiser.is_active %}suspend{% else %}restore{% endif %}" class="btn btn-secondary mt-3">{% if organiser.is_active %}Suspend{% else %}Restore{% endif %} {{ organiser.name }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
