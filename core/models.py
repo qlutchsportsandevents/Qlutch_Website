@@ -8,10 +8,14 @@ from django.utils.text import slugify
 
 
 class Sport(models.TextChoices):
-    """Only cricket for now. Tournament, Team and Match carry this so a second sport can be
-    added later without touching existing rows."""
+    """Carried by Tournament, Team and Match. Cricket is scored ball by ball by `scoring/`;
+    the others by the engines in `sports/` (see `matches/sport_io.py`)."""
 
     CRICKET = "cricket", "Cricket"
+    BADMINTON = "badminton", "Badminton"
+    PICKLEBALL = "pickleball", "Pickleball"
+    VOLLEYBALL = "volleyball", "Volleyball"
+    FOOTBALL = "football", "Football"
 
 
 class TimeStampedModel(models.Model):

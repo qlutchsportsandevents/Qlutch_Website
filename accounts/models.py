@@ -2,6 +2,8 @@
 cricketer; its `user` is empty for imported players and names a captain typed in, until
 someone claims them (teams.services.join_team)."""
 
+import secrets
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
@@ -75,6 +77,8 @@ class PlayerProfile(SluggedModel):
     batting_hand = models.CharField(max_length=5, choices=Hand.choices, blank=True)
     bowling_style = models.CharField(max_length=40, blank=True)
     area = models.CharField(max_length=60, blank=True, help_text="Locality in Chennai")
+    #: A name typed in for one quick match: no public page, and deleted with the match.
+    casual = models.BooleanField(default=False, db_default=False, editable=False)
     looking_for_team = models.BooleanField(default=False)
 
     class Meta:
@@ -84,4 +88,4 @@ class PlayerProfile(SluggedModel):
         return self.display_name
 
     def slug_source(self) -> str:
-        return self.display_name
+        return f"guest-{secrets.token_hex(6)}" if self.casual else self.display_name
