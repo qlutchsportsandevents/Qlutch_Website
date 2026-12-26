@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef } from "react";
-import { Mail, MessageCircle } from "lucide-react";
+import { ClipboardList, Mail, MessageCircle } from "lucide-react";
 import { site } from "@/content/site";
+import { COMPANY_FORM_URL } from "@/lib/app";
 import { useReveal } from "@/components/ui/useReveal";
 import SectionHead from "./SectionHead";
 
@@ -30,11 +31,15 @@ export default function Corporate() {
             <p data-reveal className="mt-8 max-w-xl text-lg leading-relaxed md:text-xl">
               {corporate.pitch}
             </p>
-            <div data-reveal className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div data-reveal className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <a href={COMPANY_FORM_URL} className="btn btn-primary">
+                <ClipboardList size={18} aria-hidden />
+                Register your interest
+              </a>
               {brand.whatsappCorporateUrl && (
-                <a href={brand.whatsappCorporateUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                <a href={brand.whatsappCorporateUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                   <MessageCircle size={18} aria-hidden />
-                  Enter your company
+                  WhatsApp us
                 </a>
               )}
               {brand.email && (

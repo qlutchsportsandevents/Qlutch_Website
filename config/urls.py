@@ -18,6 +18,7 @@ urlpatterns = [
     path("m/", include("matches.public_urls")),
     path("t/", include("tournaments.urls")),
     path("staff/", include("tournaments.staff_urls")),
+    path("", include("corporate.urls")),
     path("", include("accounts.urls")),
     path("", include("teams.urls")),
     path("", include("core.urls")),

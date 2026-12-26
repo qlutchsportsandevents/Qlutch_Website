@@ -20,6 +20,14 @@
       "destination": "https://qlutch-django.vercel.app/captain/"
     },
     {
+      "source": "/corporate",
+      "destination": "https://qlutch-django.vercel.app/corporate/"
+    },
+    {
+      "source": "/corporate/:path(.*)",
+      "destination": "https://qlutch-django.vercel.app/corporate/:path"
+    },
+    {
       "source": "/live/:path(.*)",
       "destination": "https://qlutch-django.vercel.app/live/:path"
     },

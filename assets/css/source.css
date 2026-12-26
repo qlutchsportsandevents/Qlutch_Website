@@ -421,6 +421,53 @@
     @apply size-5 shrink-0 accent-papaya;
   }
 
+  /* --- The company form (corporate/form.html): numbered questions. The number lights up
+     once its question is answered; "Not this time" hides the rest and the count closes up. */
+  .company-form {
+    counter-reset: ask;
+  }
+  .ask {
+    @apply min-w-0;
+    counter-increment: ask;
+  }
+  .ask legend {
+    @apply mb-4 grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline text-xl font-semibold text-balance;
+  }
+  .ask legend::before {
+    @apply text-3xl leading-none text-steel/40;
+    content: counter(ask);
+    font-style: italic;
+    font-weight: 800;
+    font-stretch: 70%;
+    transition: color 160ms;
+  }
+  .ask:has(input:checked) legend::before,
+  .ask:has(.input:not(:placeholder-shown)) legend::before {
+    @apply text-steel;
+  }
+  .company-form:has([name="taking_part"][value="no"]:checked) .if-playing {
+    display: none;
+  }
+  textarea.input {
+    @apply h-auto py-3;
+  }
+  .input[aria-invalid="true"] {
+    @apply ring-leather;
+  }
+
+  .reply summary {
+    list-style: none;
+  }
+  .reply summary::-webkit-details-marker {
+    display: none;
+  }
+  .reply-arrow {
+    transition: transform 160ms var(--ease-out-snap);
+  }
+  .reply[open] .reply-arrow {
+    transform: rotate(180deg);
+  }
+
   /* --- Tabs: Summary / Scorecard / Overs, Fixtures / Table / Leaders ----------------- */
   .tabs {
     @apply flex gap-1 overflow-x-auto border-b border-steel/10;

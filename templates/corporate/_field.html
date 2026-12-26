@@ -1,0 +1,6 @@
+{# One text box: field, label, and an optional note. #}
+<div class="grid content-start gap-1.5">
+  <label for="{{ field.id_for_label }}" class="text-sm font-medium text-steel/80">{{ label }}{% if optional %} <span class="font-normal text-steel/60">(optional)</span>{% endif %}</label>
+  {{ field }}
+  {% include "corporate/_error.html" %}
+</div>

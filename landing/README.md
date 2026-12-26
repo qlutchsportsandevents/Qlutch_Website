@@ -28,6 +28,7 @@ Everything the page says is in **`content/site.ts`**. You never need to touch th
 | Marquee words and figures | `marquee` (figure: batsman, bowler, smash, kick, spike) | — |
 | What we do (tournaments, corporate events) | `about.offers` | — |
 | February corporate tournament (first section) | `corporate` (`facts`: fill in dates and venue once fixed) | "To be announced" |
+| The form behind "Register your interest" | not here: in the Django app, `corporate/event.py` (name, reply-by date) and `corporate/models.py` (the answers to pick from) | — |
 | Other dates, listed under it | `fixtures` | list hidden |
 | Past tournaments: photos, facts, results | `season1`, `season2` (tabs are listed in `PastTournaments.tsx`) | — |
 | Goal and pillars | `goal` | — |

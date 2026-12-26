@@ -4,6 +4,7 @@
 {% block heading %}Tournaments{% endblock %}
 {% block main %}
   <a href="{% url 'staff:tournament_new' %}" class="btn btn-primary">New tournament</a>
+  <div class="mt-3 flex flex-wrap gap-2"><a href="{% url 'corporate:replies' %}" class="chip h-11 flex-none px-4">Company replies</a></div>
   <ul class="mt-5 grid gap-2">
     {% for t in tournaments %}
       <li><a href="{% url 'staff:tournament' t.slug %}" class="row-btn py-3">

@@ -1,0 +1,66 @@
+{% extends "staff/layout.html" %}
+{% block title %}Company replies · Qlutch staff{% endblock %}
+{% block heading %}Company replies{% endblock %}
+{% block kicker %}{{ event.NAME }}, {{ event.MONTH }}{% endblock %}
+{% block page %}
+<section class="grid gap-2 sm:max-w-xl">
+  <label for="form-link" class="text-sm font-medium text-steel/80">The link to send to companies</label>
+  <input id="form-link" class="input" readonly value="{{ form_url }}" onfocus="this.select()">
+</section>
+
+{% if not any %}
+<p class="mt-8 rounded-[3px] bg-panel px-4 py-6 text-steel/70">No replies yet. They show up here as companies send them.</p>
+{% else %}
+<div class="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+  <aside class="grid content-start gap-4 sm:grid-cols-2 lg:order-last lg:grid-cols-1">
+    <section class="panel px-4 py-4 sm:col-span-2 lg:col-span-1">
+      <p class="display text-4xl">{{ totals.yes }} said yes</p>
+      <p class="mt-2 text-sm text-steel/70">{% if totals.yes %}{% if totals.at_least %}At least {% endif %}{{ totals.teams }} team{{ totals.teams|pluralize }}. {% endif %}{{ totals.maybe }} maybe, {{ totals.no }} not this time.</p>
+    </section>
+    {% include "corporate/_tally.html" with title="Preferred day" rows=totals.days note=True %}
+    {% include "corporate/_tally.html" with title="Pitch" rows=totals.surfaces %}
+    {% include "corporate/_tally.html" with title="Ground" rows=totals.grounds %}
+  </aside>
+
+  <section class="min-w-0" aria-label="Replies">
+    <div class="flex flex-wrap items-center gap-2">
+      {% for value, name, count in filters %}<a href="{% url 'corporate:replies' %}{% if value %}?show={{ value }}{% endif %}" class="chip flex-none px-4 {% if value == chosen %}!bg-steel !text-carbon{% endif %}"{% if value == chosen %} aria-current="page"{% endif %}>{{ name }} {{ count }}</a>{% endfor %}
+    </div>
+    <ul class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
+      {% for r in replies %}
+      <li><details class="reply panel">
+        <summary class="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-3">
+          <span class="min-w-0"><span class="block font-semibold [overflow-wrap:anywhere]">{{ r.company }}</span><span class="block text-sm text-steel/65">{{ r.get_taking_part_display }}</span></span>
+          <span class="flex shrink-0 items-center gap-3 text-sm text-steel/70">{{ r.get_status_display }}<svg viewBox="0 0 20 20" class="reply-arrow size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></span>
+        </summary>
+        <div class="border-t border-steel/8 px-4 py-4">
+          <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 [&_dd]:[overflow-wrap:anywhere] [&_dt]:text-steel/60">
+            <div><dt>Contact person</dt><dd>{{ r.contact_name }}</dd></div>
+            {% if r.team_name %}<div><dt>Team name</dt><dd>{{ r.team_name }}</dd></div>{% endif %}
+            {% if r.phone %}<div><dt>Phone</dt><dd><a href="tel:{{ r.phone }}" class="underline">{{ r.phone }}</a></dd></div>{% endif %}
+            {% if r.email %}<div><dt>Email</dt><dd><a href="mailto:{{ r.email }}" class="underline">{{ r.email }}</a></dd></div>{% endif %}
+            {% if r.day %}<div><dt>Preferred day</dt><dd>{{ r.get_day_display }}</dd></div>{% endif %}
+            {% if r.surface %}<div><dt>Pitch</dt><dd>{{ r.get_surface_display }}</dd></div>{% endif %}
+            {% if r.ground %}<div><dt>Ground</dt><dd>{{ r.get_ground_display }}</dd></div>{% endif %}
+            <div><dt>Replied</dt><dd>{{ r.created_at|date:"j M Y, g:i A" }}{% if r.is_late %} (late){% endif %}</dd></div>
+            {% if r.suggestion %}<div class="sm:col-span-2"><dt>Suggestions</dt><dd class="whitespace-pre-line">{{ r.suggestion }}</dd></div>{% endif %}
+          </dl>
+          <div class="mt-5 flex flex-wrap items-end gap-3">
+            <form method="post" action="{% url 'corporate:status' r.pk %}" class="flex flex-1 items-end gap-2 sm:flex-none">
+              {% csrf_token %}<input type="hidden" name="show" value="{{ chosen }}">
+              <div class="grid min-w-0 flex-1 gap-1.5 sm:w-44"><label for="status-{{ r.pk }}" class="text-sm text-steel/60">Status</label>
+              <select id="status-{{ r.pk }}" name="status" class="input">{% for value, name in statuses %}<option value="{{ value }}"{% if value == r.status %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+              <button class="btn btn-secondary btn-inline">Save</button>
+            </form>
+            {% if r.whatsapp %}<a href="https://wa.me/{{ r.whatsapp }}" target="_blank" rel="noopener" class="btn btn-secondary btn-inline">WhatsApp</a>{% endif %}
+          </div>
+        </div>
+      </details></li>
+      {% empty %}<li class="rounded-[3px] bg-panel px-4 py-6 text-sm text-steel/70">No replies with this status.</li>{% endfor %}
+    </ul>
+    <p class="mt-4 text-sm text-steel/60">Set aside is for duplicates and spam. Those aren't counted in the totals.</p>
+    <a href="{% url 'corporate:download' %}" class="btn btn-secondary btn-inline mt-5">Download for Excel</a>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
