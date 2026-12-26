@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ tournament.name }} · Qlutch{% endblock %}
+{% block description %}<meta name="description" content="{{ tournament.name }}: fixtures, results, points table and leading players. Run by Qlutch in Chennai.">{% endblock %}
 {% block hx_headers %}{% endblock %}
 {% block body %}
 {% include "site/_header.html" with viewer=user %}

@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   title,
   description,
   applicationName: "Qlutch",
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Qlutch",
