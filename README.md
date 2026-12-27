@@ -4,13 +4,14 @@
 
 <h1 align="center">Qlutch</h1>
 
-<p align="center"><b>Box-cricket tournaments in Chennai, scored ball by ball and followed live.</b></p>
+<p align="center"><b>Score box-cricket and other sports ball by ball, and follow them live.</b></p>
 
-Qlutch started as the platform behind Qlutch's own box-cricket tournaments. It now also scores
-badminton, pickleball, volleyball and football, for other organisers and for matches between
-friends. A scorer records every ball, rally or goal on a phone, even with no signal. Every page
-shows figures replayed from that log: live scores, scorecards, points tables, leaderboards and
-awards. Fans and players follow along from links shared on WhatsApp.
+Qlutch is a website and app for running sports tournaments. It started with box-cricket
+tournaments in Chennai. It now also works for badminton, pickleball, volleyball and football.
+
+A scorer records every ball, rally or goal on a phone. It still works with no signal, and it
+catches up once the connection is back. Every page shows the live score, scorecards, points
+tables, leaderboards and awards. Fans can follow along from a link shared on WhatsApp.
 
 <p align="center">
   <img src="docs/screenshots/home-laptop.png" alt="Home page on a laptop: the live timing tower and the featured live match" width="780">
@@ -18,216 +19,183 @@ awards. Fans and players follow along from links shared on WhatsApp.
   <img src="docs/screenshots/home-phone.png" alt="Home page on a phone" width="190">
 </p>
 
-## Features
+## What you can do
 
-- **Live match pages**: a timing tower of every match, a live score that updates every few
-  seconds, the batters at the crease, and this over's balls. There is also a full scorecard
-  and an over-by-over view.
-- **Tournaments**: registrations, fixtures (round robin, groups and knockouts, straight
-  knockouts), points tables with net run rate, leaderboards and end-of-tournament awards
-  including an MVP.
-- **Scorer**: a simple one-handed run pad with box-cricket rules (short overs, retire at
-  runs, last batter bats alone, consecutive-over limits), undo, and offline scoring that
-  syncs later. It installs as an app.
-- **Accounts and teams**: Google sign-in, player pages with career figures, teams with
-  WhatsApp invite links, and a captain's playing XI.
-- **Staff tools** at `/staff/` to run a tournament end to end, in any of the five sports.
-- **Other organisers**: Qlutch adds them at `/staff/organisers/`. They run their own tournaments,
-  see nobody else's, and have a public page at `/o/<slug>/`.
-- **Android app** in [`mobile/`](mobile/README.md): scores every sport offline first, and puts quick
-  matches online at a private link, `/x/<code>/`.
+- **Watch live matches.** See every match at a glance, a score that updates every few
+  seconds, the batters at the crease, and the balls of the current over. You can also open
+  the full scorecard or the over-by-over view.
+- **Run a tournament.** Take registrations, make fixtures (round robin, groups and
+  knockouts, or a straight knockout), and keep points tables with net run rate. Leaderboards
+  and awards at the end include a Player of the Tournament.
+- **Score a match.** The scorer is a simple pad made for box cricket. It knows the rules,
+  like short overs, retiring at a set number of runs, and the last batter batting alone. You
+  can undo a ball, and scoring works offline.
+- **Sign in and make teams.** Sign in with Google, make a team, and invite players with a
+  WhatsApp link. Captains pick the playing XI. Every player gets a page with their stats.
+- **Organisers.** Staff can run a tournament from start to finish at `/staff/`. Other
+  organisers get their own space at `/staff/organisers/`. They only see their own
+  tournaments, and each one has a public page.
+- **Android app.** The app is in [`mobile/`](mobile/README.md). It scores matches offline
+  first. Quick matches can be shared online with a private link.
 
 <p align="center">
   <img src="docs/screenshots/scorecard-laptop.png" alt="Scorecard with batting and bowling side by side" width="49%">
   <img src="docs/screenshots/leaders-laptop.png" alt="Tournament leader boards" width="49%">
 </p>
 
-## Tech stack
+## What it is built with
 
-Django 5.2 · HTMX 2 · Tailwind CSS 4 · PostgreSQL 16 · Django REST Framework ·
-django-allauth (Google) · a pure-Python scoring engine with a JavaScript twin for offline
-scoring. Python 3.13, managed with [uv](https://docs.astral.sh/uv/).
+- **Backend:** Django 5.2, Django REST Framework and PostgreSQL 16
+- **Frontend:** HTMX 2 and Tailwind CSS 4
+- **Sign-in:** Google, through django-allauth
+- **Scoring:** a Python scoring engine, with a JavaScript copy so the scorer works offline
+- **Python:** 3.13, managed with [uv](https://docs.astral.sh/uv/)
 
-The look ("Pit Wall": carbon black, brushed chrome and one orange live signal, set in
-Saira) is documented in [DESIGN.md](DESIGN.md); the product context is in
-[PRODUCT.md](PRODUCT.md) and the build plan in [docs/PLAN.md](docs/PLAN.md).
+The look and feel is described in [DESIGN.md](DESIGN.md). The product details are in
+[PRODUCT.md](PRODUCT.md), and the build plan is in [docs/PLAN.md](docs/PLAN.md).
 
-## Quick start
+## Getting started
 
-You need [uv](https://docs.astral.sh/uv/) and Docker (for Postgres).
+You need [uv](https://docs.astral.sh/uv/) and [Docker](https://www.docker.com/) (for the
+database).
 
 ```bash
-uv sync                                   # Python 3.13 and dependencies
-docker compose up -d db                   # Postgres 16 on localhost:5433
-cp .env.example .env
-uv run python manage.py migrate
-uv run python manage.py tailwind build
-uv run python manage.py seed_demo         # DEBUG only: a demo tournament, teams and matches
-uv run python manage.py runserver 8010
+uv sync                                   # install Python 3.13 and the packages
+docker compose up -d db                   # start Postgres on localhost:5433
+cp .env.example .env                      # make your settings file
+uv run python manage.py migrate           # set up the database
+uv run python manage.py tailwind build    # build the styles
+uv run python manage.py seed_demo         # add a demo tournament, teams and matches (debug only)
+uv run python manage.py runserver 8010    # start the site
 ```
 
-Open http://localhost:8010. Health check: http://localhost:8010/healthz/.
+Then open http://localhost:8010. The health check is at http://localhost:8010/healthz/.
 
-The demo scorer and staff logins are in `core/management/commands/seed_demo.py`. Use
-"Staff sign-in with a password" on `/accounts/login/`. Google sign-in needs
-`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (see `.env.example`).
+To log in as a demo staff member, go to `/accounts/login/` and choose **Staff sign-in with a
+password**. The demo logins are in `core/management/commands/seed_demo.py`. To use Google
+sign-in, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env`. The file
+`.env.example` shows how.
 
-## Tests and lint (same as CI)
+## Running the tests
+
+These are the same checks that run in CI:
 
 ```bash
-uv run ruff check . && uv run ruff format --check .
-uv run pytest --cov
+uv run ruff check . && uv run ruff format --check .      # style check
+uv run pytest --cov                                      # all tests with coverage
 uv run pytest scoring/tests --cov=scoring --cov-branch --cov-fail-under=100
-uv run playwright install chromium   # once
-uv run pytest e2e                    # a full match on a 375 px phone, and an offline drill (needs tailwind build)
+uv run playwright install chromium                       # only needed once
+uv run pytest e2e                                        # full match on a phone, plus an offline test
 ```
 
-## Feature reference
+The end-to-end tests need the Tailwind build from the setup steps.
+
+## How the main parts work
 
 ### Scoring a match
 
-Sign in at `/accounts/login/` with the demo scorer (email and password are in
-`core/management/commands/seed_demo.py`), then open `/score/`. A match goes squads → toss →
-openers and bowler → the run pad. Wicket, extras, retirements and penalties sit in the pad's
-sheets; the ball that ends an innings or the match asks for a confirm. Undo removes the last
-ball, even after the result. Admins can score any match; others need a `ScorerAssignment`.
+Log in with a scorer account, then open `/score/`. Pick the squads, the toss, the openers and
+the bowler, and then score the balls. Wickets, extras, retirements and penalties are in the
+pad's sheets. The ball that ends an innings or the match asks you to confirm. **Undo** takes
+back the last ball, even after the result. Admins can score any match. Anyone else needs to
+be added as a scorer for that match.
 
 ### Public match pages
 
-Anyone can open `/` (live, upcoming and recent matches) and, for each match, `/m/<id>/`
-(live summary), `/m/<id>/scorecard/` and `/m/<id>/overs/`. Private tournaments are hidden.
+Anyone can open `/` to see live, upcoming and recent matches. Each match has a summary at
+`/m/<id>/`, a scorecard at `/m/<id>/scorecard/` and an overs view at `/m/<id>/overs/`.
+Private tournaments are hidden.
 
-- Every number comes from the engine's replay of the ball log (`matches/public.py`), the
-  same state the scorer screen uses.
-- The live summary re-requests `/m/<id>/live/` every 4 s while the match is live (only when
-  the tab is visible). Each page's ETag is the match `version`, so an unchanged match
-  answers `304` with no body after one small query. `static/js/live.js` skips no-change
-  swaps and reads the new score to screen readers.
-- The rendered live fragment is also cached per match version (default local-memory
-  cache). The cache key and the ETag also carry a release fingerprint of the public
-  templates and built CSS (`matches.public.release()`), so a deploy never serves old markup.
-  Restart `runserver` after editing `templates/spectator/_live.html`.
+- Every number comes from replaying the list of balls, so the public page and the scorer
+  always show the same thing.
+- While a match is live, the page refreshes every 4 seconds, but only when the tab is open.
+  If nothing has changed, the server sends back a short "no change" reply to save data.
 
 ### Running a tournament
 
-Staff (`is_staff`, or the "Qlutch admin" group) manage tournaments at `/staff/`. The demo
-staff login is in `core/management/commands/seed_demo.py`; `seed_demo` also adds two teams
-nobody has entered, so there are four to play with.
+Staff open `/staff/` to manage tournaments. The demo staff login is in `seed_demo.py`, and
+that command also adds two extra teams so there are four to play with.
 
-1. **New tournament**: details, format and rules.
-2. **Teams**: enter teams, withdraw them, mark the fee paid or waived, and trim
-   each tournament squad.
-3. **Fixtures**: round robin (optionally with a final, semis or quarters), groups +
-   knockouts, or a seeded straight knockout for up to 32 teams, with byes when they don't fill
-   the draw. Set a first start time and a gap to schedule
-   everything. Fixtures can be made again until the first toss.
-4. **Each match**: add scorers by email, change teams, time or venue, swap sides, or move
-   it earlier or later. All of it locks at the toss.
+1. **New tournament:** set the details, format and rules.
+2. **Teams:** add or withdraw teams, mark fees as paid or waived, and set each squad.
+3. **Fixtures:** make the matches. You can set a start time and the gap between matches to
+   schedule them all at once. You can make fixtures again until the first toss.
+4. **Each match:** add scorers by email, change teams, time or venue, or move a match. Everything
+   locks at the toss.
 
-**Other sports.** `sports/` holds the engines for badminton, pickleball, volleyball (one rally
-engine) and football. Their matches are `MatchEvent` rows, replayed by `matches/sport_io.py`, and
-scored only in the app. The app's engines (`mobile/src/engine/`) must give the same answers:
-`sports/tests/make_vectors.py` writes shared test matches that both sides run.
+Knockout slots show where they come from, like "A1" or "Winner SF1". They fill in by
+themselves when the group games or earlier rounds finish.
 
-Knockout slots show their source ("A1", "League #2", "Winner SF1") and fill in by
-themselves when the groups or feeder matches finish, from `recompute_match` via
-`tournaments.services.fill_placeholders`. They empty again if a result is undone before
-the knockout starts. The public page is `/t/<slug>/` (hidden while in draft).
+**Other sports.** The engines for badminton, pickleball, volleyball and football live in
+`sports/`. The Android app uses the same rules, and `sports/tests/make_vectors.py` writes
+test matches that both the app and the website must score the same way.
 
 ### Tables, leaders and awards
 
-- **Points table** `/t/<slug>/table/`: from `TeamStanding`, rebuilt by `recompute_match`
-  whenever a group match finishes or one of its balls is edited, and when the points
-  system changes. NRR is runs per over scored minus runs per over conceded; a side bowled
-  out is charged its full overs. Teams that go through (read from the knockout
-  placeholders) have their position in orange, with a dashed cut line under the last one.
-- **Leaders** `/t/<slug>/leaders/`: `stats/leaderboards.py`, summed from
-  `PlayerMatchStats` (super overs excluded). Strike rate and economy only list players
-  over the tournament's minimum balls (`min_balls_for_strike_rate` / `_economy`).
-- **Awards** `/staff/t/<slug>/awards/`: "Close tournament" marks it completed and
-  computes Player of the Tournament (MVP), Top batter (runs), Top bowler (wickets) and
-  Best fielder (catches + stumpings + run outs) in `tournaments/awards.py`. Staff can give
-  any award to someone else with a reason; re-closing keeps overrides.
-- **MVP points** `/staff/t/<slug>/mvp/`: edit the weights; saving re-scores every match
-  already played.
+- **Points table** at `/t/<slug>/table/`. It updates when a group match finishes or when a
+  ball is edited. Teams that go through to the knockouts are highlighted.
+- **Leaders** at `/t/<slug>/leaders/`. It shows top runs, wickets and more. Strike rate and
+  economy only count players who have faced or bowled the minimum number of balls.
+- **Awards** at `/staff/t/<slug>/awards/`. Closing a tournament works out Player of the
+  Tournament, Top batter, Top bowler and Best fielder. Staff can give an award to someone
+  else and add a reason.
+- **MVP points** at `/staff/t/<slug>/mvp/`. You can change the points system, and saving
+  re-scores every match already played.
 
 ### Accounts and teams
 
-- **Sign in** at `/accounts/login/`. Players use **Continue with Google** (django-allauth;
-  basic `profile`/`email` scopes). Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in
-  `.env` (see `.env.example` for the redirect URI). Without them the page says Google
-  isn't set up. A folded "Staff sign-in with a password" form stays for staff and the demo
-  accounts in `seed_demo.py`; there is no password sign-up.
-- **`/me/`**: your profile (name, private phone, role, area), your teams, matches whose XI
-  you pick as captain, and links to scoring and staff pages. A profile is made on first
-  sign-in.
-- **`/p/<slug>/`**: public player page with Qlutch career figures. The phone shows only to
-  the player, staff, and captains of a team the player is in (`core.permissions.can_see_phone`).
-- **Teams**: `/teams/new/` (you become captain), `/teams/<slug>/` (public),
-  `/teams/<slug>/manage/` (captain: invite link with a WhatsApp share button, roles,
-  hand over captaincy, remove players). A new link turns the old one off. Joining is
-  `/join/<token>/`, after signing in.
-- **Tournament entry** (`/captain/`, `tournaments/journey.py`): sign in, name the team, spin.
-  A captain takes a place at once (`services.captain_register`) while entries are open and
-  the fixtures aren't made: one team each, up to the tournament's limit. Staff mark the fee
-  paid and can withdraw a team, which frees its place. Players can be added and removed
-  until the tournament is closed; its squad follows the team.
-- **Emails** (`tournaments/alerts.py`): Qlutch hears about each new team, and a captain
-  hears that they are in and which group they start in. Set `QLUTCH_EMAIL` and
-  `QLUTCH_EMAIL_PASSWORD` (a Gmail app password); `QLUTCH_ALERT_EMAILS` names who hears.
-  Without them nothing is sent.
-- **Captain's XI**: `/m/<id>/squad/` until the toss. Players who haven't signed in are
-  listed and can't be picked (`select_squad` refuses them too).
-- **API**: `POST /api/v1/auth/google/` with `{"id_token": ...}` from Sign in with Google
-  returns `{access, refresh, user}`; `POST /api/v1/auth/refresh/` renews. Accepted client
-  ids come from `GOOGLE_ID_TOKEN_AUDIENCES` (defaults to `GOOGLE_CLIENT_ID`).
+- **Sign in** at `/accounts/login/` with Google. A profile is made the first time you sign in.
+- **Your page** at `/me/` shows your profile, your teams and the matches where you pick the
+  playing XI.
+- **Player pages** at `/p/<slug>/` show career stats. Only the player, staff and their
+  captains can see a phone number.
+- **Teams:** create one at `/teams/new/`. The captain can invite players with a link, which
+  has a WhatsApp share button. A new invite link cancels the old one.
+- **Tournament entry** at `/captain/`: sign in, name your team, and you get a place while
+  entries are open.
+- **Emails:** Qlutch emails the organiser about each new team, and captains get an email
+  when they are in. This needs `QLUTCH_EMAIL`, `QLUTCH_EMAIL_PASSWORD` and
+  `QLUTCH_ALERT_EMAILS` in `.env`. Without them, no emails are sent.
 
 ### Offline scoring
 
-- The scorer keeps working with no signal. Taps are saved on the phone (IndexedDB) and
-  sent in order when the signal returns; a strip at the top says how many are waiting.
-  Reloading the page with no signal works once the match has been opened online.
-- Offline you can score deliveries, wickets and extras, pick batters and bowlers, and
-  undo. Retire, penalty, bowler change and starting the next innings need a signal.
-- If the server refuses a waiting ball (someone else scored, or the ball isn't legal),
-  syncing stops and the scorer can discard the waiting balls and reload.
-- Qlutch installs as an app ("Add to Home Screen"); it opens on `/score/`.
-- **API** (session or JWT, scorers only): `GET /api/v1/matches/<id>/scoring/`,
-  `POST /api/v1/matches/<id>/balls/` `{id, expected_seq, event, recorded_at}`,
-  `POST /api/v1/matches/<id>/undo/` `{ball_id}`. Resending any of them is harmless.
-- The JS engine (`static/js/scoring-engine.js`) is tested against the Python engine with
-  Node: `uv run pytest matches/tests/test_offline_parity.py` (skipped without `node`).
+- The scorer keeps working with no signal. Each tap is saved on the phone and sent in order
+  when the signal comes back. A bar at the top shows how many taps are waiting.
+- Offline you can score balls, wickets and extras, pick players and undo. Retirements,
+  penalties, bowler changes and starting a new innings need a signal.
+- If the server rejects a waiting ball (for example, someone else already scored it), syncing
+  stops. The scorer can then throw away the waiting balls and reload.
+- Qlutch can be added to your home screen as an app. It opens on `/score/`.
 
 ## Project layout
 
-| Path | What |
+| Folder | What is in it |
 |---|---|
-| `config/` | Settings (`base`, `dev`, `test`, `prod`), URLs, WSGI/ASGI |
-| `core/` | Health check, home page, `Sport`, timestamp/slug base models, `AuditLog` |
-| `accounts/` | Email `User`, `PlayerProfile`; Google sign-in adapters, `/me/`, `/p/<slug>/` |
-| `teams/` | `Team`, `TeamMembership` (one active captain), `TeamInvite`; `services.py` and the team pages |
-| `tournaments/` | `Tournament`, `TournamentRules` (mirrors `scoring.Rules`), registrations, stages, groups, awards; `services.py` (registrations, fixtures, placeholders, scorers), `awards.py`, `tables.py` and the `/staff/` pages |
-| `matches/` | `Match`, squads, scorers, the `Ball` log. **`services.py` is the only write path** |
-| `api/` | DRF `/api/v1/`: Google ID token → JWT exchange; scoring sync for the offline scorer |
-| `stats/` | Cached innings summaries, player match stats, points tables; `leaderboards.py`; `rebuild_stats` command |
-| `scoring/` | **Pure-Python scoring engine.** No Django imports. 100% branch coverage enforced in CI |
-| `templates/`, `static/`, `assets/css/` | Templates, static files, Tailwind source |
+| `config/` | Settings, URLs and the server entry points |
+| `core/` | Health check, home page, sports, and shared base models |
+| `accounts/` | Users, player profiles, Google sign-in and profile pages |
+| `teams/` | Teams, memberships and invite links |
+| `tournaments/` | Tournaments, registrations, fixtures, tables, awards and the `/staff/` pages |
+| `matches/` | Matches, squads, scorers and the ball log. All writes go through `services.py` |
+| `api/` | The `/api/v1/` endpoints, including the sign-in and the offline scoring sync |
+| `stats/` | Saved stats, points tables and leaderboards |
+| `scoring/` | The cricket scoring engine. It is plain Python with no Django, and tests cover 100% of it |
+| `sports/` | Scoring for badminton, pickleball, volleyball and football |
+| `templates/`, `static/`, `assets/css/` | Pages, files for the browser, and the styles |
 
-## Rebuilding cached stats
+## Rebuilding saved stats
 
-Everything in `stats/` (and each match's status and result) is derived from the ball log:
+All the saved stats come from the list of balls. If they ever look wrong, rebuild them:
 
 ```bash
-uv run python manage.py rebuild_stats            # everything
-uv run python manage.py rebuild_stats --match 12 # one match and its points table
+uv run python manage.py rebuild_stats            # rebuild everything
+uv run python manage.py rebuild_stats --match 12 # rebuild one match and its points table
 ```
 
-## Scoring engine in one paragraph
+## How the cricket scoring works
 
-Every ball is a `BallEvent`. `replay(setup, events)` folds them into a `MatchState`
-(scorecards, partnerships, fall of wickets, over-by-over). `apply(state, event)` is the
-strict write path and raises `ScoringError(code, message)` for anything the laws or the
-match rules forbid. Undo = replay without the last event; editing a past ball = replace
-it and replay. Rules live in `scoring/rules.py` (`Rules` plus the law sets); results in
-`result.py`; NRR and points tables in `standings.py`; fixtures in `fixtures.py`; MVP
-points in `mvp.py`.
+Every ball is saved as an event. The engine replays those events to build the match state,
+which holds the scorecards, partnerships, fall of wickets and over-by-over view. To add a ball,
+the engine checks it against the cricket laws and the match rules first, and rejects anything
+that is not allowed. To undo a ball, the engine replays the events without the last one. To
+fix an old ball, you replace it and replay again. The rules are in `scoring/rules.py`.
