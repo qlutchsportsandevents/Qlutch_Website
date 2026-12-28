@@ -29,7 +29,11 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title, description },
   icons: {
-    icon: [{ url: "/brand/favicon-32.png", sizes: "32x32" }],
+    // The large one is for Google's search results, which ask for more than 48x48.
+    icon: [
+      { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
     apple: "/brand/apple-touch-icon.png",
   },
 };
