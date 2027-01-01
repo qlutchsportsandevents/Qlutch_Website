@@ -17,9 +17,9 @@ def company_replied(reply: CompanyReply, *, changed: bool) -> None:
         ("Taking part", reply.get_taking_part_display()),
         ("Contact", ", ".join(filter(None, [reply.contact_name, reply.phone, reply.email]))),
         ("Team name", reply.team_name),
-        ("Preferred day", reply.get_day_display()),
-        ("Pitch", reply.get_surface_display()),
-        ("Ground", reply.get_ground_display()),
+        ("Preferred day", "; ".join(reply.day_names)),
+        ("Pitch", "; ".join(reply.surface_names)),
+        ("Ground", "; ".join(reply.ground_names)),
         ("Suggestions", reply.suggestion),
     ]
     lines = [

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{# Pages sent to companies. The header is only the logo: there's nothing here to sign in to. #}
+{# Pages sent to companies. No sign-in in the header: they don't need one. #}
 {% block head_extra %}
   <meta name="description" content="Six quick questions about the {{ event.NAME }}, {{ event.MONTH }}. No sign-in.">
   <meta property="og:type" content="website">
@@ -13,11 +13,13 @@
 {% block hx_headers %}{% endblock %}
 {% block body %}
 <header class="site-header">
-  <div class="mx-auto flex h-16 max-w-6xl items-center px-4 lg:px-8">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 lg:px-8">
     <a href="{{ landing_url }}" class="-ml-1 flex items-center gap-2.5 rounded-[3px]" aria-label="Qlutch home">
       <img src="{% static 'brand/qlutch-mark-alpha.png' %}" alt="" width="355" height="132" class="h-7 w-auto lg:h-8">
-      <span class="display chrome text-[26px] lg:text-[30px]" aria-hidden="true">Qlutch</span>
+      <span class="display chrome hidden text-[26px] sm:inline lg:text-[30px]" aria-hidden="true">Qlutch</span>
     </a>
+    {# A new tab, so nobody loses a half-filled form. #}
+    <a href="{{ landing_url }}" target="_blank" rel="noopener" class="flex min-h-11 items-center text-right text-[13px] leading-tight font-semibold text-steel/80 underline hover:text-steel sm:text-sm">Click here to know more about us</a>
   </div>
 </header>
 {% block page %}{% endblock %}

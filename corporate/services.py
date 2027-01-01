@@ -55,8 +55,9 @@ def set_status(reply: CompanyReply, status: str, *, by) -> None:
 
 
 def _ranked(options, answers: list[str]) -> list[dict]:
-    """Most wanted first. Equal counts share a position."""
-    rows = [{"name": name, "count": answers.count(code)} for code, name in options]
+    """Most wanted first. Equal counts share a position. A company may count for several."""
+    picked = [a.split(",") for a in answers]
+    rows = [{"name": name, "count": sum(code in p for p in picked)} for code, name in options]
     rows.sort(key=lambda r: -r["count"])
     for row in rows:
         row["position"] = 1 + sum(r["count"] > row["count"] for r in rows)
@@ -69,18 +70,19 @@ def totals(replies: list[CompanyReply]) -> dict:
     counted = [r for r in replies if r.status != Status.SET_ASIDE]
     said = {v: sum(r.taking_part == v for r in counted) for v in TakingPart.values}
     days = [r.day for r in counted]
-    either = days.count("weekend") + days.count("any")
+
+    def can_play(day: str) -> int:
+        """The answers overlap: someone happy with either day can play on both."""
+        return sum(not {day, "weekend", "any"}.isdisjoint(d.split(",")) for d in days)
+
     return {
         "replies": len(counted),
-        "yes": said["one"] + said["several"],
-        "teams": said["one"] + 2 * said["several"],
-        "at_least": said["several"] > 0,
+        "yes": sum(r.said_yes for r in counted),
         "maybe": said["maybe"],
         "no": said["no"],
         "days": _ranked(CompanyReply.Day.choices, days),
-        # The answers overlap: someone happy with either day can play on both.
-        "saturday": days.count("saturday") + either,
-        "sunday": days.count("sunday") + either,
+        "saturday": can_play("saturday"),
+        "sunday": can_play("sunday"),
         "surfaces": _ranked(CompanyReply.Surface.choices, [r.surface for r in counted]),
         "grounds": _ranked(CompanyReply.Ground.choices, [r.ground for r in counted]),
     }

@@ -33,16 +33,16 @@ def answers(**changes) -> dict:
         "contact_name": "Priya",
         "phone": "98765 43210",
         "email": "",
-        "taking_part": "one",
-        "day": "weekend",
-        "surface": "turf",
-        "ground": "sam",
+        "taking_part": "yes",
+        "day": ["saturday", "sunday"],
+        "surface": ["turf"],
+        "ground": ["sam", "other"],
         "suggestion": "Good umpires",
     } | changes
 
 
 def reply(**fields) -> CompanyReply:
-    base = {"company": "Acme", "contact_name": "Priya", "taking_part": "one"}
+    base = {"company": "Acme", "contact_name": "Priya", "taking_part": "yes"}
     return CompanyReply.objects.create(**base | fields)
 
 
@@ -54,11 +54,11 @@ def test_a_company_replies_without_an_account(client, django_capture_on_commit_c
     assert "Thanks, Acme Ltd" in page.content.decode()
     got = CompanyReply.objects.get()
     assert (got.phone, got.status) == ("+919876543210", "new")
-    assert (got.day, got.surface, got.ground) == ("weekend", "turf", "sam")
+    assert (got.day, got.surface, got.ground) == ("saturday,sunday", "turf", "sam,other")
     sent = mail.outbox[0]
     assert sent.to == settings.ALERT_EMAILS
     assert sent.reply_to == ["priya@acme.test"]
-    for said in ("both are fine", "Turf", "Sam Maidan", "Good umpires"):
+    for said in ("Saturday; Sunday", "Turf", "Sam Maidan; I'd prefer", "Good umpires"):
         assert said in sent.body
 
 
@@ -69,13 +69,13 @@ def test_sending_twice_changes_one_reply(client, django_capture_on_commit_callba
         client.post(FORM, data)
     assert len(mail.outbox) == 1  # nothing changed the second time
     with django_capture_on_commit_callbacks(execute=True):
-        client.post(FORM, data | {"taking_part": "several"})
-    assert CompanyReply.objects.get().taking_part == "several"
+        client.post(FORM, data | {"taking_part": "maybe"})
+    assert CompanyReply.objects.get().taking_part == "maybe"
     assert "changed its answers" in mail.outbox[1].body
 
 
-def test_not_this_time_drops_the_hidden_questions(client):
-    client.post(FORM, answers(taking_part="no", ground="nonsense"))
+def test_no_drops_the_hidden_questions(client):
+    client.post(FORM, answers(taking_part="no", ground=["nonsense"]))
     got = CompanyReply.objects.get()
     assert (got.day, got.surface, got.ground) == ("", "", "")
     assert got.suggestion == "Good umpires"
@@ -90,7 +90,8 @@ def test_not_this_time_drops_the_hidden_questions(client):
         ({"phone": "12345"}, "phone"),
         ({"email": "priya@"}, "email"),
         ({"taking_part": ""}, "taking_part"),
-        ({"day": "someday"}, "day"),
+        ({"taking_part": "several"}, "taking_part"),  # no longer offered
+        ({"day": ["saturday", "someday"]}, "day"),
         ({"surface": "ice"}, "surface"),
         ({"ground": "nonsense"}, "ground"),
         ({"suggestion": "x" * 1001}, "suggestion"),
@@ -175,23 +176,23 @@ def test_only_qlutch_sees_the_replies(client):
 
 
 def test_only_the_details_and_question_two_must_be_answered(client):
-    client.post(FORM, answers(day="", surface="", ground="", suggestion=""))
+    client.post(FORM, answers(day=[], surface=[], ground=[], suggestion=""))
     assert CompanyReply.objects.count() == 1
 
 
 def test_totals():
-    reply(day="saturday", surface="turf")
-    reply(taking_part="several", day="any", surface="turf")
+    reply(day="saturday,weekend", surface="turf")
+    reply(taking_part="several", day="any", surface="turf,matting")  # from the first version
     reply(taking_part="maybe", day="weekend", surface="mix")
     reply(taking_part="no")
     reply(day="sunday", surface="matting", status="set_aside")
     t = services.totals(list(CompanyReply.objects.all()))
-    assert (t["replies"], t["yes"], t["teams"], t["maybe"], t["no"]) == (4, 2, 3, 1, 1)
-    assert (t["saturday"], t["sunday"]) == (3, 2)
+    assert (t["replies"], t["yes"], t["maybe"], t["no"]) == (4, 2, 1, 1)
+    assert (t["saturday"], t["sunday"]) == (3, 3)
     assert [(r["name"], r["position"], r["count"]) for r in t["surfaces"]] == [
         ("Turf", 1, 2),
+        ("Matting", 2, 1),
         ("A mix of both", 2, 1),
-        ("Matting", 3, 0),
     ]
     assert not any(r["leads"] for r in t["grounds"])  # nobody has picked one
 
@@ -213,13 +214,13 @@ def test_staff_follow_up(client):
 
 
 def test_download_is_safe_to_open(client):
-    reply(company='=HYPERLINK("http://bad.test")', phone="+919876543210", ground="sumangali")
+    reply(company='=HYPERLINK("http://bad.test")', phone="+919876543210", ground="sam,sumangali")
     client.force_login(make_user(is_staff=True))
     text = client.get(reverse("corporate:download")).content.decode("utf-8-sig")
     row = next(iter(csv.DictReader(io.StringIO(text))))
     assert row["Company"].startswith("'=")
     assert row["Phone"] == "91 9876543210"
-    assert row["Ground"] == "Sumangali Reddy's"
+    assert row["Ground"] == "Sam Maidan; Sumangali Reddy's"
 
 
 def test_the_public_site_forwards_the_form():

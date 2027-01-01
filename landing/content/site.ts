@@ -199,13 +199,13 @@ export const site = {
       "Hi Qlutch, we have an idea for a sports event.\nCompany: \nOur idea: ",
     )}` as string | null,
     /**
-     * The live address, used for share previews. On Vercel this is filled in
-     * automatically from the domain Vercel gives the project; set it here once you
-     * have a custom domain (e.g. "https://qlutch.in").
+     * The live address, no slash at the end. Share previews, the sitemap and the address we
+     * ask Google to show all use it.
      */
-    siteUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000",
+    siteUrl:
+      process.env.NODE_ENV === "development"
+        ? "http://localhost:3000"
+        : "https://qlutchsportsandevents.in",
   },
 
   hero: {

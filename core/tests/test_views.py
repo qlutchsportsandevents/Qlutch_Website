@@ -95,3 +95,18 @@ def test_root_sends_people_to_the_landing_page(client, settings):
     assert client.get("/")["Location"] == "https://qlutch.example"
     settings.LANDING_URL = "/"
     assert client.get("/")["Location"] == "/live/"
+
+
+@pytest.mark.django_db
+def test_pages_name_one_address_for_search_engines(client):
+    """The same page answers on several hostnames; each must point at the public one."""
+    html = client.get(reverse("core:home"), {"utm_source": "x"}).content.decode()
+    assert '<link rel="canonical" href="https://qlutch.test/live/">' in html
+    assert html.count('<meta name="description"') == 1
+
+
+@pytest.mark.django_db
+def test_company_form_has_one_description(client):
+    html = client.get(reverse("corporate:form")).content.decode()
+    assert '<link rel="canonical" href="https://qlutch.test/corporate/">' in html
+    assert html.count('<meta name="description"') == 1

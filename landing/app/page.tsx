@@ -1,3 +1,4 @@
+import StructuredData from "@/components/seo/StructuredData";
 import Intro from "@/components/chrome/Intro";
 import Nav from "@/components/chrome/Nav";
 import ScrollProgress from "@/components/chrome/ScrollProgress";
@@ -20,6 +21,7 @@ import FinalCta from "@/components/sections/FinalCta";
 export default function Home() {
   return (
     <>
+      <StructuredData />
       <Intro />
       <ScrollProgress />
       <Cursor />

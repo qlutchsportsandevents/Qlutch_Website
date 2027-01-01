@@ -15,18 +15,18 @@ IF_PLAYING = ("day", "surface", "ground")
 
 class CompanyReplyForm(Styled, forms.ModelForm):
     taking_part = forms.ChoiceField(
-        choices=TakingPart.choices,
+        choices=[(t.value, t.label) for t in (TakingPart.YES, TakingPart.NO, TakingPart.MAYBE)],
         widget=forms.RadioSelect,
-        error_messages={"required": "Pick one, even if it's a maybe."},
+        error_messages={"required": "Pick one. If you aren't sure yet, pick Need time to confirm."},
     )
-    day = forms.ChoiceField(
-        choices=CompanyReply.Day.choices, widget=forms.RadioSelect, required=False
+    day = forms.MultipleChoiceField(
+        choices=CompanyReply.Day.choices, widget=forms.CheckboxSelectMultiple, required=False
     )
-    surface = forms.ChoiceField(
-        choices=CompanyReply.Surface.choices, widget=forms.RadioSelect, required=False
+    surface = forms.MultipleChoiceField(
+        choices=CompanyReply.Surface.choices, widget=forms.CheckboxSelectMultiple, required=False
     )
-    ground = forms.ChoiceField(
-        choices=CompanyReply.Ground.choices, widget=forms.RadioSelect, required=False
+    ground = forms.MultipleChoiceField(
+        choices=CompanyReply.Ground.choices, widget=forms.CheckboxSelectMultiple, required=False
     )
     suggestion = forms.CharField(
         max_length=1000,
@@ -98,5 +98,7 @@ class CompanyReplyForm(Styled, forms.ModelForm):
             # Those questions are hidden then, but may have been answered first.
             for name in IF_PLAYING:
                 self.errors.pop(name, None)
-                data[name] = ""
+                data[name] = []
+        for name in IF_PLAYING:
+            data[name] = ",".join(data.get(name, []))
         return data

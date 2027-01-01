@@ -23,7 +23,7 @@ if env("VERCEL", default=""):
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
 
-SITE_URL = env("SITE_URL", default="https://qlutch.vercel.app")
+SITE_URL = env("SITE_URL", default="https://qlutchsportsandevents.in")
 
 # Serverless: each request may land on a fresh instance, so don't hold connections open.
 # Use Neon's pooled connection string (host contains "-pooler") for DATABASE_URL.
