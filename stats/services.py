@@ -7,6 +7,7 @@ from django.db import transaction
 from accounts.models import PlayerProfile
 from matches.engine_io import match_state, result_for
 from matches.models import Innings, Match
+from matches.sport_io import sets_and_points
 from scoring import MatchState, ResultKind
 from scoring.mvp import MvpWeights, mvp_points
 from scoring.scorecard import dismissal_text, economy, overs_text, player_match_lines
@@ -17,6 +18,7 @@ from scoring.standings import (
     compute_standings,
     match_record,
 )
+from sports.tables import Result, table
 from tournaments.models import Group
 
 from .models import InningsSummary, PlayerMatchStats, TeamStanding
@@ -200,9 +202,60 @@ def table_record(match: Match) -> MatchRecord | None:
     return match_record(state, result)
 
 
+def sport_result(match: Match) -> Result:
+    """A finished match in any sport but cricket, for the league table."""
+    a, b = match.team_a_id, match.team_b_id
+    if match.result_type == Match.ResultType.NO_RESULT:
+        return Result(a, b, winner=None, counted=False)
+    if match.result_type == Match.ResultType.AWARDED:
+        return Result(a, b, winner=match.winner_id)
+    sets, points = sets_and_points(match)
+    return Result(a, b, winner=match.winner_id, score=points, sets=sets)
+
+
+def _rebuild_sport_standings(group: Group, rules) -> list[TeamStanding]:
+    teams = list(group.groupteam_set.order_by("seed", "id").values_list("team_id", flat=True))
+    results = [
+        sport_result(m) for m in group.matches.filter(status__in=FINAL_STATUSES).order_by("id")
+    ]
+    for r in results:
+        teams += [t for t in (r.a, r.b) if t not in teams]
+    rows = table(
+        teams,
+        results,
+        win=rules.points_win,
+        draw=rules.points_tie,
+        no_result=rules.points_no_result,
+        loss=rules.points_loss,
+        manual_order=group.manual_order or (),
+    )
+    group.standings.all().delete()
+    return TeamStanding.objects.bulk_create(
+        TeamStanding(
+            group=group,
+            team_id=r.team,
+            position=position,
+            played=r.played,
+            won=r.won,
+            lost=r.lost,
+            tied=r.drawn,
+            no_result=r.no_result,
+            points=r.points,
+            score_for=r.score_for,
+            score_against=r.score_against,
+            sets_for=r.sets_for,
+            sets_against=r.sets_against,
+        )
+        for position, r in enumerate(rows, start=1)
+    )
+
+
 @transaction.atomic
 def rebuild_standings(group: Group) -> list[TeamStanding]:
-    rules = group.stage.tournament.rules_or_default
+    tournament = group.stage.tournament
+    rules = tournament.rules_or_default
+    if not tournament.is_cricket:
+        return _rebuild_sport_standings(group, rules)
     teams = list(group.groupteam_set.order_by("seed", "id").values_list("team_id", flat=True))
     records = []
     for match in group.matches.filter(status__in=FINAL_STATUSES).order_by("id"):

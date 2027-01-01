@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.models import PlayerProfile
@@ -17,7 +18,7 @@ from .engine_io import current_rules
 from .models import Match
 
 
-def _pool(match: Match, team) -> list[PlayerProfile]:
+def squad_pool(match: Match, team) -> list[PlayerProfile]:
     """Who can be picked: the approved tournament squad, or the team's current players."""
     if match.tournament_id:
         reg = Registration.objects.filter(
@@ -32,6 +33,8 @@ def _pool(match: Match, team) -> list[PlayerProfile]:
 @login_required
 def squad(request, pk: int):
     match = get_object_or_404(Match.objects.select_related("team_a", "team_b"), pk=pk)
+    if not match.is_cricket:
+        raise Http404("Only cricket has an XI to pick.")
     teams = [t for t in (match.team_a, match.team_b) if is_captain(request.user, t)]
     if not teams:
         raise PermissionDenied("Only the captains of these teams can pick the XI.")
@@ -55,7 +58,7 @@ def squad(request, pk: int):
         else:
             messages.success(request, f"{team.name} XI saved.")
             return redirect("public:captain_squad", pk=match.pk)
-    pool = _pool(match, team)
+    pool = squad_pool(match, team)
     return render(
         request,
         "matches/captain_squad.html",

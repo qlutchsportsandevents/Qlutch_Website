@@ -47,7 +47,7 @@ def champion_team(tournament: Tournament):
 def recent_champions(limit: int = 6) -> list[Champion]:
     """Champions of the latest completed public tournaments, newest first."""
     finished = Tournament.objects.filter(
-        is_public=True, status=Tournament.Status.COMPLETED
+        is_public=True, status=Tournament.Status.COMPLETED, organiser=None
     ).order_by("-ends_on", "-starts_on", "-pk")
     found = []
     for t in finished[: limit * 2]:

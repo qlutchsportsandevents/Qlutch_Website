@@ -5,7 +5,7 @@
 | Folder | What is in it |
 |---|---|
 | `config/` | Settings, URLs and the server entry points |
-| `core/` | Health check, home page, and shared base models |
+| `core/` | Health check, home page, sports, and shared base models |
 | `accounts/` | Users, player profiles, Google sign-in and profile pages |
 | `teams/` | Teams, memberships and invite links |
 | `tournaments/` | Tournaments, registrations, fixtures, tables, awards and the `/staff/` pages |
@@ -13,6 +13,7 @@
 | `api/` | The `/api/v1/` endpoints, including sign-in and the offline scoring sync |
 | `stats/` | Saved stats, points tables and leaderboards |
 | `scoring/` | The cricket scoring engine. Plain Python with no Django. Tests cover 100% of it |
+| `sports/` | Scoring for badminton, pickleball, volleyball and football |
 | `templates/`, `static/`, `assets/css/` | Pages, files for the browser, and the styles |
 
 ## How the cricket scoring works

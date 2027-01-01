@@ -60,7 +60,7 @@
           <a href="{% url 'public:live' featured.pk %}" class="btn btn-primary btn-inline px-8">Follow live
             <svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4.5-5 5 5-5 5"/></svg>
           </a>
-          <a href="{% url 'public:scorecard' featured.pk %}" class="btn btn-secondary btn-inline">Scorecard</a>
+          {% if featured.is_cricket %}<a href="{% url 'public:scorecard' featured.pk %}" class="btn btn-secondary btn-inline">Scorecard</a>{% endif %}
         </div>
         <script src="{% static 'js/live.js' %}" defer></script>
       {% else %}
@@ -85,16 +85,7 @@
   <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-10">
     <ul class="grid content-start gap-3 sm:grid-cols-2">
       {% for t in tournaments %}
-      <li>
-        <a href="{% url 'tournaments:overview' t.slug %}" class="panel group flex h-full flex-col gap-2 p-5 transition-colors hover:bg-panel-2">
-          <span class="display block text-3xl group-hover:text-white">{{ t.name }}</span>
-          <span class="flex flex-wrap items-center gap-x-2 text-sm text-steel/60">
-            {% if t.status == "live" %}<span class="flex items-center gap-1.5 font-semibold text-papaya"><span class="live-dot size-1.5 rounded-full bg-papaya" aria-hidden="true"></span>Live</span>{% else %}<span class="font-semibold text-steel/75">{{ t.get_status_display }}</span>{% endif %}
-            <span aria-hidden="true">·</span>
-            <span>{% if t.venue %}{{ t.venue }}{% endif %}{% if t.starts_on %}{% if t.venue %} · {% endif %}{{ t.starts_on|date:"j M Y" }}{% endif %}{% if not t.venue and not t.starts_on %}{{ t.get_format_display }}{% endif %}</span>
-          </span>
-        </a>
-      </li>
+      {% include "tournaments/_card.html" %}
       {% endfor %}
     </ul>
 

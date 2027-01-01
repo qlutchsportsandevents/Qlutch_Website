@@ -23,9 +23,11 @@ from accounts.models import PlayerProfile, User
 from core.models import audit
 from matches.models import Match, MatchSquad, ScorerAssignment
 from scoring.fixtures import (
+    MAX_KNOCKOUT,
     KnockoutFixture,
     Slot,
     SlotKind,
+    knockout,
     knockout_from_groups,
     knockout_from_league,
     order_matches,
@@ -137,6 +139,10 @@ def active_players(team: Team) -> list[PlayerProfile]:
 @transaction.atomic
 def add_registration(tournament: Tournament, team: Team, *, by) -> Registration:
     """Enter a team (pending). Its squad starts as everyone currently in the team."""
+    if team.sport != tournament.sport:
+        raise TournamentServiceError(
+            BAD_TEAMS, f"{team.name} plays {team.get_sport_display().lower()}."
+        )
     if tournament.registrations.filter(team=team).exists():
         raise TournamentServiceError(ALREADY_REGISTERED, f"{team.name} is already entered.")
     reg = Registration.objects.create(tournament=tournament, team=team)
@@ -159,7 +165,7 @@ def captain_register(tournament: Tournament, team: Team, *, by) -> Registration:
         return reg
     if reg is not None and reg.status != Registration.Status.PENDING:
         raise TournamentServiceError(
-            ALREADY_REGISTERED, f"{team.name} isn't in {t.name} any more. Ask Qlutch."
+            ALREADY_REGISTERED, f"{team.name} isn't in {t.name} any more. Ask {t.run_by}."
         )
     if not t.takes_entries:
         raise TournamentServiceError(
@@ -167,7 +173,8 @@ def captain_register(tournament: Tournament, team: Team, *, by) -> Registration:
         )
     if entries_of(t, by).exclude(team=team).exists():
         raise TournamentServiceError(
-            ONE_TEAM_EACH, f"You already have a team in {t.name}. Ask Qlutch to enter another."
+            ONE_TEAM_EACH,
+            f"You already have a team in {t.name}. Ask {t.run_by} to enter another.",
         )
     if places_left(t) == 0:
         raise TournamentServiceError(
@@ -419,20 +426,34 @@ class FixturePlan:
     seeding: list[int] = field(default_factory=list)
 
 
-_KO_ORDER = {"quarter_final": 2, "semi_final": 3, "third_place": 4, "final": 5}
+_KO_STAGES = ("round_of_32", "round_of_16", "quarter_final", "semi_final", "third_place", "final")
+_KO_ORDER = {kind: i for i, kind in enumerate(_KO_STAGES, start=2)}  # after the league
 
 
-def _seeded_teams(tournament: Tournament, seeding: list[int]) -> list[int]:
-    approved = list(
+def approved_teams(tournament: Tournament) -> list[int]:
+    """The ids of the teams playing, in the order they entered."""
+    return list(
         tournament.registrations.filter(status=Registration.Status.APPROVED)
         .order_by("created_at", "id")
         .values_list("team_id", flat=True)
     )
+
+
+def _seeded_teams(tournament: Tournament, seeding: list[int]) -> list[int]:
+    approved = approved_teams(tournament)
     if seeding:
         if sorted(seeding) != sorted(approved):
             raise TournamentServiceError(BAD_TEAMS, "The seeding must list every approved team.")
         return list(seeding)
     return approved
+
+
+def knockout_byes(tournament: Tournament) -> int:
+    """How many teams would skip the first round of a straight knockout."""
+    if tournament.format != Tournament.Format.KNOCKOUT:
+        return 0
+    teams = len(approved_teams(tournament))
+    return 2 ** (teams - 1).bit_length() - teams if teams > 1 else 0
 
 
 def _group_names(n: int) -> list[str]:
@@ -508,11 +529,11 @@ def generate_fixtures(tournament: Tournament, plan: FixturePlan, *, by) -> list[
         knockouts = knockout_from_groups(names, plan.qualifiers, third_place=plan.third_place)
 
     else:  # straight knockout, seeded
-        if len(teams) not in (2, 4, 8):
+        if len(teams) > MAX_KNOCKOUT:
             raise TournamentServiceError(
-                BAD_FORMAT_OPTIONS, "A straight knockout needs exactly 2, 4 or 8 approved teams."
+                BAD_FORMAT_OPTIONS, f"A straight knockout takes up to {MAX_KNOCKOUT} teams."
             )
-        knockouts = knockout_from_league(len(teams), third_place=plan.third_place)
+        knockouts = knockout(len(teams), third_place=plan.third_place)
         seeds_now = {i: t for i, t in enumerate(teams, start=1)}
 
     stages: dict[str, Stage] = {}
@@ -536,6 +557,7 @@ def generate_fixtures(tournament: Tournament, plan: FixturePlan, *, by) -> list[
         created.append(
             Match(
                 tournament=tournament,
+                sport=tournament.sport,
                 stage=group.stage,
                 group=group,
                 team_a_id=a,
@@ -543,7 +565,12 @@ def generate_fixtures(tournament: Tournament, plan: FixturePlan, *, by) -> list[
             )
         )
     for ko in knockouts:
-        m = Match(tournament=tournament, stage=stages[ko.stage], code=ko.code)
+        m = Match(
+            tournament=tournament,
+            sport=tournament.sport,
+            stage=stages[ko.stage],
+            code=ko.code,
+        )
         for side, slot in (("a", ko.home), ("b", ko.away)):
             if slot.kind is SlotKind.LEAGUE_POSITION and seeds_now:
                 setattr(m, f"team_{side}_id", seeds_now[slot.position])
@@ -760,19 +787,27 @@ def create_team_for(tournament: Tournament, name: str, captain_email: str, *, by
     """A new team, entered and approved at once. Staff use it when a captain hasn't
     made their team on Qlutch. With a captain's email (an account), they lead it;
     without one, the team starts empty and staff send its invite link."""
-    from teams.services import TeamServiceError, create_team  # teams imports tournaments
+    from teams.services import (  # teams imports tournaments
+        TeamServiceError,
+        create_team,
+        name_taken,
+    )
 
     captain = _account(captain_email) if captain_email.strip() else None
     try:
         if captain:
-            team = create_team(captain, name)
+            team = create_team(
+                captain, name, organiser=tournament.organiser, sport=tournament.sport
+            )
         else:
             name = " ".join(name.split())
             if not name:
                 raise TeamServiceError("bad_name", "Give the team a name.")
-            if Team.objects.filter(name__iexact=name).exists():
+            if name_taken(name, tournament.organiser_id, tournament.sport):
                 raise TeamServiceError("bad_name", f"There's already a team called {name}.")
-            team = Team.objects.create(name=name, created_by=by)
+            team = Team.objects.create(
+                name=name, created_by=by, sport=tournament.sport, organiser=tournament.organiser
+            )
             audit(by, "create_team", team)
     except TeamServiceError as exc:
         raise TournamentServiceError(BAD_TEAMS, exc.message) from exc
@@ -833,9 +868,12 @@ def _account(email: str) -> User:
 def assign_scorer(match: Match, email: str, *, by) -> ScorerAssignment:
     """Let someone score this match. They need an account (sign in once first)."""
     user = _account(email)
+    already = match.scorers.filter(user=user, active=True).exists()
     assignment, _ = ScorerAssignment.objects.update_or_create(
         match=match, user=user, defaults={"active": True, "assigned_by": by}
     )
+    if not already:
+        alerts.scorer_added(user, match.tournament, match, by=by)
     audit(by, "assign_scorer", match, after={"user": user.pk})
     return assignment
 
@@ -851,9 +889,12 @@ def remove_scorer(assignment: ScorerAssignment, *, by) -> None:
 def assign_tournament_scorer(tournament: Tournament, email: str, *, by) -> TournamentScorer:
     """Let someone score every match in this tournament, matches made later included."""
     user = _account(email)
+    already = tournament.scorers.filter(user=user, active=True).exists()
     scorer, _ = TournamentScorer.objects.update_or_create(
         tournament=tournament, user=user, defaults={"active": True, "assigned_by": by}
     )
+    if not already:
+        alerts.scorer_added(user, tournament, by=by)
     audit(by, "assign_tournament_scorer", tournament, after={"user": user.pk})
     return scorer
 

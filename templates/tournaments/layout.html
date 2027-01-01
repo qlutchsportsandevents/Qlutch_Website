@@ -14,14 +14,16 @@
     <h1 class="display chrome pr-2 text-5xl sm:text-6xl lg:text-8xl">{{ tournament.name }}</h1>
     <p class="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-steel/65 lg:text-base">
       {% if tournament.status == "live" %}<span class="flex items-center gap-1.5 font-semibold text-papaya"><span class="live-dot size-1.5 rounded-full bg-papaya" aria-hidden="true"></span>Live</span><span aria-hidden="true">·</span>{% elif tournament.status == "completed" %}<span class="font-semibold text-steel/80">Finished</span><span aria-hidden="true">·</span>{% endif %}
+      {% if not tournament.is_cricket %}<span>{{ tournament.get_sport_display }}</span><span aria-hidden="true">·</span><span>{{ tournament.rules_or_default.played_as }}</span><span aria-hidden="true">·</span>{% endif %}
       <span>{{ tournament.get_format_display }}</span>
+      {% if tournament.organiser and tournament.organiser.is_active %}<span aria-hidden="true">·</span><a href="{% url 'organisers:public' tournament.organiser.slug %}" class="text-steel/80 underline underline-offset-4 hover:text-steel">{{ tournament.organiser.name }}</a>{% endif %}
       {% if tournament.venue %}<span aria-hidden="true">·</span><span>{{ tournament.venue }}</span>{% endif %}
       {% if tournament.starts_on %}<span aria-hidden="true">·</span><span>{{ tournament.starts_on|date:"j M" }}{% if tournament.ends_on and tournament.ends_on != tournament.starts_on %} – {{ tournament.ends_on|date:"j M Y" }}{% else %} {{ tournament.starts_on|date:"Y" }}{% endif %}</span>{% endif %}
     </p>
     <nav class="tabs -mx-4 mt-5 border-b-0 px-2 lg:mx-0 lg:mt-8 lg:px-0" aria-label="Tournament pages">
       <a href="{% url 'tournaments:overview' tournament.slug %}" class="tab"{% if tab == "fixtures" %} aria-current="page"{% endif %}>Fixtures</a>
       {% if has_table %}<a href="{% url 'tournaments:table' tournament.slug %}" class="tab"{% if tab == "table" %} aria-current="page"{% endif %}>Table</a>{% endif %}
-      <a href="{% url 'tournaments:leaders' tournament.slug %}" class="tab"{% if tab == "leaders" %} aria-current="page"{% endif %}>Leaders</a>
+      {% if tournament.has_leaders %}<a href="{% url 'tournaments:leaders' tournament.slug %}" class="tab"{% if tab == "leaders" %} aria-current="page"{% endif %}>Leaders</a>{% endif %}
     </nav>
   </div>
 </div>

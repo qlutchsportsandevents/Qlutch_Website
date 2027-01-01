@@ -170,7 +170,7 @@ class TestGeneration:
             (Tournament.Format.ROUND_ROBIN, 4, ts.FixturePlan(qualifiers=3)),
             (Tournament.Format.GROUPS_KNOCKOUT, 8, ts.FixturePlan(groups=3, qualifiers=2)),
             (Tournament.Format.GROUPS_KNOCKOUT, 3, ts.FixturePlan(groups=2, qualifiers=1)),
-            (Tournament.Format.KNOCKOUT, 3, ts.FixturePlan()),
+            (Tournament.Format.KNOCKOUT, 33, ts.FixturePlan()),
         ],
     )
     def test_impossible_plans_are_refused(self, staff, fmt, n, plan):
@@ -250,6 +250,25 @@ class TestPlaceholders:
         third.refresh_from_db()
         assert (final.team_a_id, final.team_b_id) == (teams[3].pk, teams[1].pk)
         assert (third.team_a_id, third.team_b_id) == (teams[0].pk, teams[2].pk)
+
+    def test_a_draw_with_byes_plays_through(self, staff):
+        t = cup(Tournament.Format.KNOCKOUT)
+        teams = entered(t, 6, by=staff)
+        assert ts.knockout_byes(t) == 2
+        qf1, qf2, sf1, sf2, final = ts.generate_fixtures(t, ts.FixturePlan(), by=staff)
+        assert (qf1.team_a_id, qf1.team_b_id) == (teams[3].pk, teams[4].pk)
+        # The best two are already in their semi-finals, waiting for an opponent.
+        assert (sf1.team_a_id, sf1.team_b_id) == (teams[0].pk, None)
+        assert sf1.team_b_source == "Winner QF1"
+        play(qf1, teams[4])
+        play(qf2, teams[5])
+        sf1.refresh_from_db()
+        sf2.refresh_from_db()
+        assert (sf1.team_b_id, sf2.team_b_id) == (teams[4].pk, teams[5].pk)
+        play(sf1, teams[4])
+        play(sf2, teams[1])
+        final.refresh_from_db()
+        assert (final.team_a_id, final.team_b_id) == (teams[4].pk, teams[1].pk)
 
     def test_group_positions(self, staff):
         t = cup(Tournament.Format.GROUPS_KNOCKOUT)

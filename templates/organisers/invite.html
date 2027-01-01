@@ -1,0 +1,15 @@
+{% extends "app/layout.html" %}
+{% block title %}Invite · Qlutch{% endblock %}
+{% block kicker %}Invite{% endblock %}
+{% block heading %}{{ target.name }}{% endblock %}
+{% block main %}
+  <div class="max-w-xl rounded-[3px] bg-panel p-5">
+    {% if usable %}
+      <p class="text-lg font-semibold">{% if invite.role == "scorer" %}Score matches in {{ target.name }}?{% else %}Help run {{ target.name }}?{% endif %}</p>
+      <p class="mt-2 text-sm text-steel/70">{% if invite.role == "scorer" %}You'll be able to score every match in it.{% else %}You'll be able to make and run its tournaments{% if invite.role == "owner" %}, and choose who else can{% endif %}.{% endif %} You're signed in as {{ user.email }}.</p>
+      <form method="post" class="mt-5">{% csrf_token %}<button class="btn btn-primary">Accept</button></form>
+    {% else %}
+      <p class="text-sm text-leather">This link has expired or has been used. Ask for a new one.</p>
+    {% endif %}
+  </div>
+{% endblock %}

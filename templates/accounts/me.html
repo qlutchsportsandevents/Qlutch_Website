@@ -57,6 +57,7 @@
       {% for field in form %}{% include "staff/_field.html" %}{% endfor %}
       <button class="btn btn-primary">Save profile</button>
     </form>
+    <p class="mt-6 flex gap-6 text-sm text-steel/60"><a href="{% url 'accounts:privacy' %}" class="inline-flex h-11 items-center underline underline-offset-4">Privacy</a><a href="{% url 'accounts:rules' %}" class="inline-flex h-11 items-center underline underline-offset-4">Rules</a><a href="{% url 'accounts:delete_account' %}" class="inline-flex h-11 items-center underline underline-offset-4">Delete your account</a></p>
   </section>
 </div>
 {% endblock %}

@@ -1,0 +1,19 @@
+{% extends "scorer/layout.html" %}
+{# Every sport but cricket is scored in the Qlutch app. #}
+{% block title %}{{ match }} · Qlutch scorer{% endblock %}
+{% block screen %}
+  <header class="flex items-center gap-2 px-4 pt-4 pb-2">
+    <a href="{% url 'scorer:matches' %}" class="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-[3px] text-steel/60 hover:bg-panel-2 hover:text-steel" aria-label="Matches to score"><svg viewBox="0 0 20 20" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></a>
+    <p class="text-sm text-steel/60">{{ match.get_sport_display }}{% if match.tournament %} · {{ match.tournament.name }}{% endif %}</p>
+  </header>
+  <div class="px-4 pb-8">
+    <h1 class="display text-4xl">{{ match.team_a.name }} <span class="text-steel/35">v</span> {{ match.team_b.name }}</h1>
+    {% if match.result_text %}
+    <p class="mt-3 text-lg text-steel/75">{{ match.result_text }}</p>
+    {% else %}
+    <p class="mt-3 text-steel/75">{{ match.get_sport_display }} is scored in the Qlutch app for Android. Sign in there with this account and the match is under Matches.</p>
+    <a href="qlutch://matches" class="btn btn-primary mt-6">Open the app</a>
+    {% endif %}
+    {% if match.summary %}<a href="{% url 'public:live' match.pk %}" class="btn btn-secondary mt-2">Live page</a>{% endif %}
+  </div>
+{% endblock %}

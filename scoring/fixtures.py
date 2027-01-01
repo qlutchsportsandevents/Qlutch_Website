@@ -138,41 +138,73 @@ class Slot:
 
 @dataclass(frozen=True, slots=True)
 class KnockoutFixture:
-    code: str  # "QF1", "SF2", "F", "3P"
-    stage: str  # "quarter_final", "semi_final", "final", "third_place"
+    code: str  # "PQ3", "QF1", "SF2", "F", "3P"
+    stage: str  # "round_of_16", "quarter_final", "semi_final", "final", "third_place"
     home: Slot
     away: Slot
 
 
+#: Teams left in a round -> (what its matches are called, the stage). Pre-quarter-finals is
+#: what a round of 16 is called at badminton draws in India.
+_ROUNDS = {
+    32: ("R{}", "round_of_32"),
+    16: ("PQ{}", "round_of_16"),
+    8: ("QF{}", "quarter_final"),
+    4: ("SF{}", "semi_final"),
+    2: ("F", "final"),
+}
+MAX_KNOCKOUT = max(_ROUNDS)
+
+
+def _places(size: int) -> list[int]:
+    """Seeds in the order they sit in the bracket, so the best two can only meet in the
+    final: 8 -> 1, 8, 4, 5, 2, 7, 3, 6."""
+    places = [1]
+    while len(places) < size:
+        places = [s for p in places for s in (p, 2 * len(places) + 1 - p)]
+    return places
+
+
 def _bracket(seeds: list[Slot], third_place: bool) -> list[KnockoutFixture]:
-    """Standard bracket: 8 -> 1v8, 4v5, 2v7, 3v6; 4 -> 1v4, 2v3; 2 -> final."""
+    """Standard bracket: 1 v 8, 4 v 5, 2 v 7, 3 v 6. When the teams don't fill it, the best
+    seeds have nobody to play in the first round and go straight into the second."""
+    size = 2
+    while size < len(seeds):
+        size *= 2
+    alive = [seeds[p - 1] if p <= len(seeds) else None for p in _places(size)]
     fixtures: list[KnockoutFixture] = []
-
-    def winner(code: str) -> Slot:
-        return Slot(SlotKind.WINNER_OF, match_code=code)
-
-    if len(seeds) == 8:
-        order = [(0, 7), (3, 4), (1, 6), (2, 5)]
-        for i, (h, a) in enumerate(order, start=1):
-            fixtures.append(KnockoutFixture(f"QF{i}", "quarter_final", seeds[h], seeds[a]))
-        semis = [(winner("QF1"), winner("QF2")), (winner("QF3"), winner("QF4"))]
-    elif len(seeds) == 4:
-        semis = [(seeds[0], seeds[3]), (seeds[1], seeds[2])]
-    else:
-        return [KnockoutFixture("F", "final", seeds[0], seeds[1])]
-    for i, (h, a) in enumerate(semis, start=1):
-        fixtures.append(KnockoutFixture(f"SF{i}", "semi_final", h, a))
-    fixtures.append(KnockoutFixture("F", "final", winner("SF1"), winner("SF2")))
-    if third_place:
-        loser = [Slot(SlotKind.LOSER_OF, match_code=c) for c in ("SF1", "SF2")]
-        fixtures.append(KnockoutFixture("3P", "third_place", *loser))
+    semis: list[str] = []
+    while size > 1:
+        code, stage = _ROUNDS[size]
+        through: list[Slot | None] = []
+        played: list[str] = []
+        for home, away in zip(alive[::2], alive[1::2], strict=True):
+            if home is None or away is None:
+                through.append(home or away)
+                continue
+            played.append(code.format(len(played) + 1))
+            fixtures.append(KnockoutFixture(played[-1], stage, home, away))
+            through.append(Slot(SlotKind.WINNER_OF, match_code=played[-1]))
+        if size == 4:
+            semis = played
+        alive, size = through, size // 2
+    if third_place and len(semis) == 2:
+        losers = [Slot(SlotKind.LOSER_OF, match_code=c) for c in semis]
+        fixtures.append(KnockoutFixture("3P", "third_place", *losers))
     return fixtures
 
 
 def knockout_from_league(qualifiers: int, *, third_place: bool = False) -> list[KnockoutFixture]:
     if qualifiers not in (2, 4, 8):
         raise ValueError("qualifiers must be 2, 4 or 8")
-    seeds = [Slot(SlotKind.LEAGUE_POSITION, position=i) for i in range(1, qualifiers + 1)]
+    return knockout(qualifiers, third_place=third_place)
+
+
+def knockout(teams: int, *, third_place: bool = False) -> list[KnockoutFixture]:
+    """Any number of seeded teams. Seed 3 is the slot "League #3"."""
+    if not 2 <= teams <= MAX_KNOCKOUT:
+        raise ValueError(f"a knockout takes 2 to {MAX_KNOCKOUT} teams")
+    seeds = [Slot(SlotKind.LEAGUE_POSITION, position=i) for i in range(1, teams + 1)]
     return _bracket(seeds, third_place)
 
 

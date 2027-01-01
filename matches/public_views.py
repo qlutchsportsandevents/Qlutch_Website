@@ -7,13 +7,16 @@ query. `no-cache` makes browsers ask every time instead of guessing from age.
 
 from __future__ import annotations
 
+from django.contrib import messages
 from django.core.cache import cache
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
-from django.views.decorators.cache import cache_control
+from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import condition, require_GET
 
+from . import moderation, sport_public
+from .forms import ReportForm
 from .public import (
     announcement,
     is_live,
@@ -21,18 +24,27 @@ from .public import (
     match_etag,
     release,
     scorecard,
+    shared_matches,
     visible_matches,
 )
+from .sport_public import sport_screen
 
 LIVE_FRAGMENT_TTL = 60 * 10  # seconds; the key holds the version, so stale entries never show
 
 
-def _etag(request, pk: int) -> str | None:
-    return match_etag(pk)
+def _which(pk: int | None = None, code: str | None = None) -> dict:
+    """The URLs carry a match number (public) or a code (quick)."""
+    return {"pk": pk} if code is None else {"share_code": code}
 
 
-def _match(pk: int):
-    return get_object_or_404(visible_matches(), pk=pk)
+def _etag(request, **kwargs) -> str | None:
+    return match_etag(**_which(**kwargs))
+
+
+def _match(**kwargs):
+    which = _which(**kwargs)
+    matches = shared_matches() if "share_code" in which else visible_matches()
+    return get_object_or_404(matches, **which)
 
 
 def public_page(view):
@@ -41,6 +53,11 @@ def public_page(view):
 
 
 def _live_context(match) -> dict:
+    if not match.is_cricket:
+        s = sport_screen(match)
+        polling = s.stage == "live"
+        said = sport_public.announcement(s)
+        return {"s": s, "match": match, "polling": polling, "announce": said}
     s = live_screen(match)
     return {"s": s, "match": match, "polling": is_live(match), "announce": announcement(s)}
 
@@ -56,8 +73,8 @@ def _live_fragment(match) -> str:
 
 
 @public_page
-def live(request, pk: int):
-    match = _match(pk)
+def live(request, **kwargs):
+    match = _match(**kwargs)
     return render(
         request,
         "spectator/live.html",
@@ -66,14 +83,14 @@ def live(request, pk: int):
 
 
 @public_page
-def live_fragment(request, pk: int):
-    return HttpResponse(_live_fragment(_match(pk)))
+def live_fragment(request, **kwargs):
+    return HttpResponse(_live_fragment(_match(**kwargs)))
 
 
 @public_page
-def scorecard_page(request, pk: int):
-    match = _match(pk)
-    if match.rules_snapshot is None:
+def scorecard_page(request, **kwargs):
+    match = _match(**kwargs)
+    if match.rules_snapshot is None or not match.is_cricket:
         raise Http404("The scorecard starts at the toss.")
     return render(
         request,
@@ -83,12 +100,25 @@ def scorecard_page(request, pk: int):
 
 
 @public_page
-def overs_page(request, pk: int):
-    match = _match(pk)
-    if match.rules_snapshot is None:
+def overs_page(request, **kwargs):
+    match = _match(**kwargs)
+    if match.rules_snapshot is None or not match.is_cricket:
         raise Http404("Over by over starts at the toss.")
     return render(
         request,
         "spectator/overs.html",
         {"match": match, "cards": scorecard(match), "current": "overs"},
     )
+
+
+@never_cache
+def report(request, code: str):
+    """Tell Qlutch about a quick match with something wrong in it. No account needed."""
+    match = _match(code=code)
+    form = ReportForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        reporter = request.user if request.user.is_authenticated else None
+        moderation.report_match(match, form.cleaned_data["reason"], by=reporter)
+        messages.success(request, "Thank you. We'll look at it.")
+        return redirect("shared:match", code=code)
+    return render(request, "spectator/report.html", {"match": match, "form": form})

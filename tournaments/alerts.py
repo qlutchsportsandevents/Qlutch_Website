@@ -1,5 +1,5 @@
 """Emails about entries: to Qlutch when a captain takes a place, to the captain when their
-team is in and when their group is known.
+team is in and when their group is known. And one to a scorer when they're given a match.
 
 They go out once the change is saved. A mail that can't be sent is logged and forgotten: it
 must never cost a captain their place. Without a mail account in the settings none are sent.
@@ -14,7 +14,9 @@ from django.conf import settings
 from django.core.mail import EmailMessage, get_connection
 from django.db import transaction
 from django.urls import reverse
+from django.utils import timezone
 
+from matches.models import Match
 from teams.models import TeamMembership
 
 from .models import Registration, Tournament
@@ -64,19 +66,25 @@ def _fee(reg: Registration) -> str:
         return ""
     return (
         f"Your entry fee is ₹{t.entry_fee:,.0f}. "
-        f"To pay it, message us: https://wa.me/{settings.QLUTCH_WHATSAPP}"
+        f"To pay it, message {t.run_by}: https://wa.me/{t.whatsapp}"
     )
+
+
+def _contact(captain, t: Tournament) -> list[str]:
+    """How to reach a captain. Phone numbers stay between Qlutch and the captain's own team
+    (core.permissions.can_see_phone), so an outside organiser gets the email address."""
+    phone = [] if t.organiser_id else [captain.phone]
+    return [captain.display_name, captain.user.email, *phone]
 
 
 def team_entered(reg: Registration) -> None:
-    """Tell Qlutch that a captain has taken a place."""
-    if not settings.ALERT_EMAILS:
-        return
+    """Tell whoever runs the tournament that a captain has taken a place."""
     t, captain = reg.tournament, _captain(reg)
+    to = [t.organiser.email] if t.organiser else settings.ALERT_EMAILS
+    if not to:
+        return
     taken = t.registrations.filter(status=Registration.Status.APPROVED).count()
-    who = ", ".join(
-        filter(None, [captain.display_name, captain.user.email, captain.phone]) if captain else []
-    )
+    who = ", ".join(filter(None, _contact(captain, t)) if captain else [])
     lines = [
         f"{reg.team.name} has entered {t.name}.",
         f"Captain: {who}" if who else "",
@@ -84,7 +92,7 @@ def team_entered(reg: Registration) -> None:
         f"Entry fee: ₹{t.entry_fee:,.0f}, not paid yet." if t.entry_fee else "",
         f"Mark it paid, or withdraw the team: {_url('staff:teams', t.slug)}",
     ]
-    _later([_mail(settings.ALERT_EMAILS, f"New team: {reg.team.name} ({t.name})", lines)])
+    _later([_mail(to, f"New team: {reg.team.name} ({t.name})", lines)])
 
 
 def team_confirmed(reg: Registration, *, by) -> None:
@@ -118,3 +126,19 @@ def group_known(regs: list[Registration]) -> None:
         subject = f"{reg.team.name}: Group {reg.drawn_group} in {t.name}"
         mails.append(_mail([captain.user.email], subject, lines))
     _later(mails)
+
+
+def scorer_added(user, tournament: Tournament | None, match: Match | None = None, *, by) -> None:
+    """Tell someone they've been asked to score: one match, or a whole tournament."""
+    if user == by:
+        return
+    what = f"{match.team_a or 'TBD'} v {match.team_b or 'TBD'}" if match else tournament.name
+    where = f" in {tournament.name}" if match and tournament else ""
+    when = timezone.localtime(match.scheduled_at) if match and match.scheduled_at else None
+    lines = [
+        f"You've been asked to score {what}{where}.",
+        f"It starts {when:%A %-d %B} at {when:%-I:%M %p}." if when else "",
+        f"Your matches: {_url('scorer:matches')}",
+        f"Can't make it? Tell {tournament.run_by}." if tournament else "",
+    ]
+    _later([_mail([user.email], f"You're scoring {what}", lines)])

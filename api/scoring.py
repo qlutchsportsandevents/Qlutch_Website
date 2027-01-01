@@ -17,7 +17,7 @@ from datetime import datetime
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from rest_framework import status
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -35,6 +35,8 @@ def _match(request, pk: int) -> Match:
     match = get_object_or_404(Match.objects.select_related("team_a", "team_b"), pk=pk)
     if not can_score(request.user, match):
         raise PermissionDenied("You are not a scorer for this match.")
+    if not match.is_cricket:
+        raise NotFound("Only cricket is scored ball by ball.")
     return match
 
 

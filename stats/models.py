@@ -96,6 +96,11 @@ class TeamStanding(models.Model):
     balls_faced = models.PositiveIntegerField(default=0)
     runs_against = models.PositiveIntegerField(default=0)
     balls_bowled = models.PositiveIntegerField(default=0)
+    # Every sport but cricket: goals or rally points, and games or sets won and lost.
+    score_for = models.PositiveIntegerField(default=0, db_default=0)
+    score_against = models.PositiveIntegerField(default=0, db_default=0)
+    sets_for = models.PositiveIntegerField(default=0, db_default=0)
+    sets_against = models.PositiveIntegerField(default=0, db_default=0)
     nrr = models.DecimalField(max_digits=7, decimal_places=3, default=Decimal(0))
 
     class Meta:

@@ -9,7 +9,7 @@
     <p class="rounded-[3px] bg-panel px-4 py-6 text-center text-sm text-steel/70">{{ tournament.name }} isn't taking entries right now.</p>
   {% elif full %}
     <p class="text-steel/75">All {{ tournament.max_teams }} places are taken. Message us: one may open up, and we'll tell you about the next tournament.</p>
-    <a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener" class="btn btn-secondary mt-5">WhatsApp Qlutch</a>
+    <a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener" class="btn btn-secondary mt-5">WhatsApp {{ tournament.run_by }}</a>
   {% else %}
     {% if in_a_team %}<p class="mb-5 rounded-[3px] bg-panel px-4 py-4 text-sm text-steel/75">Already in a team? Only its captain can enter it, so ask yours. Name a team here only if you're starting your own.</p>{% endif %}
     <p class="text-steel/75">{{ journey.text }}</p>

@@ -18,7 +18,7 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="create">
         <div class="grid gap-1.5"><label for="new-team" class="text-sm font-medium text-steel/80">Team name</label><input id="new-team" name="name" required class="input" autocomplete="off"></div>
-        <div class="grid gap-1.5"><label for="new-captain" class="text-sm font-medium text-steel/80">Captain's email <span class="text-steel/50">(optional)</span></label><input id="new-captain" name="captain_email" type="email" class="input" autocomplete="off"><p class="text-xs text-steel/60">If they have a Qlutch account they become captain. Otherwise the team starts empty and players join with its invite link.</p></div>
+        {% if is_admin %}<div class="grid gap-1.5"><label for="new-captain" class="text-sm font-medium text-steel/80">Captain's email <span class="text-steel/50">(optional)</span></label><input id="new-captain" name="captain_email" type="email" class="input" autocomplete="off"><p class="text-xs text-steel/60">If they have a Qlutch account they become captain. Otherwise the team starts empty and players join with its invite link.</p></div>{% else %}<p class="text-xs text-steel/60">Open the team afterwards to add its players, or send its captain the invite link.</p>{% endif %}
         <button class="btn btn-secondary">Make and enter</button>
       </form>
     </details>

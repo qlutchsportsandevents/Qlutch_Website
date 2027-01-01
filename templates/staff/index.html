@@ -4,12 +4,15 @@
 {% block heading %}Tournaments{% endblock %}
 {% block main %}
   <a href="{% url 'staff:tournament_new' %}" class="btn btn-primary">New tournament</a>
-  <div class="mt-3 flex flex-wrap gap-2"><a href="{% url 'corporate:replies' %}" class="chip h-11 flex-none px-4">Company replies</a></div>
+  <div class="mt-3 flex flex-wrap gap-2">
+    {% if is_admin %}<a href="{% url 'organisers:index' %}" class="chip h-11 px-4">Organisers</a><a href="{% url 'corporate:replies' %}" class="chip h-11 px-4">Company replies</a>{% endif %}
+    {% for o in organisers %}<a href="{% url 'organisers:people' o.slug %}" class="chip h-11 px-4">{{ o.name }}: people</a>{% endfor %}
+  </div>
   <ul class="mt-5 grid gap-2">
     {% for t in tournaments %}
       <li><a href="{% url 'staff:tournament' t.slug %}" class="row-btn py-3">
         <span class="min-w-0"><span class="block truncate font-semibold">{{ t.name }}</span>
-        <span class="block text-xs text-steel/60">{{ t.get_format_display }} · {{ t.teams }} team{{ t.teams|pluralize }} · {{ t.games }} match{{ t.games|pluralize:"es" }}</span></span>
+        <span class="block text-xs text-steel/60">{% if t.organiser %}{{ t.organiser.name }} · {% endif %}{{ t.get_sport_display }} · {{ t.get_format_display }} · {{ t.teams }} team{{ t.teams|pluralize }} · {{ t.games }} match{{ t.games|pluralize:"es" }}</span></span>
         <span class="label {% if t.status == 'live' %}text-papaya{% endif %}">{{ t.get_status_display }}</span>
       </a></li>
     {% empty %}

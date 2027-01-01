@@ -8,7 +8,8 @@
 
 Qlutch started with our own box-cricket tournaments. A scorer records every ball on a phone,
 even with no signal. The site then shows the live score, scorecards, points tables and
-awards, and fans follow along from a link on WhatsApp.
+awards, and fans follow along from a link on WhatsApp. It now also works for badminton,
+pickleball, volleyball and football.
 
 <p align="center">
   <img src="docs/screenshots/home-laptop.png" alt="Home page on a laptop" width="780">
@@ -38,5 +39,6 @@ Open http://localhost:8010. For the full steps, tests and settings, see [setup a
 - [What Qlutch can do](docs/FEATURES.md)
 - [Setup and tests](docs/SETUP.md)
 - [How the code is organised](docs/CODE.md)
+- [Android app](mobile/README.md)
 
 Built with Django, HTMX and Tailwind CSS.

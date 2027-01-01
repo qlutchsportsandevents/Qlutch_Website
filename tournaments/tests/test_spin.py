@@ -177,8 +177,8 @@ class TestFixturesFromTheSpin:
 
     def test_spin_and_moves_close(self, cup, staff):
         regs = enter(cup, 5)
-        for reg in regs[:4]:
-            ts.spin_group(reg, by=staff)
+        for reg, group in zip(regs[:4], "ABAB", strict=True):  # four spins can all land on A
+            ts.move_group(ts.spin_group(reg, by=staff), group, by=staff)
         matches = ts.generate_fixtures(cup, self.plan, by=staff)
         late_team, _ = make_team("Late", players=3)
         late = Registration.objects.create(tournament=cup, team=late_team, status="approved")

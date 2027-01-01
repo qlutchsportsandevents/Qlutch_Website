@@ -43,6 +43,10 @@ class Match(TimeStampedModel):
         NORMAL = "normal", "Normal"
         SUPER_OVER = "super_over", "Super over"
         BOWL_OUT = "bowl_out", "Bowl-out"
+        EXTRA_TIME = "extra_time", "Extra time"
+        PENALTIES = "penalties", "Penalties"
+        RETIRED = "retired", "Retired"
+        WALKOVER = "walkover", "Walkover"
 
     tournament = models.ForeignKey(
         "tournaments.Tournament",
@@ -111,6 +115,23 @@ class Match(TimeStampedModel):
         'log: {"a": {"runs", "wickets", "balls", "all_out"}, "b": {...}, "source": url}. '
         "Team A batted first.",
     )
+    #: Quick matches only: who made it, the id their phone gave it (so making it twice gives
+    #: the same match back) and the code in its link. The code is the only way in.
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    client_id = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+    share_code = models.CharField(max_length=16, null=True, blank=True, unique=True, editable=False)
+    hidden = models.BooleanField(
+        default=False, db_default=False, help_text="Taken down: nobody but staff can open it."
+    )
+    #: Every sport but cricket: the score in words, rebuilt from the event log.
+    summary = models.JSONField(null=True, blank=True, editable=False)
+    #: {phone: number of its latest sync request}, so one that was held up on the way can't
+    #: be applied after a newer one (matches/sync.py).
+    sync_seen = models.JSONField(
+        default=dict, blank=True, editable=False, db_default=models.Value({}, models.JSONField())
+    )
     #: Bumped on every change to the ball log or result: drives polling ETags and the
     #: offline client's conflict checks.
     version = models.PositiveIntegerField(default=0, editable=False)
@@ -132,6 +153,14 @@ class Match(TimeStampedModel):
         b = self.team_b.name if self.team_b else (self.team_b_source or "TBD")
         label = f"{a} v {b}"
         return f"Match {self.number}: {label}" if self.number else label
+
+    @property
+    def is_cricket(self) -> bool:
+        return self.sport == Sport.CRICKET
+
+    @property
+    def is_quick(self) -> bool:
+        return self.share_code is not None
 
     @property
     def imported_innings(self) -> list[dict]:
@@ -324,6 +353,58 @@ class Ball(models.Model):
 
     def __str__(self) -> str:
         return f"{self.match_id}#{self.seq} {self.mark or self.kind}"
+
+
+class MatchEvent(models.Model):
+    """One event in the log of a match in any sport but cricket (cricket has `Ball`).
+
+    `data` is the event as the `sports` engine reads it. An undone event keeps its row, so a
+    late copy of it is recognised and refused, and a dispute can be looked into.
+    """
+
+    id = models.UUIDField(primary_key=True, help_text="Minted by the phone: idempotency key.")
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="events")
+    seq = models.PositiveIntegerField(help_text="0-based position in the match log")
+    data = models.JSONField()
+    scored_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    server_recorded_at = models.DateTimeField(auto_now_add=True)
+    undone_at = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["match", "seq"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["match", "seq"],
+                condition=Q(undone_at__isnull=True),
+                name="unique_live_event_seq_per_match",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.match_id}#{self.seq} {self.data.get('kind', '')}"
+
+
+class MatchReport(models.Model):
+    """Somebody says a quick match shouldn't be up: a rude name, someone else's name..."""
+
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="reports")
+    reason = models.CharField(max_length=500)
+    reported_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    handled = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["handled", "-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.match}: {self.reason[:60]}"
 
 
 class BallEditLog(models.Model):

@@ -44,6 +44,12 @@ def test_creator_is_captain(team, captain):
     assert e.value.code == ts.BAD_NAME
     with pytest.raises(ts.TeamServiceError):
         ts.create_team(captain, "   ")
+    with pytest.raises(ts.TeamServiceError, match="a word we don't allow"):
+        ts.create_team(captain, "Shit FC")
+    with pytest.raises(ts.TeamServiceError, match="a word we don't allow"):
+        ts.update_team(team, name="Shit FC", home_area="", by=captain)
+    with pytest.raises(ts.TeamServiceError, match="a word we don't allow"):
+        ts.add_players(team, "Asha, Shit", by=captain)
 
 
 def test_invite_join_and_whatsapp(team, captain):

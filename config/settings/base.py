@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "core",
     "accounts",
+    "organisers",
     "corporate",
     "teams",
     "tournaments",
@@ -80,15 +81,23 @@ SOCIALACCOUNT_PROVIDERS = {
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
+        # First, so a phone whose token ran out hears 401, not 403.
         "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
-    "DEFAULT_THROTTLE_RATES": {"auth": "20/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "20/min",
+        "quick_match": "60/hour",
+        "sync": "240/min",
+        "report": "10/hour",
+    },
 }
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+    # A new one comes with every refresh, so only a phone unused this long is signed out.
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=90),
+    "ROTATE_REFRESH_TOKENS": True,
     "UPDATE_LAST_LOGIN": True,
 }
 
@@ -98,11 +107,13 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "core.middleware.no_null_bytes",  # after CSRF, which reads forms first and handles bad ones
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "api.middleware.app_version",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -163,6 +174,8 @@ TAILWIND_CLI_VERSION = "4.3.5"  # pinned for reproducible builds
 # The public landing page (the Next.js site in landing/). On Vercel it is served at "/" on
 # the same domain; in development it runs on its own port.
 LANDING_URL = env("LANDING_URL", default="/")
+# The oldest app that may go online, by its versionCode. 0: any.
+MIN_APP_BUILD = env.int("MIN_APP_BUILD", default=0)
 # The WhatsApp number captains message (also in landing/content/site.ts): no + or spaces.
 QLUTCH_WHATSAPP = env("QLUTCH_WHATSAPP", default="918939915512")
 

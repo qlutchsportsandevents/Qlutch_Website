@@ -4,6 +4,7 @@ import re
 
 from django import forms
 
+from core.names import MESSAGE, is_rude
 from tournaments.forms import Styled
 
 from .models import PlayerProfile
@@ -54,6 +55,8 @@ class ProfileForm(Styled, forms.ModelForm):
         name = " ".join(self.cleaned_data["display_name"].split())
         if not name:
             raise forms.ValidationError("Enter your name.")
+        if is_rude(name):
+            raise forms.ValidationError(MESSAGE)
         return name
 
     def clean_phone(self):

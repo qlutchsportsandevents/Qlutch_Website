@@ -105,8 +105,10 @@ def _ball_at(i: int) -> tuple[float, float, float]:
     return 187.5 - _half_width(y) + 2, y - 4, 0.56 * scale
 
 
-def whatsapp(message: str) -> str:
-    return f"https://wa.me/{settings.QLUTCH_WHATSAPP}?text={quote(message)}"
+def whatsapp(message: str, t: Tournament | None = None) -> str:
+    """A chat with whoever runs `t` (Qlutch, when it isn't about one tournament)."""
+    number, name = (t.whatsapp, t.run_by) if t else (settings.QLUTCH_WHATSAPP, "Qlutch")
+    return f"https://wa.me/{number}?text={quote(f'Hi {name}, {message}')}"
 
 
 def captained_by(user):
@@ -118,10 +120,13 @@ def captained_by(user):
 
 
 def open_tournaments():
-    """Taking entries now, soonest first, with `places_left` (None when there's no limit)."""
+    """Qlutch's own, taking entries now, soonest first. `places_left` is None with no limit."""
     rows = list(
         Tournament.objects.filter(
-            status=Tournament.Status.REGISTRATION, is_public=True, matches=None
+            status=Tournament.Status.REGISTRATION,
+            is_public=True,
+            matches=None,
+            organiser=None,
         )
         .annotate(
             approved=Count(
@@ -173,9 +178,9 @@ def ready(t: Tournament, team: Team) -> Journey:
     """One button from a place in `t`, which needs its `places_left`."""
     steps = _steps([t])
     if t.places_left == 0:
-        ask = whatsapp(f"Hi Qlutch, {team.name} wants to play {t.name}. Has a place opened up?")
+        ask = whatsapp(f"{team.name} wants to play {t.name}. Has a place opened up?", t)
         text = "Message us: a place may open up, and we'll tell you about the next one."
-        action = Action("WhatsApp Qlutch", ask, primary=False, external=True)
+        action = Action(f"WhatsApp {t.run_by}", ask, primary=False, external=True)
         return Journey(SPIN, f"{t.name} is full", text, action, steps=steps)
     button = Action(
         "Enter and spin" if t.uses_spin else f"Enter {team.name}",
@@ -195,7 +200,7 @@ def _entry(reg: Registration) -> Journey:
     t, team = reg.tournament, reg.team
     steps = _steps([t])
     overview = reverse("tournaments:overview", args=[t.slug])
-    ask = Action("WhatsApp Qlutch", "", primary=False, external=True)
+    ask = Action(f"WhatsApp {t.run_by}", "", primary=False, external=True)
 
     if reg.status == Registration.Status.PENDING:
         # Entered by staff, or before captains took their own places.
@@ -204,12 +209,12 @@ def _entry(reg: Registration) -> Journey:
             journey = ready(t, team)
             journey.reg = reg
             return journey
-        ask.url = whatsapp(f"Hi Qlutch, is {team.name} in {t.name}?")
+        ask.url = whatsapp(f"is {team.name} in {t.name}?", t)
         text = f"{team.name} isn't confirmed for {t.name} yet. Message us to sort it out."
-        return Journey(SPIN, "Now it's with Qlutch", text, ask, reg=reg, steps=steps)
+        return Journey(SPIN, f"Now it's with {t.run_by}", text, ask, reg=reg, steps=steps)
 
     if reg.status != Registration.Status.APPROVED:
-        ask.url = whatsapp(f"Hi Qlutch, I have a question about {team.name}'s entry in {t.name}.")
+        ask.url = whatsapp(f"I have a question about {team.name}'s entry in {t.name}.", t)
         title = (
             "This entry was withdrawn"
             if reg.status == Registration.Status.WITHDRAWN
@@ -232,8 +237,8 @@ def _entry(reg: Registration) -> Journey:
     if t.entry_fee and reg.payment_status == Registration.Payment.UNPAID:
         fee = f" Your entry fee is {rupees(t.entry_fee)}: message us to pay it."
         more = action
-        hello = f"Hi Qlutch, I want to pay the entry fee for {team.name} in {t.name}."
-        action = Action("WhatsApp us to pay", whatsapp(hello), primary=False, external=True)
+        hello = f"I want to pay the entry fee for {team.name} in {t.name}."
+        action = Action("WhatsApp us to pay", whatsapp(hello, t), primary=False, external=True)
     if reg.drawn_group:
         rivals = list(
             t.registrations.filter(status=Registration.Status.APPROVED, drawn_group=reg.drawn_group)
@@ -251,7 +256,7 @@ def _entry(reg: Registration) -> Journey:
     text = (
         "The fixtures are out."
         if t.matches.exists()
-        else "Qlutch makes the fixtures once entries close."
+        else f"{t.run_by} makes the fixtures once entries close."
     )
     text = f"{team.name} is in {t.name}. {text}{fee}"
     return Journey(SPIN, "You're in", text, action, more, reg=reg, done=True, steps=steps)
@@ -290,7 +295,8 @@ def captain_journey(user, entry: str = "") -> Journey:
         _entry(r)
         for r in Registration.objects.filter(team__in=teams, tournament__is_public=True)
         .exclude(tournament__status__in=(Tournament.Status.DRAFT, Tournament.Status.COMPLETED))
-        .select_related("tournament", "team")
+        .exclude(tournament__organiser__is_active=False)
+        .select_related("tournament__organiser", "team")
     ]
     entries.sort(key=_urgency)
     entered = {j.reg.tournament_id for j in entries}
@@ -329,6 +335,10 @@ def _no_entry(teams: list[Team], open_now: list[Tournament]) -> Journey:
     steps = _steps(open_now)
     if len(open_now) == 1:
         t = open_now[0]
+        fit = [x for x in teams if x.sport == t.sport]
+        if not fit and t.places_left != 0:
+            return name_team(t)  # their team plays something else
+        team = fit[0] if len(fit) == 1 else None
         if team or t.places_left == 0:
             return ready(t, team or teams[0])
         return Journey(SPIN, t.name, about(t), Action("Pick your team", entry_url(t)), steps=steps)
@@ -341,6 +351,6 @@ def _no_entry(teams: list[Team], open_now: list[Tournament]) -> Journey:
     else:
         title = "No tournament is open yet"
         text = "Your team is ready. The next tournament shows up here as soon as entries open."
-    ask = whatsapp(f"Hi Qlutch, {team.name if team else 'my team'} wants to play. What's next?")
+    ask = whatsapp(f"{team.name if team else 'my team'} wants to play. What's next?")
     action = Action("WhatsApp Qlutch", ask, primary=False, external=True)
     return Journey(SPIN, title, text, action, steps=steps)

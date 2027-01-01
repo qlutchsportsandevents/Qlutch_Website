@@ -9,6 +9,7 @@ from core.models import SluggedModel, Sport, TimeStampedModel
 from scoring import BallType, Rules, TieHandling
 from scoring.mvp import MvpWeights
 from scoring.standings import PointsSystem
+from sports.presets import in_words
 
 #: The engine's rule names. TournamentRules has a field with each of these names, so
 #: adding a house rule to `scoring.rules.Rules` means adding one field here too (a test
@@ -31,6 +32,16 @@ class Tournament(SluggedModel):
 
     name = models.CharField(max_length=100)
     sport = models.CharField(max_length=20, choices=Sport.choices, default=Sport.CRICKET)
+    #: Empty: Qlutch's own. PROTECT, so deleting an organiser can never turn their
+    #: tournaments into Qlutch's.
+    organiser = models.ForeignKey(
+        "organisers.Organiser",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="tournaments",
+        help_text="Empty: run by Qlutch.",
+    )
     venue = models.CharField(max_length=120, blank=True)
     starts_on = models.DateField(null=True, blank=True)
     ends_on = models.DateField(null=True, blank=True)
@@ -53,6 +64,29 @@ class Tournament(SluggedModel):
         return self.name
 
     @property
+    def run_by(self) -> str:
+        """Whose event it is, in words for captains."""
+        return self.organiser.name if self.organiser_id else "Qlutch"
+
+    @property
+    def whatsapp(self) -> str:
+        """The number captains message about this tournament."""
+        return self.organiser.whatsapp if self.organiser_id else settings.QLUTCH_WHATSAPP
+
+    @property
+    def is_open_to_all(self) -> bool:
+        """Anyone may see it: published, listed, and its organiser isn't suspended."""
+        return (
+            self.is_public
+            and self.status != self.Status.DRAFT
+            and (self.organiser is None or self.organiser.is_active)
+        )
+
+    @property
+    def is_cricket(self) -> bool:
+        return self.sport == Sport.CRICKET
+
+    @property
     def status_words(self) -> str:
         """The status in staff's words: "Registration open" reads like a form."""
         return {
@@ -68,8 +102,14 @@ class Tournament(SluggedModel):
         return self.status == self.Status.REGISTRATION and not self.matches.exists()
 
     @property
+    def has_leaders(self) -> bool:
+        """The sports with figures for each player."""
+        return self.sport in (Sport.CRICKET, Sport.FOOTBALL)
+
+    @property
     def uses_spin(self) -> bool:
-        return self.captains_spin and self.format == self.Format.GROUPS_KNOCKOUT
+        """The spin is a ball bowled at two groups, so only cricket has it."""
+        return self.is_cricket and self.captains_spin and self.format == self.Format.GROUPS_KNOCKOUT
 
     @property
     def rules_or_default(self) -> "TournamentRules":
@@ -131,6 +171,13 @@ class TournamentRules(TimeStampedModel):
     points_no_result = models.PositiveSmallIntegerField(default=1)
     points_loss = models.PositiveSmallIntegerField(default=0)
 
+    sport_rules = models.JSONField(
+        default=dict,
+        blank=True,
+        db_default=models.Value({}, models.JSONField()),
+        help_text="Match rules for every sport but cricket: what differs from the sport's own.",
+    )
+
     mvp_weights = models.JSONField(
         default=dict, blank=True, help_text="Overrides for the default MVP weights."
     )
@@ -145,6 +192,13 @@ class TournamentRules(TimeStampedModel):
 
     def to_rules(self) -> Rules:
         return Rules.from_dict({name: getattr(self, name) for name in RULE_FIELDS})
+
+    @property
+    def played_as(self) -> str:
+        """The match rules in a few words, for staff and captains."""
+        if self.tournament.is_cricket:
+            return f"{self.overs_per_innings} overs · {self.players_per_side} a side"
+        return in_words(self.tournament.sport, self.sport_rules)
 
     def points_system(self) -> PointsSystem:
         return PointsSystem(
@@ -217,6 +271,8 @@ class Stage(TimeStampedModel):
     class Kind(models.TextChoices):
         LEAGUE = "league", "League"
         GROUP = "group", "Group stage"
+        ROUND_OF_32 = "round_of_32", "Round of 32"
+        ROUND_OF_16 = "round_of_16", "Pre-quarter-finals"
         QUARTER_FINAL = "quarter_final", "Quarter-finals"
         SEMI_FINAL = "semi_final", "Semi-finals"
         THIRD_PLACE = "third_place", "Third-place play-off"

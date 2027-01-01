@@ -21,23 +21,25 @@ def home(request):
     from django.db.models import F, Prefetch
 
     from matches.models import Innings, Match
-    from matches.public import tower_rows, visible_matches
+    from matches.public import official_matches, tower_rows
     from matches.public_views import _live_fragment
     from tournaments.champions import recent_champions
     from tournaments.models import Tournament
     from tournaments.tables import points_tables
 
-    from .permissions import is_admin
+    from .permissions import runs_events
 
     innings = Prefetch(
         "innings",
         queryset=Innings.objects.select_related("summary", "batting_team").order_by("number"),
     )
-    matches = visible_matches().select_related("winner").prefetch_related(innings)
+    matches = official_matches().select_related("winner").prefetch_related(innings)
     live = list(matches.filter(status__in=(Match.Status.LIVE, Match.Status.INNINGS_BREAK)))
     upcoming = list(matches.filter(status=Match.Status.SCHEDULED)[:8])
     recent = list(matches.filter(status=Match.Status.COMPLETED).order_by("-updated_at")[:6])
-    shown = Tournament.objects.filter(is_public=True).exclude(status=Tournament.Status.DRAFT)
+    shown = Tournament.objects.filter(is_public=True, organiser=None).exclude(
+        status=Tournament.Status.DRAFT
+    )
     tournaments = list(shown[:6])
     next_up = (
         shown.filter(status=Tournament.Status.REGISTRATION, matches=None)
@@ -62,7 +64,7 @@ def home(request):
             "standings": standings,
             "next_up": next_up,
             "champions": recent_champions(),
-            "is_staff": is_admin(request.user),
+            "is_staff": runs_events(request.user),
         },
     )
 

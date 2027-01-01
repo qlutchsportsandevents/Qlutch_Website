@@ -12,6 +12,7 @@ from django.db import transaction
 from accounts.models import PlayerProfile
 from core.models import audit
 from matches.engine_io import match_state
+from matches.models import Match
 from scoring.mvp import MvpWeights
 from stats.leaderboards import Totals, ranked, tournament_totals
 from stats.services import rebuild_match_stats
@@ -51,7 +52,10 @@ def _value(kind: str, t: Totals) -> str:
 @transaction.atomic
 def close_tournament(tournament: Tournament, *, by) -> list[Award]:
     """Mark the tournament completed and (re)compute its awards. Overrides are kept."""
-    if not tournament.player_stats.exists():
+    if not tournament.is_cricket:
+        if not tournament.matches.filter(status=Match.Status.COMPLETED).exists():
+            raise TournamentServiceError(NO_STATS, "No match has been finished yet.")
+    elif not tournament.player_stats.exists():
         raise TournamentServiceError(NO_STATS, "No match has been scored yet, so no awards.")
     winners = compute_awards(tournament)
     kept = set(tournament.awards.filter(is_override=True).values_list("kind", flat=True))

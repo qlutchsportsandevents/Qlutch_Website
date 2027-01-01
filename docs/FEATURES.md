@@ -61,6 +61,11 @@ and the last batter batting alone.
   stops. The scorer can then throw away the waiting balls and reload.
 - Qlutch can be added to your home screen as an app. It opens on `/score/`.
 
+### Other sports
+
+Badminton, pickleball, volleyball and football have their own scoring engines in `sports/`.
+The Android app follows the same rules. `sports/tests/make_vectors.py` writes test matches
+that both the app and the website must score the same way.
 
 ## Accounts and teams
 
@@ -76,3 +81,8 @@ and the last batter batting alone.
   entries are open.
 - **API:** `POST /api/v1/auth/google/` with a Google ID token returns login tokens.
   `POST /api/v1/auth/refresh/` renews them.
+
+## Android app
+
+The app is in [`mobile/`](../mobile/README.md). It scores every sport offline first. Quick
+matches can be shared online with a private link at `/x/<code>/`.

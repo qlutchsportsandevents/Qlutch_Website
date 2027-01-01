@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -13,7 +12,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
-from core.permissions import is_admin
+from core.permissions import can_run
 from matches.models import Match
 from stats.leaderboards import leaderboards
 from teams.forms import TeamForm
@@ -22,16 +21,18 @@ from teams.services import TeamServiceError, create_team
 
 from . import services
 from .journey import captain_journey, captained_by, name_team, ready
-from .models import Award, Group, Registration, Tournament
+from .models import Award, Group, Registration, Stage, Tournament
 from .tables import points_tables
 
 
 def _page(request, slug: str, tab: str, template: str, **context):
     """Render one tab of a tournament. Drafts and private tournaments are staff-only."""
-    t = get_object_or_404(Tournament.objects.select_related("rules"), slug=slug)
-    hidden = not t.is_public or t.status == Tournament.Status.DRAFT
-    if hidden and not is_admin(request.user):
+    t = get_object_or_404(Tournament.objects.select_related("rules", "organiser"), slug=slug)
+    hidden = not t.is_open_to_all
+    if hidden and not can_run(request.user, t):
         raise Http404("This tournament isn't public.")
+    if tab == "leaders" and not t.has_leaders:
+        raise Http404("This tournament has no leaderboards.")
     has_table = Group.objects.filter(stage__tournament=t).exists()
     if tab == "table" and not has_table:
         raise Http404("This tournament has no points table.")
@@ -43,7 +44,8 @@ def _page(request, slug: str, tab: str, template: str, **context):
     )
 
 
-def _fixtures(t: Tournament) -> dict:
+def fixtures_by_stage(t: Tournament) -> list[tuple[Stage | None, list[Match]]]:
+    """Its matches in playing order, under the stage they belong to. None: no stage."""
     matches = list(
         t.matches.select_related("team_a", "team_b", "stage", "group").order_by("number", "id")
     )
@@ -55,10 +57,13 @@ def _fixtures(t: Tournament) -> dict:
     loose = [m for m in matches if m.stage_id is None]
     if loose:
         stages.append((None, loose))
-    return {
-        "stages": stages,
-        "live": [m for m in matches if m.status in (Match.Status.LIVE, Match.Status.INNINGS_BREAK)],
-    }
+    return stages
+
+
+def _fixtures(t: Tournament) -> dict:
+    stages = fixtures_by_stage(t)
+    live = (Match.Status.LIVE, Match.Status.INNINGS_BREAK)
+    return {"stages": stages, "live": [m for _, rows in stages for m in rows if m.status in live]}
 
 
 def _awards(t: Tournament) -> list[Award]:
@@ -122,10 +127,10 @@ def leaders(request, slug: str):
 @login_required
 def register(request, slug: str):
     """A captain takes a place: name a team, or pick one they have, and go on to the spin."""
-    t = get_object_or_404(Tournament, slug=slug, is_public=True)
-    if t.status == Tournament.Status.DRAFT:
+    t = get_object_or_404(Tournament.objects.select_related("organiser"), slug=slug)
+    if not t.is_open_to_all:
         raise Http404("This tournament isn't public.")
-    captained = list(captained_by(request.user))
+    captained = list(captained_by(request.user).filter(sport=t.sport))
     chosen = request.POST.get("team") or request.GET.get("team") or ""
     team = next((x for x in captained if str(x.pk) == chosen), None)
     form = TeamForm(request.POST if "name" in request.POST else None)
@@ -134,7 +139,7 @@ def register(request, slug: str):
         try:
             with transaction.atomic():
                 if team is None and form.is_valid():
-                    team = _named(request.user, captained, form.cleaned_data["name"])
+                    team = _named(request.user, captained, form.cleaned_data["name"], t)
                 if team is not None:
                     reg = services.captain_register(t, team, by=request.user)
         except (TeamServiceError, services.TournamentServiceError) as exc:
@@ -152,7 +157,9 @@ def register(request, slug: str):
         mine = services.entries_of(t, request.user).exclude(status=Registration.Status.PENDING)
         if reg := mine.order_by("status", "pk").first():
             if chosen and str(reg.team_id) != chosen:
-                messages.info(request, f"You can enter one team in {t.name}. Ask Qlutch for more.")
+                messages.info(
+                    request, f"You can enter one team in {t.name}. Ask {t.run_by} for more."
+                )
             return redirect(f"{reverse('captain')}?entry={reg.pk}")
 
     t.places_left = services.places_left(t)
@@ -166,7 +173,7 @@ def register(request, slug: str):
             "teams": captained,
             "open": t.takes_entries,
             "full": t.places_left == 0,
-            "whatsapp": settings.QLUTCH_WHATSAPP,
+            "whatsapp": t.whatsapp,
             "name": request.POST.get("name", ""),
             "in_a_team": not captained
             and TeamMembership.objects.filter(
@@ -176,11 +183,11 @@ def register(request, slug: str):
     )
 
 
-def _named(user, captained, name: str):
+def _named(user, captained, name: str, t: Tournament):
     """The team with this name: theirs if a double tap has just made it, else a new one."""
     name = " ".join(name.split())
     mine = next((x for x in captained if x.name.casefold() == name.casefold()), None)
-    return mine or create_team(user, name)
+    return mine or create_team(user, name, organiser=t.organiser, sport=t.sport)
 
 
 def _spin_result(draw, reg) -> dict:
@@ -194,8 +201,8 @@ def _spin_result(draw, reg) -> dict:
 def spin(request, slug: str):
     """The captain of a team that is in spins for Group A or B. The group is picked and saved
     here; the page's script only acts out the answer it gets back."""
-    t = get_object_or_404(Tournament, slug=slug, is_public=True)
-    if t.status == Tournament.Status.DRAFT:
+    t = get_object_or_404(Tournament.objects.select_related("organiser"), slug=slug)
+    if not t.is_open_to_all:
         raise Http404("This tournament isn't public.")
     mine = t.registrations.filter(
         team__in=captained_by(request.user), status=Registration.Status.APPROVED

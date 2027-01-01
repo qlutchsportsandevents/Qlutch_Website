@@ -1,19 +1,20 @@
-"""API v1, auth only for now: swap a Google ID token for a Qlutch JWT pair.
-
-The rest of `/api/v1/` (tournaments, matches, scoring) follows in a later milestone and
-will call the same services as the web pages.
-"""
+"""Signing in to the API, and the signed-in user: `/api/v1/auth/…` and `/api/v1/me/`."""
 
 from __future__ import annotations
+
+from typing import Any
 
 from allauth.socialaccount.models import SocialAccount
 from django.db import transaction
 from rest_framework import serializers, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts.app_sign_in import BadCode, redeem
+from accounts.deletion import delete_account
 from accounts.services import ensure_profile, find_or_create_google_user
 from core.models import audit
 
@@ -38,6 +39,21 @@ def user_for(identity: GoogleIdentity):
     return user, created
 
 
+def user_json(user) -> dict[str, Any]:
+    profile = ensure_profile(user)
+    return {"email": user.email, "player": profile.slug, "name": profile.display_name}
+
+
+def _signed_in(user, how: str) -> dict[str, Any]:
+    refresh = RefreshToken.for_user(user)
+    audit(user, "api_sign_in", user, note=how)
+    return {
+        "access": str(refresh.access_token),
+        "refresh": str(refresh),
+        "user": user_json(user),
+    }
+
+
 class GoogleExchange(APIView):
     """POST {"id_token": "..."} -> {"access", "refresh", "user"}."""
 
@@ -56,18 +72,41 @@ class GoogleExchange(APIView):
         user, created = user_for(identity)
         if not user.is_active:
             return Response({"detail": "This account is disabled."}, status=403)
-        refresh = RefreshToken.for_user(user)
-        audit(user, "api_sign_in", user, note="google id token")
-        return Response(
-            {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-                "user": {
-                    "email": user.email,
-                    "player": user.player.slug,
-                    "name": user.player.display_name,
-                    "new": created,
-                },
-            },
-            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
-        )
+        body = _signed_in(user, "google id token")
+        body["user"]["new"] = created
+        return Response(body, status=201 if created else 200)
+
+
+class AppCodeSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=1024)
+    verifier = serializers.CharField(max_length=128)
+
+
+class AppExchange(APIView):
+    """POST {"code", "verifier"} from /app/sign-in/ -> {"access", "refresh", "user"}."""
+
+    authentication_classes = ()
+    permission_classes = ()
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "auth"
+
+    @transaction.atomic
+    def post(self, request):
+        body = AppCodeSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            user = redeem(**body.validated_data)
+        except BadCode:
+            return Response({"detail": "That sign-in has expired. Try again."}, status=401)
+        return Response(_signed_in(user, "app"))
+
+
+class Me(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        return Response(user_json(request.user))
+
+    def delete(self, request):
+        delete_account(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)

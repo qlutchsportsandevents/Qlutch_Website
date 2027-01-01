@@ -7,6 +7,7 @@ ball can't top the strike-rate board.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
@@ -225,7 +226,39 @@ def ranked(tournament: Tournament, key: str, totals: list[Totals] | None = None)
     return sorted((t for t in totals if qualifies(t)), key=sort_key)
 
 
+def football_boards(tournament: Tournament, top: int = TOP) -> list[Board]:
+    """Goals by scorer, for the goals that were given a name. Own goals don't count."""
+    goals: Counter[tuple[str, str]] = Counter()
+    penalties: Counter[tuple[str, str]] = Counter()
+    shown: dict[tuple[str, str], str] = {}
+    matches = tournament.matches.exclude(summary=None).select_related("team_a", "team_b")
+    for m in matches:
+        teams = {"a": m.team_a.name, "b": m.team_b.name}
+        for goal in m.summary["goals"]:
+            name = goal["name"].strip()
+            if goal["own"] or not name:
+                continue
+            key = (name.casefold(), teams[goal["side"]])
+            shown.setdefault(key, name)
+            goals[key] += 1
+            penalties[key] += goal["penalty"]
+    order = sorted(goals, key=lambda k: (-goals[k], penalties[k], k))
+    rows = [
+        {
+            "rank": i,
+            "name": shown[key],
+            "team": key[1],
+            "value": str(goals[key]),
+            "detail": f"{penalties[key]} from the spot" if penalties[key] else "Open play",
+        }
+        for i, key in enumerate(order[:top], start=1)
+    ]
+    return [Board("goals", "Top scorers", "Goals", rows)]
+
+
 def leaderboards(tournament: Tournament, top: int = TOP) -> list[Board]:
+    if not tournament.is_cricket:
+        return football_boards(tournament, top)
     totals = tournament_totals(tournament)
     ranks = rankings(tournament)
     rules = tournament.rules_or_default

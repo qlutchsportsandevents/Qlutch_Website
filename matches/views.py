@@ -9,6 +9,7 @@ from __future__ import annotations
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -25,6 +26,8 @@ def _match_for_scorer(request, pk: int) -> Match:
     match = get_object_or_404(Match.objects.select_related("team_a", "team_b", "tournament"), pk=pk)
     if not can_score(request.user, match):
         raise PermissionDenied("You are not a scorer for this match.")
+    if request.method == "POST" and not match.is_cricket:
+        raise Http404("Only cricket is scored here.")
     return match
 
 
@@ -40,6 +43,8 @@ def my_matches(request):
     matches = Match.objects.select_related("team_a", "team_b", "tournament").exclude(
         Q(team_a=None) | Q(team_b=None) | Q(imported_scores__isnull=False)
     )
+    # Other people's quick matches are theirs to score, not Qlutch's.
+    matches = matches.filter(Q(share_code=None) | Q(created_by=request.user))
     if not is_admin(request.user):
         matches = matches.filter(scorer_matches(request.user)).distinct()
     live = [m for m in matches if m.status not in (Match.Status.COMPLETED, Match.Status.ABANDONED)]
@@ -51,6 +56,8 @@ def my_matches(request):
 @require_GET
 def screen(request, pk: int):
     match = _match_for_scorer(request, pk)
+    if not match.is_cricket:
+        return render(request, "scorer/in_the_app.html", {"match": match})
     return _render(request, match, build_screen(match, request.GET))
 
 

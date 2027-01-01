@@ -10,8 +10,25 @@ from core.models import SluggedModel, Sport, TimeStampedModel
 
 
 class Team(SluggedModel):
+    class Kind(models.TextChoices):
+        CLUB = "club", "Team"
+        ENTRY = "entry", "Player or pair"
+        CASUAL = "casual", "Made for one match"
+
     name = models.CharField(max_length=60)
     sport = models.CharField(max_length=20, choices=Sport.choices, default=Sport.CRICKET)
+    #: `db_default` lets the older code keep writing while a deploy rolls out.
+    kind = models.CharField(
+        max_length=10, choices=Kind.choices, default=Kind.CLUB, db_default=Kind.CLUB
+    )
+    #: The organiser whose event it was made for, who can manage it like Qlutch's admins do.
+    organiser = models.ForeignKey(
+        "organisers.Organiser",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="teams",
+    )
     logo = models.ImageField(upload_to="teams/", blank=True)
     home_area = models.CharField(max_length=60, blank=True)
     created_by = models.ForeignKey(
@@ -25,6 +42,10 @@ class Team(SluggedModel):
         return self.name
 
     def slug_source(self) -> str:
+        # "Team A" gets made for a match many times a day: a random ending avoids trying
+        # -2, -3, -4... until one is free.
+        if self.kind == self.Kind.CASUAL:
+            return f"{self.name[:40]}-{secrets.token_hex(5)}"
         return self.name
 
 

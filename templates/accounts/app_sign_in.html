@@ -1,0 +1,12 @@
+{% extends "app/layout.html" %}
+{% block title %}Sign in to the app · Qlutch{% endblock %}
+{% block kicker %}Qlutch app{% endblock %}
+{% block heading %}Sign in to the app{% endblock %}
+{% block main %}
+  <div class="panel max-w-md p-6">
+    <p class="text-lg font-semibold">Sign in to the Qlutch app as {{ user.email }}?</p>
+    <p class="mt-2 text-sm text-steel/70">Only continue if you just tapped "Sign in" in the app.</p>
+    <form method="post" class="mt-5">{% csrf_token %}<button class="btn btn-primary">Continue to the app</button></form>
+    <form method="post" action="{% url 'logout' %}" class="mt-2">{% csrf_token %}<button class="btn btn-secondary">Use another account</button></form>
+  </div>
+{% endblock %}

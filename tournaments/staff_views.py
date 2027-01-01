@@ -13,14 +13,21 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
-from core.permissions import ADMIN_GROUP, is_admin
+from core.models import Sport
+from core.permissions import ADMIN_GROUP, can_run, is_admin, runs_events
+from matches import sync as match_sync
 from matches.models import Match, ScorerAssignment
+from matches.services import MatchServiceError
+from organisers import services as organiser_services
+from organisers.models import AccessInvite, Organiser
 
 from . import awards as award_services
 from . import services
+from .champions import champion_team
 from .control import UNFINISHED, control, counts
 from .forms import (
     AddTeamForm,
@@ -28,31 +35,57 @@ from .forms import (
     FixtureForm,
     FixturePlanForm,
     MvpWeightsForm,
-    RulesForm,
     ScorerForm,
     TournamentForm,
+    rules_form,
 )
 from .models import Award, Registration, Tournament, TournamentScorer
 
 
-def staff_required(view):
-    @login_required
-    @wraps(view)
-    def wrapped(request, *args, **kwargs):
-        if not is_admin(request.user):
-            raise PermissionDenied("Staff only.")
-        return view(request, *args, **kwargs)
+def _guard(check):
+    """Signed in, and `check(user, **url_kwargs)` says yes. Every staff view has a guard."""
 
-    return wrapped
+    def decorate(view):
+        @login_required
+        @wraps(view)
+        def wrapped(request, *args, **kwargs):
+            if not check(request.user, **kwargs):
+                raise PermissionDenied("You don't run this.")
+            return view(request, *args, **kwargs)
+
+        return wrapped
+
+    return decorate
+
+
+def _runs_tournament(user, slug: str, **_) -> bool:
+    return can_run(user, _tournament(slug))
+
+
+def _runs_match(user, pk: int) -> bool:
+    match = get_object_or_404(Match.objects.select_related("tournament__organiser"), pk=pk)
+    return can_run(user, match.tournament)
+
+
+#: Qlutch's admins only / anyone with events to run / this tournament / this match.
+admin_required = _guard(lambda user, **_: is_admin(user))
+events_required = _guard(lambda user, **_: runs_events(user))
+tournament_required = _guard(_runs_tournament)
+match_required = _guard(_runs_match)
 
 
 def _tournament(slug: str) -> Tournament:
-    return get_object_or_404(Tournament.objects.select_related("rules"), slug=slug)
+    return get_object_or_404(Tournament.objects.select_related("rules", "organiser"), slug=slug)
 
 
-@staff_required
+@events_required
 def index(request):
-    tournaments = Tournament.objects.annotate(
+    visible = Tournament.objects.select_related("organiser")
+    if not is_admin(request.user):
+        visible = visible.filter(
+            organiser__members__user=request.user, organiser__is_active=True
+        ).distinct()
+    tournaments = visible.annotate(
         teams=Count(
             "registrations",
             filter=Q(registrations__status=Registration.Status.APPROVED),
@@ -60,13 +93,29 @@ def index(request):
         ),
         games=Count("matches", distinct=True),
     )
-    return render(request, "staff/index.html", {"tournaments": tournaments})
+    return render(
+        request,
+        "staff/index.html",
+        {
+            "tournaments": tournaments,
+            "is_admin": is_admin(request.user),
+            "organisers": Organiser.objects.filter(members__user=request.user, is_active=True),
+        },
+    )
 
 
-@staff_required
+@events_required
 def tournament_new(request):
-    form = TournamentForm(request.POST or None)
-    rules = RulesForm(request.POST or None)
+    admin = is_admin(request.user)
+    mine = Organiser.objects.filter(is_active=True)
+    if not admin:
+        mine = mine.filter(members__user=request.user)
+    sport = request.GET.get("sport", "")
+    if sport not in Sport.values:
+        sport = Sport.CRICKET
+    form = TournamentForm(request.POST or None, organisers=mine, qlutch=admin)
+    form.instance.sport = sport
+    rules = rules_form(sport, request.POST or None)
     if request.method == "POST" and form.is_valid() and rules.is_valid():
         t = services.save_tournament(
             form.save(commit=False), rules.save(commit=False), by=request.user
@@ -76,18 +125,24 @@ def tournament_new(request):
     return render(
         request,
         "staff/tournament_form.html",
-        {"form": form, "rules": rules, "base": "staff/layout.html"},
+        {
+            "form": form,
+            "rules": rules,
+            "base": "staff/layout.html",
+            "sport": sport,
+            "sports": Sport.choices,
+        },
     )
 
 
-@staff_required
+@tournament_required
 def tournament_edit(request, slug: str):
     t = _tournament(slug)
     form = TournamentForm(request.POST or None, instance=t)
-    rules = RulesForm(request.POST or None, instance=t.rules_or_default)
+    rules = rules_form(t.sport, request.POST or None, t.rules_or_default)
     if request.method == "POST" and form.is_valid() and rules.is_valid():
         services.save_tournament(form.save(commit=False), rules.save(commit=False), by=request.user)
-        messages.success(request, "Saved. Matches that have had their toss keep their rules.")
+        messages.success(request, "Saved. Matches that have started keep their rules.")
         return redirect("staff:tournament", slug=t.slug)
     return render(
         request,
@@ -95,6 +150,7 @@ def tournament_edit(request, slug: str):
         {
             "form": form,
             "rules": rules,
+            "sport": t.sport,
             "tournament": t,
             "tab": "settings",
             "base": "staff/tournament_layout.html",
@@ -102,7 +158,7 @@ def tournament_edit(request, slug: str):
     )
 
 
-@staff_required
+@tournament_required
 def tournament(request, slug: str):
     """Sectors until published, then race control. See `control.py`."""
     t = _tournament(slug)
@@ -111,7 +167,7 @@ def tournament(request, slug: str):
     )
 
 
-@staff_required
+@tournament_required
 @require_POST
 def tournament_publish(request, slug: str):
     t = _tournament(slug)
@@ -127,7 +183,7 @@ def tournament_publish(request, slug: str):
     return redirect("staff:tournament", slug=t.slug)
 
 
-@staff_required
+@tournament_required
 @require_POST
 def tournament_status(request, slug: str):
     t = _tournament(slug)
@@ -140,15 +196,21 @@ def tournament_status(request, slug: str):
     return redirect("staff:tournament", slug=t.slug)
 
 
-@staff_required
+@tournament_required
 @require_POST
 def tournament_scorers(request, slug: str):
     """Add or remove someone who scores every match in this tournament."""
     t = _tournament(slug)
     action = request.POST.get("action")
     try:
-        if action == "add":
+        if action == "link":
+            organiser_services.new_invite(AccessInvite.Role.SCORER, tournament=t, by=request.user)
+            messages.success(request, "New scorer link ready. Older links no longer work.")
+        elif action == "add":
+            # By email only for Qlutch: it says whether an address has an account.
             form = ScorerForm(request.POST)
+            if not is_admin(request.user):
+                raise PermissionDenied("Send your scorers the link instead.")
             if not form.is_valid():
                 messages.error(request, "Enter the scorer's email.")
             else:
@@ -165,7 +227,20 @@ def tournament_scorers(request, slug: str):
     return redirect("staff:crew", slug=t.slug)
 
 
-@staff_required
+def _scorer_link(request, t: Tournament) -> dict | None:
+    """The link that makes whoever opens it a scorer here, ready to send."""
+    invite = organiser_services.current_invite(AccessInvite.Role.SCORER, tournament=t)
+    if invite is None:
+        return None
+    url = request.build_absolute_uri(reverse("organisers:invite", args=[invite.token]))
+    return {
+        "invite": invite,
+        "url": url,
+        "whatsapp": organiser_services.whatsapp_url(invite, url),
+    }
+
+
+@tournament_required
 def crew(request, slug: str):
     """Who works this tournament: scorers for every match, matches still without one,
     and the Qlutch admins (they run every tournament)."""
@@ -189,13 +264,15 @@ def crew(request, slug: str):
             "scorers": t.scorers.filter(active=True).select_related("user"),
             "uncovered": uncovered,
             "covered": t.matches.filter(scorers__active=True).distinct().count(),
-            "admins": services.admins(),
+            "is_admin": is_admin(request.user),
+            "admins": services.admins() if is_admin(request.user) else [],
             "admin_group": ADMIN_GROUP,
+            "link": _scorer_link(request, t),
         },
     )
 
 
-@staff_required
+@admin_required
 @require_POST
 def admin_action(request, slug: str):
     t = _tournament(slug)
@@ -219,7 +296,7 @@ def admin_action(request, slug: str):
 # --- Teams -----------------------------------------------------------------------------------
 
 
-@staff_required
+@tournament_required
 def teams(request, slug: str):
     t = _tournament(slug)
     if request.method == "POST" and request.POST.get("action") == "create":
@@ -227,7 +304,8 @@ def teams(request, slug: str):
             reg = services.create_team_for(
                 t,
                 request.POST.get("name", ""),
-                request.POST.get("captain_email", ""),
+                # An organiser can't look people up by email; they send the invite link.
+                request.POST.get("captain_email", "") if is_admin(request.user) else "",
                 by=request.user,
             )
         except services.TournamentServiceError as exc:
@@ -256,6 +334,7 @@ def teams(request, slug: str):
             "tournament": t,
             "tab": "teams",
             "regs": regs,
+            "is_admin": is_admin(request.user),
             "add": add,
             "Status": Registration.Status,
             "Payment": Registration.Payment,
@@ -265,7 +344,7 @@ def teams(request, slug: str):
     )
 
 
-@staff_required
+@tournament_required
 @require_POST
 def registration_action(request, slug: str, pk: int):
     t = _tournament(slug)
@@ -291,7 +370,7 @@ def registration_action(request, slug: str, pk: int):
     return redirect("staff:teams", slug=t.slug)
 
 
-@staff_required
+@tournament_required
 def squad(request, slug: str, pk: int):
     t = _tournament(slug)
     reg = get_object_or_404(t.registrations.select_related("team"), pk=pk)
@@ -316,7 +395,7 @@ def squad(request, slug: str, pk: int):
 # --- Fixtures --------------------------------------------------------------------------------
 
 
-@staff_required
+@tournament_required
 def fixtures(request, slug: str):
     t = _tournament(slug)
     started = t.matches.exclude(status=Match.Status.SCHEDULED).exists()
@@ -343,6 +422,7 @@ def fixtures(request, slug: str):
             "form": form,
             "matches": matches,
             "started": started,
+            "byes": services.knockout_byes(t),
             "whole_scorers": t.scorers.filter(active=True).count(),
             "draw": services.group_draw(t) if t.uses_spin else None,
         },
@@ -361,7 +441,7 @@ def _back(match: Match):
     return redirect("staff:index")
 
 
-@staff_required
+@match_required
 def match_edit(request, pk: int):
     match = _staff_match(pk)
     initial = {
@@ -400,14 +480,16 @@ def match_edit(request, pk: int):
             "match": match,
             "form": form,
             "scorer_form": ScorerForm(),
+            "is_admin": is_admin(request.user),
             "scorers": scorers,
             "whole_scorers": whole,
+            "settled": match_sync.settled_unplayed(match),
             "editable": match.status == Match.Status.SCHEDULED and not match.balls.exists(),
         },
     )
 
 
-@staff_required
+@match_required
 @require_POST
 def match_action(request, pk: int):
     match = _staff_match(pk)
@@ -421,6 +503,8 @@ def match_action(request, pk: int):
             return _back(match)
         elif action == "add_scorer":
             form = ScorerForm(request.POST)
+            if not is_admin(request.user):
+                raise PermissionDenied("Send your scorers the link instead.")
             if not form.is_valid():
                 messages.error(request, "Enter the scorer's email.")
             else:
@@ -430,7 +514,14 @@ def match_action(request, pk: int):
             a = get_object_or_404(ScorerAssignment, pk=request.POST.get("assignment"), match=match)
             services.remove_scorer(a, by=request.user)
             messages.success(request, f"{a.user.email} removed.")
-    except services.TournamentServiceError as exc:
+        elif action in ("absent_a", "absent_b", "call_off"):
+            absent = None if action == "call_off" else action[-1]
+            done = match_sync.settle_unplayed(match, absent, by=request.user)
+            messages.success(request, f"{done.result_text}.")
+        elif action == "unsettle":
+            match_sync.unsettle(match, by=request.user)
+            messages.success(request, "The match is on again.")
+    except (services.TournamentServiceError, MatchServiceError) as exc:
         messages.error(request, exc.message)
     return redirect("staff:match", pk=match.pk)
 
@@ -438,9 +529,22 @@ def match_action(request, pk: int):
 # --- Awards and MVP --------------------------------------------------------------------------
 
 
-@staff_required
+@tournament_required
 def awards(request, slug: str):
     t = _tournament(slug)
+    if not t.is_cricket:
+        return render(
+            request,
+            "staff/finish.html",
+            {
+                "tournament": t,
+                "tab": "finish",
+                "closed": t.status == Tournament.Status.COMPLETED,
+                "champion": champion_team(t),
+                "played": t.matches.filter(status=Match.Status.COMPLETED).count(),
+                "unplayed": t.matches.exclude(status__in=services.FINAL).count(),
+            },
+        )
     current = {a.kind: a for a in t.awards.select_related("player")}
     computed = award_services.compute_awards(t)
     players = award_services.tournament_players(t)
@@ -470,7 +574,7 @@ def awards(request, slug: str):
     )
 
 
-@staff_required
+@tournament_required
 @require_POST
 def awards_action(request, slug: str):
     t = _tournament(slug)
@@ -478,7 +582,8 @@ def awards_action(request, slug: str):
     try:
         if action == "close":
             award_services.close_tournament(t, by=request.user)
-            messages.success(request, f"{t.name} is closed. Awards are on the public page.")
+            also = " Awards are on the public page." if t.is_cricket else ""
+            messages.success(request, f"{t.name} is closed.{also}")
         elif action == "override":
             form = AwardOverrideForm(request.POST, players=award_services.tournament_players(t))
             if not form.is_valid():
@@ -502,7 +607,7 @@ def awards_action(request, slug: str):
     return redirect("staff:awards", slug=t.slug)
 
 
-@staff_required
+@tournament_required
 def mvp(request, slug: str):
     t = _tournament(slug)
     form = MvpWeightsForm(request.POST or None, weights=t.rules_or_default.mvp())

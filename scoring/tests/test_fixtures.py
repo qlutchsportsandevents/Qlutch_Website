@@ -8,6 +8,7 @@ from scoring.fixtures import (
     Slot,
     SlotKind,
     back_to_backs,
+    knockout,
     knockout_from_groups,
     knockout_from_league,
     order_matches,
@@ -144,6 +145,43 @@ def test_league_knockouts():
     assert len(knockout_from_league(8)) == 7
     with pytest.raises(ValueError, match="qualifiers"):
         knockout_from_league(3)
+
+
+def test_knockout_byes_go_to_the_best_seeds():
+    assert labels(knockout(6)) == [
+        ("QF1", "League #4", "League #5"),
+        ("QF2", "League #3", "League #6"),
+        ("SF1", "League #1", "Winner QF1"),
+        ("SF2", "League #2", "Winner QF2"),
+        ("F", "Winner SF1", "Winner SF2"),
+    ]
+    # One semi-final, so there's nobody for its loser to play for third place.
+    assert labels(knockout(3, third_place=True)) == [
+        ("SF1", "League #2", "League #3"),
+        ("F", "League #1", "Winner SF1"),
+    ]
+
+
+@pytest.mark.parametrize("n", range(2, 33))
+def test_every_knockout_leaves_one_team(n):
+    fixtures = knockout(n)
+    assert len(fixtures) == n - 1
+    assert len({f.code for f in fixtures}) == n - 1
+    slots = [slot for f in fixtures for slot in (f.home, f.away)]
+    assert len(set(slots)) == len(slots)
+    seeds = [s.position for s in slots if s.kind is SlotKind.LEAGUE_POSITION]
+    assert sorted(seeds) == list(range(1, n + 1))
+    # Every feeder is played before the match it feeds.
+    seen = set()
+    for f in fixtures:
+        assert {s.match_code for s in (f.home, f.away) if s.match_code} <= seen
+        seen.add(f.code)
+
+
+@pytest.mark.parametrize("n", [1, 33])
+def test_knockout_size_limits(n):
+    with pytest.raises(ValueError, match="2 to 32"):
+        knockout(n)
 
 
 def test_slot_labels():

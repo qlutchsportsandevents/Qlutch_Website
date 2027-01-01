@@ -11,7 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import PlayerProfile
-from core.permissions import can_manage_team, is_captain
+from core.permissions import can_manage_team, is_admin, is_captain
 from tournaments.models import Registration, Tournament
 from tournaments.services import to_spin
 
@@ -22,11 +22,12 @@ from .models import Team, TeamInvite
 
 @require_GET
 def detail(request, slug: str):
-    team = get_object_or_404(Team, slug=slug)
+    team = get_object_or_404(Team.objects.exclude(kind=Team.Kind.CASUAL), slug=slug)
     entries = (
         Registration.objects.filter(team=team, status=Registration.Status.APPROVED)
         .exclude(tournament__status=Tournament.Status.DRAFT)
         .filter(tournament__is_public=True)
+        .exclude(tournament__organiser__is_active=False)
         .select_related("tournament")
         .order_by("-tournament__starts_on", "-id")
     )
@@ -86,7 +87,7 @@ def _entries(team: Team) -> list[dict]:
         if not (r.status == Registration.Status.PENDING and r.tournament.takes_entries)
     }
     open_now = Tournament.objects.filter(
-        status=Tournament.Status.REGISTRATION, is_public=True, matches=None
+        status=Tournament.Status.REGISTRATION, is_public=True, matches=None, organiser=None
     ).exclude(pk__in=entered)
     spins = {r.pk for r in to_spin([team])}
     return [
@@ -132,6 +133,8 @@ def manage(request, slug: str):
             "entries": _entries(team),
             "invite": invite,
             "join_url": join_url,
+            # An organiser may manage a team made for their event, but not read its phones.
+            "show_phones": is_admin(request.user) or is_captain(request.user, team),
             "whatsapp": services.whatsapp_url(invite, join_url) if invite else "",
         },
     )
